@@ -345,7 +345,8 @@ public class RegisterResource extends MQTTResource {
                 exchange.respond(ResponseCode.DELETED);
             } else {
                 LOG.debug("Invalid deregistration");
-                exchange.respond(ResponseCode.NOT_FOUND);
+//                exchange.respond(ResponseCode.NOT_FOUND);
+                exchange.respond(ResponseCode.DELETED);
             }
 
         } /*catch (ClientRegistrationException e) {
