@@ -1,0 +1,281 @@
+package org.eclipse.leshan.standalone.servlet;
+
+import com.advantech.mdm.dbmger.bean.UserBean;
+import com.advantech.mdm.dbmger.entity.User;
+import com.advantech.mdm.dbmger.intf.IUserBean;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.ibm.mqttv3.binding.ResponseError;
+import net.sf.json.JSON;
+import net.sf.json.JSONArray;
+import net.sf.json.JSONObject;
+import org.apache.commons.lang.StringUtils;
+import org.eclipse.leshan.ResponseCode;
+import org.eclipse.leshan.standalone.servlet.json.ConfigSerializer;
+import org.eclipse.leshan.standalone.utils.ParseRequestBody;
+import org.eclipse.leshan.standalone.utils.RASUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.servlet.ServletException;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
+import java.io.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class ConfigServlet extends CommonServlet {
+    private static final Logger LOG = LoggerFactory.getLogger(ConfigServlet.class);
+    private final Gson gson;
+    private final String publicKey = "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDMIt/Eu8oXDvgmVEOi47TvqSHEjf2y3xw+ZninCFN+G3uPkp1Ve6DEQd1ZXBCBZkgWKQuLFdgrKZj3Oq1yvdbaqYBdcQjoEoYMG8gE4pPNPFUaRy5tVjcVuqyaMzjkUs5GR2RJR7rgYObDnAHWRbTWqLkyMjB0QAy71i/Vqotx/wIDAQAB";
+    private final String privateKey = "MIICdwIBADANBgkqhkiG9w0BAQEFAASCAmEwggJdAgEAAoGBAMwi38S7yhcO+CZUQ6LjtO+pIcSN/bLfHD5meKcIU34be4+SnVV7oMRB3VlcEIFmSBYpC4sV2CspmPc6rXK91tqpgF1xCOgShgwbyATik808VRpHLm1WNxW6rJozOORSzkZHZElHuuBg5sOcAdZFtNaouTIyMHRADLvWL9Wqi3H/AgMBAAECgYEAir8pWI5KzWFfSK39Srl6QWqziOT5ipoamE8Nsnn2RcBoOy1rwq5ElyAtUo9AqLLcTDOZpO8z/iJH1cIMIfDmFoJcTz1FSTWIY3DbG3HPXgRycoPB5kUVf5Vdyev9KAF3N/HDEl/TW6X++SB986qOcH88zxzvOgLdUGS46cki8AECQQDltlEmK6HAuSc5rR/QxkpmSEFJC6j+1v4ubUcJgBsW+BqDRajt+4MkRpVD5ujPMkpX0xDa5I9maiWHWckeY+UFAkEA439Hu0xRYkA+q08N0qkBnmpTKfj2UvxjElTYn8AHCOYGYZLVHZOevwwj3U5OVWT3o8PXQxN8eGXJbDU64WoqMwJAIF91SD/V5+cwE/zGAxIu4gNE0BqIkoGSCND1te0L5EzKz709dWyAqtgXqR4dqTWZLI9eTLrxSqmi6FRK97F0UQJANORRxB0hSsuPBnsxxomeo7sqrLaCZpbhXdC2MKYPvKTmVOczf1Xj8Z0b9YcQNVBtNvkAYkr0hHV92BekIeZx+wJBAIAKyQC9WcNFyXTOV4wXdjlX80LQmrajNsUNK6L9PZyCHw38N/lB8sDEzQcToZAv86J3ERswLUPsQzgNmnMxIAU=";
+    private final String adminUser = "admin";
+
+    private final String configFileKey = "SERVER_INFO";
+
+    public ConfigServlet() {
+
+        GsonBuilder gsonBuilder = new GsonBuilder();
+        gsonBuilder.registerTypeHierarchyAdapter(User.class, new ConfigSerializer());
+        gsonBuilder.setDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX");
+        this.gson = gsonBuilder.create();
+    }
+    private void get_1_getQRCodeData(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        JSONObject json = new JSONObject();
+        JSONArray configurationJsonArray = new JSONArray();
+        JSONObject mqttJson = new JSONObject();
+        HttpSession session = req.getSession();
+        String uname = adminUser;
+        if(uname == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Session error")).flush();
+            return;
+        }
+
+        IUserBean userBean = new UserBean();
+        User user = userBean.getUserByUserName(uname);
+        if(user == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("User not exist")).flush();
+            return;
+        }
+
+        int isVpn = user.getIsvpn();
+        String serverHost =  req.getServerName();
+        if(isVpn == 1 || serverHost.indexOf("127.0.0.1") > -1 || serverHost.indexOf("localhost") > -1){
+            if(user.getrepoIp() != null && !user.getrepoIp().equals("")){
+                serverHost = user.getrepoIp();
+            }
+        }
+
+        LOG.info("ip:"+serverHost);
+        mqttJson.put("name","mqtt");
+        mqttJson.put("ip", serverHost);
+        mqttJson.put("uid", adminUser);
+        configurationJsonArray.add(mqttJson);
+        json.put("services", configurationJsonArray);
+        String enJson = RASUtil.encrypt(json.toString(), publicKey);
+
+        JSONObject toJson = new JSONObject();
+        toJson.put("id", "WP.SRP");
+        toJson.put("data", enJson);
+
+        try{
+            resp.setContentType("application/json");
+            resp.getOutputStream().write(toJson.toString().getBytes("UTF-8"));
+            resp.setStatus(HttpServletResponse.SC_OK);
+            return;
+        }catch (Exception e){
+            e.printStackTrace();
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Server error")).flush();
+            return;
+        }
+    }
+
+    public void  get_1_downloadConfigFile(HttpServletRequest req, HttpServletResponse resp)throws ServletException, IOException {
+        JSONObject json = new JSONObject();
+        JSONArray configurationJsonArray = new JSONArray();
+        JSONObject mqttJson = new JSONObject();
+        String uname = adminUser;
+        if(uname == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Session error")).flush();
+            return;
+        }
+
+        IUserBean userBean = new UserBean();
+        User user = userBean.getUserByUserName(uname);
+        if(user == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("User not exist")).flush();
+            return;
+        }
+
+        int isVpn = user.getIsvpn();
+        String serverHost =  req.getServerName();
+        if(isVpn == 1 || serverHost.indexOf("127.0.0.1") > -1 || serverHost.indexOf("localhost") > -1){
+            if(user.getrepoIp() != null && !user.getrepoIp().equals("")){
+                serverHost = user.getrepoIp();
+            }
+        }
+
+        LOG.info("ip:"+serverHost);
+        mqttJson.put("name","mqtt");
+        mqttJson.put("ip", serverHost);
+        configurationJsonArray.add(mqttJson);
+        json.put("services", configurationJsonArray);
+        String enJson = RASUtil.encrypt(json.toString(), publicKey);
+        LOG.info("enJson", enJson);
+        String filename = "androiddm.conf";
+        resp.setHeader("content-type", "application/octet-stream");
+        resp.setContentType("application/x-download");
+        resp.setHeader("Content-Disposition", "attachment;filename="+filename);
+        String content = String.format("%s=%s", configFileKey, enJson.replace("\r\n",""));
+        InputStream in = null;
+        OutputStream os = null;
+        in = new ByteArrayInputStream(content.getBytes());
+        byte[] buffer = new byte[1024];
+        int length = buffer.length;
+
+
+        try {
+
+            os = resp.getOutputStream();
+            int i =0;
+            while((i = in.read(buffer)) > 0)  {
+                os.write(buffer, 0, i);
+            }
+
+            os.flush();
+            System.out.println("Download the app successfully!");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
+            }
+            if (os != null) {
+                try {
+                    os.close();
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
+            }
+            
+        }
+    }
+
+    private void get_1_getConfigurationByUsername(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        String json = "";
+        String username = adminUser;
+        IUserBean userServer = new UserBean();
+        User u = userServer.getUserByUserName(username);
+        if(u != null){
+            json = this.gson.toJson(u);
+        }
+
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(json.getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
+
+
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String[] path = StringUtils.split(req.getPathInfo(), '/');
+        ParseRequestBody parseRequestBody = new ParseRequestBody(req);
+        int length = 0;
+        if(path == null)
+            length = 0;
+        else
+            length = path.length;
+        switch (length) {
+            case 1:
+                if(path[0].equals("byusername")){
+                    get_1_getConfigurationByUsername(req, resp, parseRequestBody);
+                }else if(path[0].equals("getqrcodedata")){
+                    get_1_getQRCodeData(req, resp);
+                }else if(path[0].equals("downloadConfigFile")){
+                    get_1_downloadConfigFile(req, resp);
+                }
+                break;
+            default:
+                resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path");
+                return;
+        }
+    }
+
+
+    private void put_1_setConfigurationByusername(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+
+            String username = adminUser;
+            String repoip = parseRequestBody.getReqBodyValue("repoip");
+            String vncip = parseRequestBody.getReqBodyValue("vncip");
+            String vncport = parseRequestBody.getReqBodyValue("vncport");
+            if(username == null || username.equals("")){
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+                return;
+            }
+            JSONObject userResult = new JSONObject();
+            IUserBean userServer = new UserBean();
+            User u = userServer.getUserByUserName(username);
+            if(u != null){
+                if(repoip != null) {
+                    u.setrepoIp(repoip);
+                }
+                if(vncip != null){
+                    u.setVncIp(vncip);
+                }
+                if(vncport != null){
+                    u.setVncPort(vncport);
+                }
+                boolean isupdate = userServer.updateUser(u);
+                if(isupdate){
+                    userResult.put("status", ResponseCode.CHANGED.toString());
+                    resp.setStatus(HttpServletResponse.SC_OK);
+                    resp.getWriter().println(userResult);
+                    return;
+                }else{
+                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                    resp.getWriter().format(ResponseError.genResponseError("Update configuration fail")).flush();
+                    return;
+                }
+            }else{
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("The configuration does not exist")).flush();
+                return;
+            }
+    }
+
+    @Override
+    protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String[] path = StringUtils.split(req.getPathInfo(), '/');
+        ParseRequestBody parseRequestBody = new ParseRequestBody(req);
+        int length = 0;
+        if(path == null)
+            length = 0;
+        else
+            length = path.length;
+        switch (length) {
+            case 1:
+                if(path[0].equals("byusername")){
+                    put_1_setConfigurationByusername(req, resp, parseRequestBody);
+                }
+                break;
+            default:
+                resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path");
+                return;
+        }
+    }
+
+}

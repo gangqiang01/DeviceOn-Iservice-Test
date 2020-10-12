@@ -1,0 +1,132 @@
+[09:48:46:840] [INFO] - leshan.standalone.LeshanStandalone.printfVersion(LeshanStandalone.java:196) - build time: 2020-08-17T09:22:41+0800
+[09:48:46:843] [INFO] - leshan.standalone.LeshanStandalone.printfVersion(LeshanStandalone.java:197) - commit id: 632e62b20b53d68db2ff09838f90b88fdf7fdafe
+[09:48:46:843] [INFO] - leshan.standalone.LeshanStandalone.printfVersion(LeshanStandalone.java:198) - build version: 1.0.0-ADV
+[09:48:47:136] [INFO] - org.hibernate.Version.logVersion(Version.java:37) - HHH000412: Hibernate Core {5.1.0.Final}
+[09:48:47:138] [INFO] - org.hibernate.cfg.Environment.<clinit>(Environment.java:213) - HHH000206: hibernate.properties not found
+[09:48:47:140] [INFO] - org.hibernate.cfg.Environment.buildBytecodeProvider(Environment.java:317) - HHH000021: Bytecode provider name : javassist
+[09:48:47:582] [INFO] - org.hibernate.annotations.common.reflection.java.JavaReflectionManager.<clinit>(JavaReflectionManager.java:66) - HCANN000001: Hibernate Commons Annotations {5.0.1.Final}
+[09:48:47:624] [WARN] - org.hibernate.engine.jdbc.connections.internal.DriverManagerConnectionProviderImpl.configure(DriverManagerConnectionProviderImpl.java:71) - HHH10001002: Using Hibernate built-in connection pool (not for production use!)
+[09:48:47:657] [INFO] - org.hibernate.engine.jdbc.connections.internal.DriverManagerConnectionProviderImpl.buildCreator(DriverManagerConnectionProviderImpl.java:127) - HHH10001005: using driver [org.postgresql.Driver] at URL [jdbc:postgresql://localhost:5432/aimlink]
+[09:48:47:659] [INFO] - org.hibernate.engine.jdbc.connections.internal.DriverManagerConnectionProviderImpl.buildCreator(DriverManagerConnectionProviderImpl.java:133) - HHH10001001: Connection properties: {user=postgres, password=postgres, release_mode=after_transaction}
+[09:48:47:659] [INFO] - org.hibernate.engine.jdbc.connections.internal.DriverManagerConnectionProviderImpl.buildCreator(DriverManagerConnectionProviderImpl.java:141) - HHH10001003: Autocommit mode: false
+[09:48:47:664] [INFO] - org.hibernate.engine.jdbc.connections.internal.PooledConnections.<init>(PooledConnections.java:39) - HHH000115: Hibernate connection pool size: 20 (min=1)
+[09:48:48:418] [INFO] - org.hibernate.dialect.Dialect.<init>(Dialect.java:156) - HHH000400: Using dialect: org.hibernate.dialect.PostgreSQLDialect
+[09:48:49:045] [INFO] - org.hibernate.engine.jdbc.env.internal.LobCreatorBuilderImpl.useContextualLobCreation(LobCreatorBuilderImpl.java:124) - HHH000424: Disabling contextual LOB creation as createClob() method threw error : java.lang.reflect.InvocationTargetException
+[09:48:49:046] [INFO] - org.hibernate.type.BasicTypeRegistry.register(BasicTypeRegistry.java:138) - HHH000270: Type registration [java.util.UUID] overrides previous : org.hibernate.type.UUIDBinaryType@ebb6851
+[09:48:49:317] [INFO] - org.hibernate.validator.internal.util.Version.<clinit>(Version.java:27) - HV000001: Hibernate Validator 5.0.1.Final
+[09:48:50:905] [INFO] - org.hibernate.tool.schema.extract.internal.InformationExtractorJdbcDatabaseMetaDataImpl.processGetTableResults(InformationExtractorJdbcDatabaseMetaDataImpl.java:365) - HHH000262: Table not found: device_group_relationship
+[09:48:50:925] [INFO] - org.hibernate.tool.schema.extract.internal.InformationExtractorJdbcDatabaseMetaDataImpl.processGetTableResults(InformationExtractorJdbcDatabaseMetaDataImpl.java:365) - HHH000262: Table not found: device_group_relationship
+[09:48:51:084] [INFO] - org.hibernate.tool.schema.extract.internal.InformationExtractorJdbcDatabaseMetaDataImpl.processGetTableResults(InformationExtractorJdbcDatabaseMetaDataImpl.java:365) - HHH000262: Table not found: device_group_relationship
+[09:48:51:160] [INFO] - org.hibernate.hql.internal.QueryTranslatorFactoryInitiator.initiateService(QueryTranslatorFactoryInitiator.java:47) - HHH000397: Using ASTQueryTranslatorFactory
+[09:48:51:241] [WARN] - org.hibernate.hql.internal.ast.HqlSqlWalker.generatePositionalParameter(HqlSqlWalker.java:1063) - [DEPRECATION] Encountered positional parameter near line 1, column 67 in HQL: [select d from com.advantech.mdm.dbmger.entity.User d where d.name=?].  Positional parameter are considered deprecated; use named parameters or JPA-style positional parameters instead.
+[09:48:51:375] [INFO] - leshan.standalone.LeshanStandalone.initDB(LeshanStandalone.java:171) - initDB do nothing
+[09:48:51:375] [INFO] - leshan.standalone.LeshanStandalone.initDB(LeshanStandalone.java:172) - e10adc3949ba59abbe56e057f20f883e
+[09:48:51:379] [INFO] - leshan.standalone.LeshanStandalone.verifyLicense(LeshanStandalone.java:241) - authCode=null
+[09:48:51:379] [INFO] - leshan.standalone.LeshanStandalone.startMQTTServer(LeshanStandalone.java:132) - authcode verify fail!
+[09:48:51:380] [INFO] - leshan.standalone.LeshanStandalone.startMQTTServer(LeshanStandalone.java:144) - no license found!
+[09:48:51:443] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.add(MQTTWrapper.java:164) - adding resource rd under root
+[09:48:51:448] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.add(MQTTWrapper.java:164) - adding resource dpstus under root
+[09:48:51:451] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.add(MQTTWrapper.java:164) - adding resource report under root
+[09:48:51:452] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.add(MQTTWrapper.java:164) - adding resource hb under root
+[09:48:51:454] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1300) - hbMaintainMapLength=0
+[09:48:51:465] [WARN] - org.hibernate.hql.internal.ast.HqlSqlWalker.generatePositionalParameter(HqlSqlWalker.java:1063) - [DEPRECATION] Encountered positional parameter near line 1, column 79 in HQL: [select d from com.advantech.mdm.dbmger.entity.ClientDevice d where d.isOnline=? order by d.registrationDate desc].  Positional parameter are considered deprecated; use named parameters or JPA-style positional parameters instead.
+[09:48:51:539] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1365) - APP_INST_THREADS=50
+[09:48:51:539] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1366) - BSP_INST_THREADS=30
+[09:48:51:539] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1367) - WD_INST_THREADS=50
+[09:48:51:539] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1368) - WD_INST_QUEUE=10000
+[09:48:51:539] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1369) - APP_INST_QUEUE=10000
+[09:48:51:539] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1370) - BSP_INST_QUEUE=10000
+[09:48:51:539] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1371) - EXEC_INST_THREADS=50
+[09:48:51:539] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1372) - EXEC_INST_QUEUE=10000
+[09:48:51:539] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1373) - FILE_INST_THREADS=50
+[09:48:51:539] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1374) - FILE_INST_QUEUE=10000
+[09:48:51:539] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1375) - SOLUTION_APP_THREADS=30
+[09:48:51:540] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1376) - SOLUTION_APP_QUEUE=10000
+[09:48:51:540] [INFO] - leshan.server.mqtt.LeshanServer.start(LeshanServer.java:1419) - path = /home/gangqiangsun/MYPROJECT/BACKEND/m2m-core-linux/models
+[09:48:51:943] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.start(MQTTWrapper.java:66) - jinxin:jinxin
+[09:48:51:943] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.start(MQTTWrapper.java:76) - Connecting endpoint 56783 to broker: tcp://127.0.0.1:1883
+[09:48:52:295] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.start(MQTTWrapper.java:78) - Connected
+[09:48:52:310] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.subscribe(MQTTWrapper.java:115) - Subscribe to :: LWM/+/+/56783/leshan-server/#
+[09:48:52:316] [INFO] - leshan.server.mqtt.LeshanServer.start(LeshanServer.java:1446) - LW-M2M server started
+[09:48:52:322] [INFO] - leshan.standalone.LeshanStandalone.startJettyServer(LeshanStandalone.java:300) - appType is /home/gangqiangsun/MYPROJECT/BACKEND/m2m-core-linux/androidDM
+[09:48:52:345] [INFO] - org.eclipse.jetty.util.log.Log.initialized(Log.java:180) - Logging initialized @7063ms
+[09:48:52:415] [INFO] - com.ibm.mqttv3.binding.MqttV3MessageReceiver.handleMessage(MqttV3MessageReceiver.java:122) - MSG { LWM/S/eclipse/56783/leshan-server/DELETE/rd/willmessage [7 00:D8:61:1D:C7:70 mqtt-client ]}
+[09:48:52:474] [INFO] - leshan.server.mqtt.impl.RegisterResource.handleDELETE(RegisterResource.java:306) - DELETE received : LWM/S/eclipse/56783/leshan-server/DELETE/rd/willmessage [7 00:D8:61:1D:C7:70 mqtt-client ]
+[09:48:52:474] [INFO] - leshan.server.mqtt.impl.RegisterResource.handleDELETE(RegisterResource.java:318) - recv willmessage: endpointId = 00:D8:61:1D:C7:70
+[09:48:52:474] [INFO] - leshan.server.mqtt.impl.ClientRegistryAdvImpl.deregisterClientByEp(ClientRegistryAdvImpl.java:376) - Deregistering client with endpoint: 00:D8:61:1D:C7:70
+[09:48:52:476] [WARN] - org.hibernate.hql.internal.ast.HqlSqlWalker.generatePositionalParameter(HqlSqlWalker.java:1063) - [DEPRECATION] Encountered positional parameter near line 1, column 79 in HQL: [select d from com.advantech.mdm.dbmger.entity.ClientDevice d where d.endpoint=?].  Positional parameter are considered deprecated; use named parameters or JPA-style positional parameters instead.
+[09:48:52:596] [INFO] - org.eclipse.jetty.server.Server.doStart(Server.java:301) - jetty-9.1.z-SNAPSHOT
+[09:48:52:673] [INFO] - org.eclipse.jetty.webapp.StandardDescriptorProcessor.visitServlet(StandardDescriptorProcessor.java:296) - NO JSP Support for /, did not find org.apache.jasper.servlet.JspServlet
+[09:48:52:696] [INFO] - org.eclipse.jetty.server.handler.ContextHandler.doStart(ContextHandler.java:747) - Started o.e.j.w.WebAppContext@ca93621{/,file:/home/gangqiangsun/MYPROJECT/BACKEND/m2m-core-linux/androidDM/,AVAILABLE}
+[09:48:52:720] [INFO] - org.eclipse.jetty.server.AbstractConnector.doStart(AbstractConnector.java:266) - Started ServerConnector@5a8cbffe{HTTP/1.1}{0.0.0.0:30010}
+[09:48:52:720] [INFO] - org.eclipse.jetty.server.Server.doStart(Server.java:350) - Started @7447ms
+[17:23:15:036] [INFO] - leshan.standalone.LeshanStandalone$1.run(LeshanStandalone.java:276) - run shutdownHook
+[17:23:15:042] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.destroy(MQTTWrapper.java:194) - Disconnecting 56783 from broker
+[17:23:15:165] [INFO] - org.eclipse.jetty.server.AbstractConnector.doStop(AbstractConnector.java:303) - Stopped ServerConnector@5a8cbffe{HTTP/1.1}{0.0.0.0:30010}
+[17:23:15:232] [INFO] - org.eclipse.jetty.server.handler.ContextHandler.doStop(ContextHandler.java:864) - Stopped o.e.j.w.WebAppContext@ca93621{/,file:/home/gangqiangsun/MYPROJECT/BACKEND/m2m-core-linux/androidDM/,UNAVAILABLE}
+[17:23:19:963] [INFO] - leshan.standalone.LeshanStandalone.printfVersion(LeshanStandalone.java:196) - build time: 2020-08-17T09:22:41+0800
+[17:23:19:966] [INFO] - leshan.standalone.LeshanStandalone.printfVersion(LeshanStandalone.java:197) - commit id: 632e62b20b53d68db2ff09838f90b88fdf7fdafe
+[17:23:19:966] [INFO] - leshan.standalone.LeshanStandalone.printfVersion(LeshanStandalone.java:198) - build version: 1.0.0-ADV
+[17:23:20:329] [INFO] - org.hibernate.Version.logVersion(Version.java:37) - HHH000412: Hibernate Core {5.1.0.Final}
+[17:23:20:331] [INFO] - org.hibernate.cfg.Environment.<clinit>(Environment.java:213) - HHH000206: hibernate.properties not found
+[17:23:20:333] [INFO] - org.hibernate.cfg.Environment.buildBytecodeProvider(Environment.java:317) - HHH000021: Bytecode provider name : javassist
+[17:23:20:827] [INFO] - org.hibernate.annotations.common.reflection.java.JavaReflectionManager.<clinit>(JavaReflectionManager.java:66) - HCANN000001: Hibernate Commons Annotations {5.0.1.Final}
+[17:23:20:872] [WARN] - org.hibernate.engine.jdbc.connections.internal.DriverManagerConnectionProviderImpl.configure(DriverManagerConnectionProviderImpl.java:71) - HHH10001002: Using Hibernate built-in connection pool (not for production use!)
+[17:23:20:904] [INFO] - org.hibernate.engine.jdbc.connections.internal.DriverManagerConnectionProviderImpl.buildCreator(DriverManagerConnectionProviderImpl.java:127) - HHH10001005: using driver [org.postgresql.Driver] at URL [jdbc:postgresql://localhost:5432/aimlink]
+[17:23:20:905] [INFO] - org.hibernate.engine.jdbc.connections.internal.DriverManagerConnectionProviderImpl.buildCreator(DriverManagerConnectionProviderImpl.java:133) - HHH10001001: Connection properties: {user=postgres, password=postgres, release_mode=after_transaction}
+[17:23:20:906] [INFO] - org.hibernate.engine.jdbc.connections.internal.DriverManagerConnectionProviderImpl.buildCreator(DriverManagerConnectionProviderImpl.java:141) - HHH10001003: Autocommit mode: false
+[17:23:20:911] [INFO] - org.hibernate.engine.jdbc.connections.internal.PooledConnections.<init>(PooledConnections.java:39) - HHH000115: Hibernate connection pool size: 20 (min=1)
+[17:23:21:656] [INFO] - org.hibernate.dialect.Dialect.<init>(Dialect.java:156) - HHH000400: Using dialect: org.hibernate.dialect.PostgreSQLDialect
+[17:23:21:791] [INFO] - org.hibernate.engine.jdbc.env.internal.LobCreatorBuilderImpl.useContextualLobCreation(LobCreatorBuilderImpl.java:124) - HHH000424: Disabling contextual LOB creation as createClob() method threw error : java.lang.reflect.InvocationTargetException
+[17:23:21:792] [INFO] - org.hibernate.type.BasicTypeRegistry.register(BasicTypeRegistry.java:138) - HHH000270: Type registration [java.util.UUID] overrides previous : org.hibernate.type.UUIDBinaryType@ebb6851
+[17:23:22:189] [INFO] - org.hibernate.validator.internal.util.Version.<clinit>(Version.java:27) - HV000001: Hibernate Validator 5.0.1.Final
+[17:23:22:975] [INFO] - org.hibernate.tool.schema.extract.internal.InformationExtractorJdbcDatabaseMetaDataImpl.processGetTableResults(InformationExtractorJdbcDatabaseMetaDataImpl.java:365) - HHH000262: Table not found: device_group_relationship
+[17:23:23:006] [INFO] - org.hibernate.tool.schema.extract.internal.InformationExtractorJdbcDatabaseMetaDataImpl.processGetTableResults(InformationExtractorJdbcDatabaseMetaDataImpl.java:365) - HHH000262: Table not found: device_group_relationship
+[17:23:23:095] [INFO] - org.hibernate.tool.schema.extract.internal.InformationExtractorJdbcDatabaseMetaDataImpl.processGetTableResults(InformationExtractorJdbcDatabaseMetaDataImpl.java:365) - HHH000262: Table not found: device_group_relationship
+[17:23:23:135] [INFO] - org.hibernate.hql.internal.QueryTranslatorFactoryInitiator.initiateService(QueryTranslatorFactoryInitiator.java:47) - HHH000397: Using ASTQueryTranslatorFactory
+[17:23:23:191] [WARN] - org.hibernate.hql.internal.ast.HqlSqlWalker.generatePositionalParameter(HqlSqlWalker.java:1063) - [DEPRECATION] Encountered positional parameter near line 1, column 67 in HQL: [select d from com.advantech.mdm.dbmger.entity.User d where d.name=?].  Positional parameter are considered deprecated; use named parameters or JPA-style positional parameters instead.
+[17:23:23:213] [INFO] - leshan.standalone.LeshanStandalone.initDB(LeshanStandalone.java:171) - initDB do nothing
+[17:23:23:214] [INFO] - leshan.standalone.LeshanStandalone.initDB(LeshanStandalone.java:172) - e10adc3949ba59abbe56e057f20f883e
+[17:23:23:216] [INFO] - leshan.standalone.LeshanStandalone.verifyLicense(LeshanStandalone.java:241) - authCode=null
+[17:23:23:216] [INFO] - leshan.standalone.LeshanStandalone.startMQTTServer(LeshanStandalone.java:132) - authcode verify fail!
+[17:23:23:216] [INFO] - leshan.standalone.LeshanStandalone.startMQTTServer(LeshanStandalone.java:144) - no license found!
+[17:23:23:254] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.add(MQTTWrapper.java:164) - adding resource rd under root
+[17:23:23:255] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.add(MQTTWrapper.java:164) - adding resource dpstus under root
+[17:23:23:261] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.add(MQTTWrapper.java:164) - adding resource report under root
+[17:23:23:262] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.add(MQTTWrapper.java:164) - adding resource hb under root
+[17:23:23:262] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1300) - hbMaintainMapLength=0
+[17:23:23:265] [WARN] - org.hibernate.hql.internal.ast.HqlSqlWalker.generatePositionalParameter(HqlSqlWalker.java:1063) - [DEPRECATION] Encountered positional parameter near line 1, column 79 in HQL: [select d from com.advantech.mdm.dbmger.entity.ClientDevice d where d.isOnline=? order by d.registrationDate desc].  Positional parameter are considered deprecated; use named parameters or JPA-style positional parameters instead.
+[17:23:23:269] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1365) - APP_INST_THREADS=50
+[17:23:23:269] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1366) - BSP_INST_THREADS=30
+[17:23:23:269] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1367) - WD_INST_THREADS=50
+[17:23:23:269] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1368) - WD_INST_QUEUE=10000
+[17:23:23:269] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1369) - APP_INST_QUEUE=10000
+[17:23:23:269] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1370) - BSP_INST_QUEUE=10000
+[17:23:23:269] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1371) - EXEC_INST_THREADS=50
+[17:23:23:269] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1372) - EXEC_INST_QUEUE=10000
+[17:23:23:269] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1373) - FILE_INST_THREADS=50
+[17:23:23:269] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1374) - FILE_INST_QUEUE=10000
+[17:23:23:270] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1375) - SOLUTION_APP_THREADS=30
+[17:23:23:270] [INFO] - leshan.server.mqtt.LeshanServer.<init>(LeshanServer.java:1376) - SOLUTION_APP_QUEUE=10000
+[17:23:23:270] [INFO] - leshan.server.mqtt.LeshanServer.start(LeshanServer.java:1419) - path = /home/gangqiangsun/MYPROJECT/BACKEND/m2m-core-linux/models
+[17:23:23:768] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.start(MQTTWrapper.java:66) - jinxin:jinxin
+[17:23:23:769] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.start(MQTTWrapper.java:76) - Connecting endpoint 56783 to broker: tcp://127.0.0.1:1883
+[17:23:24:108] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.start(MQTTWrapper.java:78) - Connected
+[17:23:24:130] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.subscribe(MQTTWrapper.java:115) - Subscribe to :: LWM/+/+/56783/leshan-server/#
+[17:23:24:136] [INFO] - leshan.server.mqtt.LeshanServer.start(LeshanServer.java:1446) - LW-M2M server started
+[17:23:24:144] [INFO] - leshan.standalone.LeshanStandalone.startJettyServer(LeshanStandalone.java:300) - appType is /home/gangqiangsun/MYPROJECT/BACKEND/m2m-core-linux/androidDM
+[17:23:24:171] [INFO] - org.eclipse.jetty.util.log.Log.initialized(Log.java:180) - Logging initialized @5623ms
+[17:23:24:245] [INFO] - com.ibm.mqttv3.binding.MqttV3MessageReceiver.handleMessage(MqttV3MessageReceiver.java:122) - MSG { LWM/S/eclipse/56783/leshan-server/DELETE/rd/willmessage [7 00:D8:61:1D:C7:70 mqtt-client ]}
+[17:23:24:295] [INFO] - leshan.server.mqtt.impl.RegisterResource.handleDELETE(RegisterResource.java:306) - DELETE received : LWM/S/eclipse/56783/leshan-server/DELETE/rd/willmessage [7 00:D8:61:1D:C7:70 mqtt-client ]
+[17:23:24:295] [INFO] - leshan.server.mqtt.impl.RegisterResource.handleDELETE(RegisterResource.java:318) - recv willmessage: endpointId = 00:D8:61:1D:C7:70
+[17:23:24:295] [INFO] - leshan.server.mqtt.impl.ClientRegistryAdvImpl.deregisterClientByEp(ClientRegistryAdvImpl.java:376) - Deregistering client with endpoint: 00:D8:61:1D:C7:70
+[17:23:24:297] [WARN] - org.hibernate.hql.internal.ast.HqlSqlWalker.generatePositionalParameter(HqlSqlWalker.java:1063) - [DEPRECATION] Encountered positional parameter near line 1, column 79 in HQL: [select d from com.advantech.mdm.dbmger.entity.ClientDevice d where d.endpoint=?].  Positional parameter are considered deprecated; use named parameters or JPA-style positional parameters instead.
+[17:23:24:516] [INFO] - org.eclipse.jetty.server.Server.doStart(Server.java:301) - jetty-9.1.z-SNAPSHOT
+[17:23:24:616] [INFO] - org.eclipse.jetty.webapp.StandardDescriptorProcessor.visitServlet(StandardDescriptorProcessor.java:296) - NO JSP Support for /, did not find org.apache.jasper.servlet.JspServlet
+[17:23:24:634] [INFO] - org.eclipse.jetty.server.handler.ContextHandler.doStart(ContextHandler.java:747) - Started o.e.j.w.WebAppContext@1c6c6f24{/,file:/home/gangqiangsun/MYPROJECT/BACKEND/m2m-core-linux/androidDM/,AVAILABLE}
+[17:23:24:669] [INFO] - org.eclipse.jetty.server.AbstractConnector.doStart(AbstractConnector.java:266) - Started ServerConnector@21c7208d{HTTP/1.1}{0.0.0.0:30010}
+[17:23:24:674] [INFO] - org.eclipse.jetty.server.Server.doStart(Server.java:350) - Started @6133ms
+[17:27:56:174] [INFO] - leshan.standalone.LeshanStandalone$1.run(LeshanStandalone.java:276) - run shutdownHook
+[17:27:56:175] [INFO] - com.ibm.mqttv3.binding.MQTTWrapper.destroy(MQTTWrapper.java:194) - Disconnecting 56783 from broker
+[17:27:56:203] [INFO] - org.eclipse.jetty.server.AbstractConnector.doStop(AbstractConnector.java:303) - Stopped ServerConnector@21c7208d{HTTP/1.1}{0.0.0.0:30010}
+[17:27:56:220] [INFO] - org.eclipse.jetty.server.handler.ContextHandler.doStop(ContextHandler.java:864) - Stopped o.e.j.w.WebAppContext@1c6c6f24{/,file:/home/gangqiangsun/MYPROJECT/BACKEND/m2m-core-linux/androidDM/,UNAVAILABLE}

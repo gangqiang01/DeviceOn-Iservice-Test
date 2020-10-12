@@ -1,0 +1,113 @@
+package leshan.server.mqtt.impl;
+
+import com.advantech.mdm.dbmger.bean.ClientDeviceBean;
+import com.advantech.mdm.dbmger.bean.EventMsgBean;
+import com.advantech.mdm.dbmger.bean.SolutionAppBean;
+import com.advantech.mdm.dbmger.entity.EventMsg;
+import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
+import com.advantech.mdm.dbmger.intf.IEventMsgBean;
+import com.advantech.mdm.dbmger.intf.ISolutionAppBean;
+import com.ibm.mqttv3.binding.MQTTExchange;
+import com.ibm.mqttv3.binding.MQTTResource;
+import com.ibm.mqttv3.binding.Request;
+import com.ibm.mqttv3.binding.ResponseCode;
+import org.eclipse.leshan.standalone.servlet.constant.EventMsgType;
+import org.eclipse.leshan.standalone.utils.AutoReportRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.sql.Date;
+import java.util.List;
+
+/**
+ * Created by root on 12/20/18.
+ */
+public class AutoReportResource  extends MQTTResource {
+    private static final Logger LOG = LoggerFactory.getLogger(AutoReportResource.class);
+    public static final String RESOURCE_NAME = "report";
+    private static final String QUERY_PARAM_ENDPOINT = "ep=";
+    private static final String QUERY_PARAM_RESNAME = "res=";
+    private static final String QUERY_PARAM_IDNAME = "id=";
+    private static final String QUERY_PARAM_VALNAME = "val=";
+    private static AutoReportRegistry autoReportRegistry = new AutoReportRegistry();
+
+    public AutoReportResource() {
+        super(RESOURCE_NAME);
+    }
+    public static AutoReportRegistry getAutoReportRegistry(){
+        return autoReportRegistry;
+    }
+    @Override
+    public void handlePOST(MQTTExchange exchange) {
+        Request request = exchange.getRequest();
+
+        LOG.info("AutoReportResource POST received : {}", request);
+
+        String endpoint = null;
+        String appName = null;
+        String funcId = null;
+        String content = null;
+
+        try {
+
+            for (String param : getParameters(request)) {
+                if (param.startsWith(QUERY_PARAM_ENDPOINT)) {
+                    endpoint = param.substring(3);
+                } else if (param.startsWith(QUERY_PARAM_RESNAME)) {
+                    appName = param.substring(4);
+                } else if (param.startsWith(QUERY_PARAM_IDNAME)) {
+                    funcId = param.substring(3);
+                } else if (param.startsWith(QUERY_PARAM_VALNAME)) {
+                    content = param.substring(4);
+                }
+            }
+                LOG.info("endpoint:"+endpoint+"; appname:"+appName+"; id:"+funcId+"; content:"+content);
+            ISolutionAppBean solutionAppBean = new SolutionAppBean();
+            boolean isAdd = solutionAppBean.isExistSolutionAppByAppname(appName);
+            if(!isAdd){
+                exchange.respond(ResponseCode.BAD_REQUEST, "Solution app does not exist in AndroidDM server");
+                return;
+            }
+
+
+            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+            if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
+                exchange.respond(ResponseCode.BAD_REQUEST, "Client does not exist in AndroidDM server");
+                return;
+            }
+            IEventMsgBean eventMsgBean = new EventMsgBean();
+            String devname = clientDeviceBean.getDevnameByDevId(endpoint);
+            EventMsg eventMsg = new EventMsg();
+            eventMsg.setDeviceId(endpoint);
+            eventMsg.setContent(content);
+            eventMsg.setDevname(devname);
+            eventMsg.setFuncId(funcId);
+            eventMsg.setPkgname(appName);
+            eventMsg.setType(EventMsgType.AUTPREPORT.ordinal());
+            boolean res = eventMsgBean.insertEvent(eventMsg);
+            if(!res){
+                LOG.info("[AutoReportResource]insert eventMsg:"+ res);
+            }
+
+            autoReportRegistry.reportData(endpoint, appName, funcId, content);
+            exchange.respond(ResponseCode.CHANGED);
+
+        } catch (NumberFormatException e) {
+            exchange.respond(ResponseCode.BAD_REQUEST, "Lifetime parameter must be a valid number");
+        }
+    }
+    private List<String> getParameters(Request request) {
+        String content = request.getPayloadText();
+    	/*
+    	 * Content will have following 2 parameters delimited by space,
+    	 * list of registeration parameters delimited by &
+    	 * list of objects supported by client
+    	 *
+    	 */
+//        String[] parameters = content.split(" ", 2);
+        
+        // solve if has space in parameter error
+        return Request.getParameters(content);
+    }
+}
+

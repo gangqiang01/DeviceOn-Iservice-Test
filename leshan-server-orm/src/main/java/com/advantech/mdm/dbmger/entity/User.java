@@ -1,0 +1,174 @@
+package com.advantech.mdm.dbmger.entity;
+
+import java.util.HashSet;
+import java.util.Set;
+import javax.persistence.*;
+
+@Entity
+@Table(name = "aimuser", schema = "public")
+public class User implements java.io.Serializable {
+
+	private long uid;
+	private String name;
+	private String passwd;
+	private Long ts;
+	private String repoIp;
+//	private String appDownloadAddress;
+	private String vncIp;
+	private String vncPort;
+//	private String bspRepoAddress;
+	private int isvpn;
+
+	private int role;
+
+	private String authcode;
+	private String licenseKey;
+	private Set<DeviceGroup> groups = new HashSet<DeviceGroup>(0);
+	private Set<SolutionApp> solutionApps = new HashSet<SolutionApp>(0);
+
+	private Set<Workorder> workorders = new HashSet<Workorder>(0);
+
+	public User() {
+	}
+
+	private User(long uid) {
+		this.uid = uid;
+	}
+	
+	public User(String name, String passwd) {
+		this.name = name;
+		this.passwd = passwd;
+	}
+
+	@Id
+	@SequenceGenerator(name = "user_uid_seq", allocationSize = 1, initialValue = 1, sequenceName = "user_uid_seq")  
+	@GeneratedValue(generator = "user_uid_seq", strategy = GenerationType.SEQUENCE)
+	@Column(name = "uid", unique = true, nullable = false)
+	public long getUid() {
+		return this.uid;
+	}
+
+	private void setUid(long uid) {
+		this.uid = uid;
+	}
+
+	@Column(name = "authcode", unique = true, length = 256)
+	public String getAuthcode() {
+		return this.authcode;
+	}
+	public void setAuthcode(String authcode) {
+		this.authcode = authcode;
+	}
+
+	@Column(name = "licenseKey", unique = true, length = 256)
+	public String getLicenseKey() {
+		return this.licenseKey;
+	}
+	public void setLicenseKey(String licenseKey) {
+		this.licenseKey = licenseKey;
+	}
+
+	@Column(name = "name", unique = true, length = 256)
+	public String getName() {
+		return this.name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	@Column(name = "passwd", length = 256)
+	public String getPasswd() {
+		return this.passwd;
+	}
+
+	public void setPasswd(String passwd) {
+		this.passwd = passwd;
+	}
+
+	@Column(name = "ts")
+	public Long getTs() {
+		return this.ts;
+	}
+
+	public void setTs(Long ts) {
+		this.ts = ts;
+	}
+
+	public String getrepoIp(){
+		return this.repoIp;
+	}
+	public void setrepoIp(String repoIp){
+		this.repoIp = repoIp;
+	}
+
+//	public String getAppDownloadAddress(){
+//		return this.appDownloadAddress;
+//	}
+//	public void setAppDownloadAddress(String appDownloadAddress){
+//		this.appDownloadAddress = appDownloadAddress;
+//	}
+
+	public String getVncIp(){
+		return this.vncIp;
+	}
+
+	public void setVncIp(String vncIp) {
+		this.vncIp = vncIp;
+	}
+
+	public String getVncPort(){
+		return this.vncPort;
+	}
+	public void setVncPort(String vncPort){
+		this.vncPort = vncPort;
+	}
+
+	public int getIsvpn(){
+		return this.isvpn;
+	}
+	public void setIsvpn(int isvpn){
+		this.isvpn = isvpn;
+	}
+
+	@Column(name = "role")
+	public int getRole(){
+		return this.role;
+	}
+	public void setRole(int role){
+		this.role = role;
+	}
+
+
+//	public String getBspRepoAddress(){
+//		return this.bspRepoAddress;
+//	}
+//	public void setBspRepoAddress(String bspRepoAddress) {
+//		this.bspRepoAddress = bspRepoAddress;
+//	}
+
+	@OneToMany(fetch = FetchType.LAZY, mappedBy = "user")
+    public Set<DeviceGroup> getGroups() {
+        return this.groups;
+    }
+
+    public void setGroups(Set<DeviceGroup> groups) {
+        this.groups = groups;
+    }
+
+	@OneToMany(fetch = FetchType.LAZY, mappedBy = "user")
+	public Set<Workorder> getWorkorders() {
+		return this.workorders;
+	}
+	public void setWorkorders(Set<Workorder> workorders) {
+		this.workorders = workorders;
+	}
+
+	@OneToMany(fetch = FetchType.LAZY, mappedBy = "user")
+	public Set<SolutionApp> getSolutionApps() {
+		return this.solutionApps;
+	}
+	public void setSolutionApps(Set<SolutionApp> solutionApps) {
+		this.solutionApps = solutionApps;
+	}
+}
