@@ -155,6 +155,9 @@ public class DeploystatusResource  extends MQTTResource {
                             target.equals(StatusType.WIN_INSTALL_TARGET)||
                             target.equals(StatusType.WIN_UPGRADE_TARGET)||
                             target.equals(StatusType.WIN_UNINSTALL_TARGET)||
+                            target.equals(StatusType.WZIP_INSTALL_TARGET)||
+                            target.equals(StatusType.WZIP_UNINSTALL_TARGET)||
+                            target.equals(StatusType.WZIP_UPGRADE_TARGET)||
 
                             //docker install
                             target.equals(StatusType.DOCKER_INSTALL_TARGET)||

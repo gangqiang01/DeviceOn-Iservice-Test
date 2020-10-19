@@ -50,6 +50,10 @@ public class StatusType {
     static public final String WIN_UNINSTALL_TARGET = "/50001/0/27302";
     static public final String WIN_UPGRADE_TARGET = "/50001/0/27303";
 
+    static public final String WZIP_INSTALL_TARGET = "/50001/0/28301";
+    static public final String WZIP_UNINSTALL_TARGET = "/50001/0/28302";
+    static public final String WZIP_UPGRADE_TARGET = "/50001/0/28303";
+
     static public final String DOCKER_INSTALL_TARGET = "/60001/0/27301";
     static public final String DOCKER_UNINSTALL_TARGET = "/60001/0/27302";
     static public final String DOCKER_UPGRADE_TARGET = "/60001/0/27303";

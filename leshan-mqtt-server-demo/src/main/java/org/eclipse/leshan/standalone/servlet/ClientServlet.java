@@ -3685,7 +3685,10 @@ public class ClientServlet extends CommonServlet {
                         post_4_batchdeploy_file(req, resp, parseRequestBody);
                     }else if(target.equals(StatusType.WIN_INSTALL_TARGET)||
                         target.equals(StatusType.WIN_UPGRADE_TARGET)||
-                        target.equals(StatusType.WIN_UNINSTALL_TARGET)){
+                        target.equals(StatusType.WIN_UNINSTALL_TARGET)||
+                        target.equals(StatusType.WZIP_INSTALL_TARGET)||
+                        target.equals(StatusType.WZIP_UNINSTALL_TARGET)||
+                        target.equals(StatusType.WZIP_UPGRADE_TARGET)){
                         post_4_batchdeploy_winPkg(req, resp, parseRequestBody);
                     }else if(target.equals(StatusType.DOCKER_INSTALL_TARGET)||
                         target.equals(StatusType.DOCKER_UNINSTALL_TARGET)||
@@ -3724,7 +3727,10 @@ public class ClientServlet extends CommonServlet {
                         post_4_filedeploy_one(req, resp, parseRequestBody, true);
                     }else if(target.equals(StatusType.WIN_INSTALL_TARGET)
                     || target.equals(StatusType.WIN_UPGRADE_TARGET)
-                    ||target.equals(StatusType.WIN_UNINSTALL_TARGET)){
+                    ||target.equals(StatusType.WIN_UNINSTALL_TARGET)
+                    ||target.equals(StatusType.WZIP_INSTALL_TARGET)||
+                            target.equals(StatusType.WZIP_UNINSTALL_TARGET)||
+                            target.equals(StatusType.WZIP_UPGRADE_TARGET)){
                         post_4_windeploy_one(req, resp, parseRequestBody, true);
                     }else if(target.equals(StatusType.DOCKER_INSTALL_TARGET)
                             || target.equals(StatusType.DOCKER_UPGRADE_TARGET)
@@ -3759,7 +3765,8 @@ public class ClientServlet extends CommonServlet {
                     }else if(objectId.equals("40003") && instanceId.equals("0") && resourceId.equals("27206")){
                         post_4_filedeploy_one(req, resp, parseRequestBody, false);
                     }else if(objectId.equals("50001") && instanceId.equals("0") &&
-                            (resourceId.equals("27301")||resourceId.equals("27303")||resourceId.equals("27302"))){
+                            (resourceId.equals("27301")||resourceId.equals("27303")||resourceId.equals("27302")||
+                                    resourceId.equals("28301")|| resourceId.equals("28302")|| resourceId.equals("28303"))){
                         post_4_windeploy_one(req, resp, parseRequestBody, false);
                     }else if(objectId.equals("60001") && instanceId.equals("0") &&
                             (resourceId.equals("27301")||resourceId.equals("27303")||resourceId.equals("27302"))){
