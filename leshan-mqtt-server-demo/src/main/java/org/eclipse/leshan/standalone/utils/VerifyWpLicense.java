@@ -1,6 +1,7 @@
 package org.eclipse.leshan.standalone.utils;
 
 import leshan.server.mqtt.impl.ClientRegistryAdvImpl;
+import net.sf.json.JSONObject;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang.StringUtils;
 
@@ -8,6 +9,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.Serializable;
+import java.util.HashMap;
+import java.util.Map;
 
 
 /**
@@ -38,15 +41,9 @@ public class VerifyWpLicense implements Serializable {
 
 
     public Boolean verify(){
-        String name = SystemUtil.selectNetName();
-        if(name == null){
-            LOG.error("getNetName is null");
-        }
-        macAddress = SystemUtil.getMACAddressFromSys(name);
-        if(macAddress == null){
-            LOG.error("macAddress is null, netname="+ name);
-        }
-        macAddress = macAddress.replaceAll(":","");
+        String macAddress = AliyunUtil.getLicInfo();
+
+        LOG.info("macAddress:"+macAddress);
  
         String[] authCodeArray = StringUtils.split(this.authCode, "-");
         if(authCodeArray.length != 3){

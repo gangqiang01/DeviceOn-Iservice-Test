@@ -192,7 +192,6 @@ public class LicenseServlet extends HttpServlet {
             resp.getWriter().format(ResponseError.genResponseError("Get license info fail")).flush();
             return;
         }
-
         info = SystemUtil.getMACAddressFromSys(name);
         if(info == null){
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
@@ -200,7 +199,7 @@ public class LicenseServlet extends HttpServlet {
             return;
         }
         encryInfo = DESUtil.encrypt(DESUtil.licenseKey, info);
-        int maxAgent = 10;
+        int maxAgent = ClientRegistryAdvImpl.getMaxAgent();
         HttpSession session = req.getSession();
         String uname = (String)session.getAttribute("username");
         if(uname == null){
@@ -258,14 +257,9 @@ public class LicenseServlet extends HttpServlet {
 
         session.setAttribute("licenseKey", licenseKey);
         JSONObject repResult = new JSONObject();
-        String name = SystemUtil.selectNetName();
-        if(name == null){
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Get license qrcode data fail")).flush();
-            return;
-        }
-        String macAddress = SystemUtil.getMACAddressFromSys(name);
-        macAddress = macAddress.replaceAll(":", "");
+
+        //get aliyun instance id
+        String macAddress= AliyunUtil.getLicInfo();
         if(macAddress == null){
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("Get license info fail")).flush();
