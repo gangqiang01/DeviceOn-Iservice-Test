@@ -154,6 +154,7 @@ public class LeshanStandalone {
     	lwServer.scheduleExec();
     	lwServer.scheduleDeployFile();
     	lwServer.scheduleSolutionApp();
+        lwServer.schedulePluginsSetup();
     }
     public void initDB(String username, String passwd){
 
@@ -391,7 +392,9 @@ public class LeshanStandalone {
         ServletHolder eventMsgServletHolder = new ServletHolder(new EventMsgServlet());
         root.addServlet(eventMsgServletHolder, "/api/eventMsg/*");
 
-
+        //for plugins
+        ServletHolder pluginsServletHolder = new ServletHolder(new PluginsServlet(lwServer));
+        root.addServlet(pluginsServletHolder, "/api/plugins/*");
 
         // for test
         //ServletHolder helloServletHolder = new ServletHolder(new HelloSessionServlet());

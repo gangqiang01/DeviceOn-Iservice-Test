@@ -1,0 +1,57 @@
+package org.eclipse.leshan.standalone.utils;
+
+import java.io.Serializable;
+
+/**
+ * @date ：Created in 5/28/19 10:27 AM
+ * @description：batch install app context
+ */
+public class PluginsBatchScheduleContext implements Serializable {
+    private String endpoint;
+    private String target;
+    private String taskname;
+    private String parseRequestBody;
+
+    public PluginsBatchScheduleContext( String parseRequestBody){
+        this.parseRequestBody = parseRequestBody;
+    }
+
+    @Override
+    public String toString() {
+        return String
+                .format("InstallApkContext [client=%s, target=%s, parseRequestBody=%s, taskname=%s",
+                        this.endpoint, this.target, this.parseRequestBody, this.taskname);
+    }
+
+    public String getTaskname() {
+        return taskname;
+    }
+
+    public void setTaskname(String taskname) {
+        this.taskname = taskname;
+    }
+
+    public String getEndpoint() {
+        return endpoint;
+    }
+
+    public void setEndpoint(String endpoint) {
+        this.endpoint = endpoint;
+    }
+
+    public String getTarget() {
+        return target;
+    }
+
+    public void setTarget(String target) {
+        this.target = target;
+    }
+
+    public String getParseRequestBody() {
+        return parseRequestBody;
+    }
+
+    public void setParseRequestBody(String parseRequestBody) {
+        this.parseRequestBody = parseRequestBody;
+    }
+}

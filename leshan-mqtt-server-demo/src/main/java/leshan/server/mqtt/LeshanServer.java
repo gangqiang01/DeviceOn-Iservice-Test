@@ -44,6 +44,7 @@ import com.advantech.mdm.dbmger.entity.*;
 import com.advantech.mdm.dbmger.entity.DeviceInstallAppStatus;
 import com.advantech.mdm.dbmger.intf.IDeviceExecStatusBean;
 
+import com.advantech.mdm.dbmger.intf.IPluginsStatusBean;
 import com.advantech.mdm.dbmger.intf.ISolutionAppStatusBean;
 import leshan.server.mqtt.impl.*;
 
@@ -143,7 +144,13 @@ public class LeshanServer implements LwM2mServer {
     private ExecutorService solutionAppExecutor = null;
     private Semaphore solutionAppSemaphore = null;
 
+    private ArrayBlockingQueue<PluginsBatchScheduleContext>  pluginsbatchScheduleQueue =null;
+    private ExecutorService pluginsExecutor = null;
+    private Semaphore pluginsSemaphore = null;
 
+    public ArrayBlockingQueue<PluginsBatchScheduleContext> getPluginsbatchScheduleQueue(){
+        return pluginsbatchScheduleQueue;
+    }
     /**
      * Initialize a server which will bind to default UDP port for CoAP (5684).
      */
@@ -210,6 +217,16 @@ public class LeshanServer implements LwM2mServer {
         try {
             installApkContext = installApkQueue.take();
             return installApkContext;
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+    protected PluginsBatchScheduleContext getPluginsBatchScheduleContext(){
+        PluginsBatchScheduleContext pluginsBatchScheduleContext;
+        try {
+            pluginsBatchScheduleContext = pluginsbatchScheduleQueue.take();
+            return pluginsBatchScheduleContext;
         } catch (InterruptedException e) {
             e.printStackTrace();
             return null;
@@ -344,6 +361,44 @@ public class LeshanServer implements LwM2mServer {
                             LOG.info("scheduleDeploy(), deploy threads are all busy, sleep 2 seconds");
                             try {
                                 Thread.sleep(3000);
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
+                            continue;
+                        }
+                    }
+                }
+            }
+        });
+        t.start();
+    }
+    //batch setup
+    public void schedulePluginsSetup(){
+        Thread t = new Thread(new Runnable() {
+            public void run() {
+                while (true) {
+                    final PluginsBatchScheduleContext pluginsBatchScheduleContext = getPluginsBatchScheduleContext();
+                    while(pluginsBatchScheduleContext != null) {
+                        boolean canWork = false;
+                        int permits = pluginsSemaphore.availablePermits();
+                        LOG.info("schedulePluginsSetup(), permits="+permits);
+                        if(permits > 0)
+                            canWork = true;
+                        if (canWork) {
+                            pluginsExecutor.execute(new Runnable() {
+                                public void run() {// other threads
+                                    try {
+                                        doPluginsScheduleSetup(pluginsBatchScheduleContext);
+                                    } catch (Throwable t) {
+                                        t.printStackTrace();
+                                    }
+                                }
+                            });
+                            break;
+                        } else {
+                            LOG.info("schedulePluginsSetup(), deploy threads are all busy, sleep 2 seconds");
+                            try {
+                                Thread.sleep(2000);
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
@@ -934,6 +989,91 @@ public class LeshanServer implements LwM2mServer {
 
     }
 
+    protected  void doPluginsScheduleSetup(PluginsBatchScheduleContext pluginsBatchScheduleContext){
+        try{
+            pluginsSemaphore.acquire();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+            return;
+        }
+        LOG.info("plugins() context="+ pluginsBatchScheduleContext.toString());
+        String target = pluginsBatchScheduleContext.getTarget();
+        String clientEndpoint = pluginsBatchScheduleContext.getEndpoint();
+        String parseRequestBody = pluginsBatchScheduleContext.getParseRequestBody();
+        String taskname = pluginsBatchScheduleContext.getTaskname();
+        Client client = this.getClientRegistry().get(clientEndpoint);
+        LwM2mResponse cResponse = null;
+        if(client != null){
+            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+            IPluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
+            PluginsStatus pluginsStatus = pluginsStatusBean.getStatus(clientEndpoint, taskname);
+            Date bt = new Date();
+            pluginsStatus.setTs(bt.getTime());
+            pluginsStatusBean.updateStatus(pluginsStatus);
+            cResponse =  this.send(client, new WriteRequest(target,
+                    new LwM2mResource(rscId, Value.newStringValue(parseRequestBody)), ContentFormat.TEXT, true));
+
+
+            if(pluginsStatus == null){
+                LOG.error("[doPluginsScheduleSetup] getPluginsStatus is null");
+                return;
+            }
+            if (cResponse == null) {
+                // may success, so I can't update to fail now
+
+                pluginsStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
+                pluginsStatus.setErrorcode(OtaCode.ERROR_REQUEST_TIMEOUT);
+                Date dt = new Date();
+                pluginsStatus.setTs(dt.getTime());
+                pluginsStatusBean.updateStatus(pluginsStatus);
+
+                LOG.error("[doPluginsScheduleSetup] error: response null , devId="+clientEndpoint);
+            } else{
+
+                if (cResponse.getCode() == ResponseCode.CHANGED) {
+                    pluginsStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_SUCCESS);
+                    pluginsStatus.setErrorcode(OtaCode.NO_ERROR);
+                    Date dt = new Date();
+                    pluginsStatus.setTs(dt.getTime());
+                    pluginsStatusBean.updateStatus(pluginsStatus);
+                    LOG.info("[doPluginsScheduleSetup] is success , devId="+clientEndpoint+","+"taskname="+taskname);
+
+                }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
+
+                    pluginsStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
+                    pluginsStatus.setErrorcode(OtaCode.NOT_SUPPORT);
+                    Date dt = new Date();
+                    pluginsStatus.setTs(dt.getTime());
+                    pluginsStatusBean.updateStatus(pluginsStatus);
+                    LOG.error("[doPluginsScheduleSetup] error: get fail resp not support, devId="+clientEndpoint);
+
+                }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
+
+                    pluginsStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
+                    pluginsStatus.setErrorcode(OtaCode.ERROR_REQUEST_TIMEOUT);
+                    Date dt = new Date();
+                    pluginsStatus.setTs(dt.getTime());
+                    pluginsStatusBean.updateStatus(pluginsStatus);
+                    LOG.error("doPluginsScheduleSetup] error: get fail request timeout, devId="+clientEndpoint);
+
+                }else{
+
+                    pluginsStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
+                    pluginsStatus.setErrorcode(OtaCode.ERROR_INITIAL_PHASE);
+                    Date dt = new Date();
+                    pluginsStatus.setTs(dt.getTime());
+                    pluginsStatusBean.updateStatus(pluginsStatus);
+
+                    // it is sure fail, so update status to fail
+                    LOG.error("[doPluginsScheduleSetup] error: get fail resp , devId="+clientEndpoint);
+                }
+            }
+
+        }
+        pluginsSemaphore.release();
+
+    }
+
     protected  void doExec(ExecContext execContext){
         try{
             execSemaphore.acquire();
@@ -1226,6 +1366,7 @@ public class LeshanServer implements LwM2mServer {
             final ObservationRegistry observationRegistry,
             String endpointID, String applicationID) {
         int appInstThreads = 50;
+        int pluginsSetupThreads = 50;
         int bspInstThreads = 30;
         int wdInstThreads = 50;
         int execInstThreads = 50;
@@ -1236,6 +1377,7 @@ public class LeshanServer implements LwM2mServer {
         int wdInstQueue = 10000;
         int appInstQueue = 10000;
         int bspInstQueue = 10000;
+        int pluginsSetupQueue = 3000;
         int execInstQueue = 10000;
         int fileInstQueue = 10000;
         int solutionAppIntQueue = 10000;
@@ -1318,6 +1460,10 @@ public class LeshanServer implements LwM2mServer {
             properties.load(in);
             if(properties.getProperty("APP_INST_THREADS") != null)
                 appInstThreads = Integer.parseInt(properties.getProperty("APP_INST_THREADS"));
+
+            if(properties.getProperty("PLUGINS_SETUP_THREADS") != null)
+                pluginsSetupThreads = Integer.parseInt(properties.getProperty("PLUGINS_SETUP_THREADS"));
+
             if(properties.getProperty("BSP_INST_THREADS") != null)
                 bspInstThreads = Integer.parseInt(properties.getProperty("BSP_INST_THREADS"));
 
@@ -1336,6 +1482,10 @@ public class LeshanServer implements LwM2mServer {
 
             if(properties.getProperty("APP_INST_QUEUE") != null)
                 appInstQueue = Integer.parseInt(properties.getProperty("APP_INST_QUEUE"));
+
+            if(properties.getProperty("PLUGINS_SETUP_QUEUE") != null)
+                pluginsSetupQueue = Integer.parseInt(properties.getProperty("PLUGINS_SETUP_QUEUE"));
+
             if(properties.getProperty("BSP_INST_QUEUE") != null)
                 bspInstQueue = Integer.parseInt(properties.getProperty("BSP_INST_QUEUE"));
 
@@ -1363,10 +1513,12 @@ public class LeshanServer implements LwM2mServer {
             }
         }
         LOG.info("APP_INST_THREADS="+appInstThreads);
+        LOG.info("PLUGINS_SETUP_THREADS="+pluginsSetupThreads);
         LOG.info("BSP_INST_THREADS="+bspInstThreads);
         LOG.info("WD_INST_THREADS="+wdInstThreads);
         LOG.info("WD_INST_QUEUE="+wdInstQueue);
         LOG.info("APP_INST_QUEUE="+appInstQueue);
+        LOG.info("PLUGINS_SETUP_QUEUE="+pluginsSetupQueue);
         LOG.info("BSP_INST_QUEUE="+bspInstQueue);
         LOG.info("EXEC_INST_THREADS="+execInstThreads);
         LOG.info("EXEC_INST_QUEUE="+execInstQueue);
@@ -1379,6 +1531,11 @@ public class LeshanServer implements LwM2mServer {
         deployQueue = new ArrayBlockingQueue<DeployContext>(bspInstQueue);
         executor = Executors.newFixedThreadPool(bspInstThreads + 1);
         semaphore = new Semaphore(bspInstThreads);
+
+        // init batch-setup queue and threads
+        pluginsbatchScheduleQueue = new ArrayBlockingQueue<PluginsBatchScheduleContext>(pluginsSetupQueue);
+        pluginsExecutor = Executors.newFixedThreadPool(pluginsSetupThreads + 1);
+        pluginsSemaphore = new Semaphore(pluginsSetupThreads);
 
         // init app-deploy queue and threads
         installApkQueue = new ArrayBlockingQueue<InstallApkContext>(appInstQueue);

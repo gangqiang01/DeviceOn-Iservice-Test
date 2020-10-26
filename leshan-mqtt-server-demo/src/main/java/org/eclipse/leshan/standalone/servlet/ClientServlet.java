@@ -15,8 +15,7 @@
  *******************************************************************************/
 package org.eclipse.leshan.standalone.servlet;
 
-import java.io.IOException;
-import java.io.PrintWriter;
+import java.io.*;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
@@ -42,6 +41,10 @@ import com.ibm.mqttv3.binding.ResponseError;
 import leshan.server.mqtt.LeshanServer;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
+import org.apache.commons.fileupload.FileItem;
+import org.apache.commons.fileupload.FileUploadException;
+import org.apache.commons.fileupload.disk.DiskFileItemFactory;
+import org.apache.commons.fileupload.servlet.ServletFileUpload;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang.StringUtils;
 import org.eclipse.jetty.http.HttpFields;
@@ -86,6 +89,8 @@ public class ClientServlet extends CommonServlet {
     private final LwM2mServer server;
 
     private final Gson gson;
+
+    private String screenShotDir = System.getProperty("user.dir") + "/screenShot";
 
     private static final MetricRegistry metrics = new MetricRegistry();
     final Slf4jReporter reporter = Slf4jReporter.forRegistry(metrics)
@@ -592,6 +597,40 @@ public class ClientServlet extends CommonServlet {
         resp.setStatus(HttpServletResponse.SC_OK);
         return;
     }
+
+ private void get_1_screenshotimg(HttpServletRequest req, HttpServletResponse resp, String endpoint)  throws ServletException, IOException {
+
+        if(endpoint == null || endpoint.equals("")){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        String ep = endpoint.replaceAll(":", "");
+        FileInputStream fileInputStream = null;
+        String filename = ep+".png";
+        try{
+            fileInputStream = new FileInputStream(screenShotDir+"/"+ filename);
+            int i = fileInputStream.available();
+            byte data[]=new byte[i];
+            fileInputStream.read(data);
+            resp.setContentType("image/png");
+            resp.getOutputStream().write(data);
+            resp.setStatus(HttpServletResponse.SC_OK);
+            return;
+        }catch(IOException ex){
+            ex.printStackTrace();
+        }catch (Exception e){
+            e.printStackTrace();
+        }finally {
+            if(fileInputStream != null){
+                fileInputStream.close();
+            }
+        }
+
+        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        resp.getWriter().format(ResponseError.genResponseError("Get icon error")).flush();
+        return;
+    }
     //get devices by os
     private void get_1_classifyDeviceByStatusAndOsInGroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
         IClientDeviceBean deviceServer = new ClientDeviceBean();
@@ -879,6 +918,13 @@ public class ClientServlet extends CommonServlet {
                 // get device info by devID
                 else {
                     get_1_deviceinfo(req, resp);
+                }
+                break;
+            case 2:
+                //get screen shot png
+                if(path[0].equals("screenshotimg")){
+                    String endpoint = path[1];
+                    get_1_screenshotimg(req, resp, endpoint);
                 }
                 break;
             case 4:
@@ -3624,6 +3670,61 @@ public class ClientServlet extends CommonServlet {
         resp.getWriter().println(repResult);
         return;
     }
+    private void post_1_screenshotimg(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws IOException {
+        DiskFileItemFactory factoy=new DiskFileItemFactory();
+        ServletFileUpload sfu=new ServletFileUpload(factoy);
+        OutputStream out = null;
+        InputStream filecontent = null;
+        //解析request
+        try {
+            List<FileItem> list=sfu.parseRequest(req);
+            for (FileItem fileItem : list) {
+                String ofilename = fileItem.getName().toLowerCase();
+                String saveAddress = screenShotDir + "/"+ofilename;
+
+                try {
+                    File sf = new File(screenShotDir);
+                    if(!sf.exists()){
+                        sf.mkdirs();
+                    }
+                    out = new FileOutputStream(new File(saveAddress));
+                    filecontent = fileItem.getInputStream();
+                    int read = 0;
+                    final byte[] bytes = new byte[1024];
+
+                    while ((read = filecontent.read(bytes)) != -1) {
+                        out.write(bytes, 0, read);
+                    }
+                    LOG.info("upload screenshot success");
+                    JSONObject result = new JSONObject();
+                    result.put("status", ResponseCode.CHANGED.toString());
+                    resp.setStatus(HttpServletResponse.SC_OK);
+                    resp.getWriter().println(result);
+                    return;
+
+                } catch (FileNotFoundException fne) {
+                    fne.printStackTrace();
+                } catch (Exception ex){
+                    ex.printStackTrace();
+                }finally {
+                    if (out != null) {
+                        out.close();
+                    }
+                    if (filecontent != null) {
+                        filecontent.close();
+                    }
+                }
+            }
+
+        } catch (FileUploadException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+        }
+        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        resp.getWriter().format(ResponseError.genResponseError("Server error")).flush();
+        return;
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -3647,6 +3748,8 @@ public class ClientServlet extends CommonServlet {
                     post_1_batchdeploy_wd(req, resp, parseRequestBody);
                 }else if(path[0].equals("redpwd")){
                     post_1_redeploy_wd(req, resp, parseRequestBody, true);
+                }else if(path[0].equals("screenshotimg")){
+                    post_1_screenshotimg(req, resp, parseRequestBody);
                 }else {
                     resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path or parameter");
                 }
@@ -3775,7 +3878,7 @@ public class ClientServlet extends CommonServlet {
                             (resourceId.equals("28301")||resourceId.equals("28303")||resourceId.equals("28302"))){
                         post_4_linuxpkgdeploy_one(req, resp, parseRequestBody, false);
                     }
-                    // /40003/0/27206
+                    ///40003/0/27206
                     else {
                         post_4_exec(req, resp);
                     }

@@ -29,5 +29,6 @@
         <mapping class="com.advantech.mdm.dbmger.entity.SolutionApp" />
         <mapping class="com.advantech.mdm.dbmger.entity.SolutionAppStatus" />
         <mapping class="com.advantech.mdm.dbmger.entity.EventMsg" />
+        <mapping class="com.advantech.mdm.dbmger.entity.PluginsStatus" />
     </session-factory>
 </hibernate-configuration>

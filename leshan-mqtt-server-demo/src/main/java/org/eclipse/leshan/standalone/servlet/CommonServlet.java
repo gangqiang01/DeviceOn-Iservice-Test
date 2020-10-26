@@ -66,6 +66,8 @@ public class CommonServlet extends HttpServlet
                 || req.getMethod().equals(mothod)
                 ||req.getRequestURI().indexOf("/api/solutionApp/getIconByName") != -1
                 ||req.getRequestURI().indexOf("/api/configmgr/downloadConfigFile") != -1
+                //screen shot
+                ||req.getRequestURI().indexOf("screenshotimg") != -1
                 //for solution apps
 //                || (req.getRequestURI().indexOf("/api/devicemgr") != -1&& req.getMethod().equals("GET"))
 //                || (req.getRequestURI().indexOf("/api/groupmgr") != -1&& req.getMethod().equals("GET"))

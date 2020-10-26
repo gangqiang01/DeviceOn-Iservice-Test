@@ -12,6 +12,7 @@ import net.sf.json.JSONObject;
 import javax.servlet.http.HttpServletRequest;
 
 import java.io.IOException;
+import java.net.URLDecoder;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -83,7 +84,7 @@ public class ParseRequestBody {
             }
 
         }
-        return this.jsonContent;
+        return URLDecoder.decode(this.jsonContent);
     }
 
 
