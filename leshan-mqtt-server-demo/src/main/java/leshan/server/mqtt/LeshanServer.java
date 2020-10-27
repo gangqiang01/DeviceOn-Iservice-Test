@@ -82,16 +82,7 @@ import net.sf.json.JSONObject;
 
 import java.util.List;
 
-/**
- * A Lightweight M2M server.
- * <p>
- * This MQTT server defines a /rd resources as described in the CoRE RD specification. A {@link ClientRegistry} must be
- * provided to host the description of all the registered LW-M2M clients.
- * </p>
- * <p>
- * A {@link RequestHandler} is provided to perform server-initiated requests to LW-M2M clients.
- * </p>
- */
+
 public class LeshanServer implements LwM2mServer {
 
 
@@ -1333,12 +1324,7 @@ public class LeshanServer implements LwM2mServer {
         }
         semaphore.release();
     }
-    /**
-     * Initialize a server which will bind to the specified address and port.
-     *
-     * @param brokerAddress the address to bind the CoAP server.
-     * @param brokerAddressSecure the address to bind the CoAP server for DTLS connection.
-     */
+
     public LeshanServer(final InetSocketAddress brokerAddress,
     		String endpointID, String applicationID) {
         this(brokerAddress, null, null, endpointID, applicationID);
@@ -1355,12 +1341,6 @@ public class LeshanServer implements LwM2mServer {
                 clientRegistry, observationRegistry, endpointID, applicationID);
     }
 
-    /**
-     * Initialize a server which will bind to the specified address and port.
-     *
-     * @param brokerAddress the address to bind the CoAP server.
-     * @param brokerAddressSecure the address to bind the CoAP server for DTLS connection.
-     */
     public LeshanServer(final InetSocketAddress brokerAddress,
             final ClientRegistry clientRegistry,
             final ObservationRegistry observationRegistry,
@@ -1577,11 +1557,19 @@ public class LeshanServer implements LwM2mServer {
 
         File file = new File(modelPath);
         Resources.load(file);
-
-        isConnected = mqttClient.start();
-        if(!isConnected){
-            LOG.error("can't connect the mqtt broker");
-            return;
+        while (true){
+            isConnected = mqttClient.start();
+            if(isConnected) {
+                LOG.info("mqtt connect success!");
+                break;
+            }else{
+                LOG.info("mqtt connect fail!");
+                try {
+                    Thread.sleep(10 * 1000);
+                } catch (Exception e){
+                    e.printStackTrace();
+                }
+            }
         }
 
         // Create a server message receiver and set the callback
