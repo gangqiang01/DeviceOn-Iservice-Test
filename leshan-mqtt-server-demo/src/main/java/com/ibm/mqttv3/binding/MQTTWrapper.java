@@ -78,11 +78,6 @@ public class MQTTWrapper {
             LOG.info("Connected");
             return true;
 		} catch(MqttException me) {
-            LOG.error("reason "+me.getReasonCode());
-            LOG.error("msg "+me.getMessage());
-            LOG.error("loc "+me.getLocalizedMessage());
-            LOG.error("cause "+me.getCause());
-            LOG.error("excep "+me);
             me.printStackTrace();
             return false;
         }catch(Exception e){
