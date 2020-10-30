@@ -46,8 +46,17 @@ public class GroupServlet extends CommonServlet {
 
     private void get_1_allGroups(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         IDeviceGroupBean deviceGroupServer = new DeviceGroupBean();
-        DeviceGroup[] deviceGroup = deviceGroupServer.getDeviceGroupAll();
-        String json = this.gson.toJson(deviceGroup);
+        IClientDeviceBean deviceServer = new ClientDeviceBean();
+        DeviceGroup[] deviceGroups = deviceGroupServer.getDeviceGroupAll();
+        for(int i=0; i< deviceGroups.length; i++){
+            long gid = deviceGroups[i].getGid();
+            long onlineCount = deviceServer.getOnlineClientDeviceCountInGroup(gid);
+            long totalCount = deviceServer.getClientDeviceCountInGroup(gid);
+            LOG.info("onlineCount:"+onlineCount+"##gname:"+deviceGroups[i].getName());
+            deviceGroups[i].setOnline(onlineCount);
+            deviceGroups[i].setTotal(totalCount);
+        }
+        String json = this.gson.toJson(deviceGroups);
         resp.setContentType("application/json");
         resp.getOutputStream().write(json.getBytes("UTF-8"));
         resp.setStatus(HttpServletResponse.SC_OK);

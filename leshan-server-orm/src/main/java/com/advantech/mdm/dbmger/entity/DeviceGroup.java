@@ -14,6 +14,27 @@ public class DeviceGroup implements java.io.Serializable {
 	private String description;
 	private String type;
 	private User user;
+
+	private long online;
+	private long total;
+
+	@Transient
+	public long getOnline() {
+		return this.online;
+	}
+
+	public void setOnline(long online) {
+		this.online = online;
+	}
+	@Transient
+	public long getTotal() {
+		return this.total;
+	}
+
+	public void setTotal(long total) {
+		this.total = total;
+	}
+
 	private Set<ClientDevice> devices = new HashSet<ClientDevice>(0);
 	public DeviceGroup() {
 	}

@@ -17,6 +17,8 @@ public class DeviceGroupSerializer implements JsonSerializer<DeviceGroup>{
         element.addProperty("name", src.getName());
         element.addProperty("desc", src.getDescription());
         element.addProperty("type", src.getType());
+        element.addProperty("total", src.getTotal());
+        element.addProperty("online", src.getOnline());
         return element;
     }
 }

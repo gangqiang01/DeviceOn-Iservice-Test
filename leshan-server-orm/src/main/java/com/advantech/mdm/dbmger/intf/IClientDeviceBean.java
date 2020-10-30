@@ -70,6 +70,7 @@ public interface IClientDeviceBean {
 
 	public ClientDevice[] getClientDeviceByPageInGroup(long gid, int currentPage, int limit);
 	public long getClientDeviceCountInGroup(long gid);
+	public long getOnlineClientDeviceCountInGroup(long gid);
 	public ClientDevice[] getClientDeviceByPageAndStatusInGroup(long gid,int currentPage, int limit, List<Boolean> statusList);
 	public long getClientDeviceCountByStatusInGroup(long gid, List<Boolean> statusList);
 	public ClientDevice[] getClientDeviceByPage(int currentPage, int limit);

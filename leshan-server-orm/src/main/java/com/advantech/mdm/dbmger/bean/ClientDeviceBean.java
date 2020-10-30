@@ -550,6 +550,24 @@ public class ClientDeviceBean implements IClientDeviceBean{
 	}
 
 	@Override
+	public long getOnlineClientDeviceCountInGroup(long gid) {
+		long resCnt = 0;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			String hql="select count(*) from ClientDevice as d JOIN d.deviceGroups g where d.isOnline=:isOnline and g.gid =:gid";
+			Query query=session.createQuery(hql)
+					.setBoolean("isOnline", true)
+					.setParameter("gid", gid);
+			resCnt = (Long) query.uniqueResult();
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getOnlineClientDeviceCountInGroup] exception" + ex.toString());
+		}
+		session.close();
+		return resCnt;
+	}
+
+	@Override
 	public ClientDevice[] getClientDeviceByPageAndStatusInGroup(long gid, int currentPage, int limit, List<Boolean> statusList) {
 
 		List<ClientDevice> list = new ArrayList<ClientDevice>();
