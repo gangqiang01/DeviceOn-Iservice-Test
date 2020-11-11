@@ -186,7 +186,9 @@ public class DeviceGroupBean implements IDeviceGroupBean{
 		try{
 			list = session.createQuery("select d.gid, d.name, d.description from DeviceGroup d where d.name=?").setString(0, name).list();
 			Object[] groupInfo = list.get(0);
-
+			if(groupInfo.length == 0){
+				return null;
+			}
 			group = new DeviceGroup(Long.valueOf(String.valueOf(groupInfo[0])), String.valueOf(groupInfo[1]));
 			group.setDescription(String.valueOf(groupInfo[2]));
 		}catch(Exception ex){
