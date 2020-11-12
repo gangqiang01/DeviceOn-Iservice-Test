@@ -50,7 +50,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
 
     private final List<ClientRegistryListener> listeners = new CopyOnWriteArrayList<>();
 
-    private static int maxAgent = 10;
+    private static int maxAgent = 50;
 
     public static void setMaxAgent(int max){
         maxAgent = max;

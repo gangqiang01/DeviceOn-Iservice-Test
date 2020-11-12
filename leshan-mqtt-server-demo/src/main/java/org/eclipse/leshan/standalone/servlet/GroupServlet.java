@@ -64,7 +64,6 @@ public class GroupServlet extends CommonServlet {
 
     private void get_1_groupByName(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         String gname = parseRequestBody.getReqBodyValue("groupname");
-        gname = URLDecoder.decode(gname, "UTF-8");
         IDeviceGroupBean deviceGroupServer = new DeviceGroupBean();
         DeviceGroup deviceGroup = deviceGroupServer.getDeviceGroupFieldsByName(gname);
         if(deviceGroup == null){
