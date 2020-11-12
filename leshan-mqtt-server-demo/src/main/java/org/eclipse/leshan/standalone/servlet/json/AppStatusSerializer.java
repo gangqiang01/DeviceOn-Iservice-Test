@@ -30,6 +30,7 @@ public class AppStatusSerializer implements JsonSerializer<DeviceInstallAppStatu
         element.addProperty("devname", src.getDevname());
         element.addProperty("versioncode", src.getVersioncode());
         element.addProperty("target",src.getTarget() );
+        element.addProperty("type",src.getType());
         return element;
     }
 }
