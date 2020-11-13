@@ -39,11 +39,20 @@ public class ParseRequestBody {
             if(queryString != null|| !queryString.equals("")){
                 JSONObject json = splitString(queryString);
                 this.jsonContent  = json.toString();
-                if(json.containsKey(rParameters))
-                    return URLDecoder.decode(json.getString(rParameters), "UTF-8");
+                if(json.containsKey(rParameters)){
+                    String value = json.getString(rParameters);
+                    if(value != null){
+                        value = URLDecoder.decode(value, "UTF-8");
+                    }
+                    return value;
+                }
             }
         }else if("application/x-www-form-urlencoded".equals(contentType)){
-            return URLDecoder.decode(this.req.getParameter(rParameters), "UTF-8");
+            String value = this.req.getParameter(rParameters);
+            if(value != null){
+                value = URLDecoder.decode(value, "UTF-8");
+            }
+            return value;
         }else if("application/json".equals(contentType)){
             if(this.jsonContent == null){
                 //The second execution get null
@@ -52,7 +61,10 @@ public class ParseRequestBody {
 
             try {
                 String value = JSONObject.fromObject(this.jsonContent).getString(rParameters);
-                return URLDecoder.decode(value, "UTF-8");
+                if(value != null){
+                    value = URLDecoder.decode(value, "UTF-8");
+                }
+                return value;
             }catch (NullPointerException e){
                 e.printStackTrace();
                 LOG.error(rParameters+" dose not exist in "+ this.jsonContent);
