@@ -210,7 +210,7 @@ public class RegisterResource extends MQTTResource {
                     LOG.info("[heartbeat]add MaintainMap, enpoint="+client.getEndpoint());
                     hbMaintainMap.put(endpoint, String.valueOf(temp));
 
-                    createAndWriteVnctoken(endpoint);
+//                    createAndWriteVnctoken(endpoint);
                     exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId());
                 } else {
                     exchange.respond(ResponseCode.BAD_REQUEST, "quantity in excess of permit");
