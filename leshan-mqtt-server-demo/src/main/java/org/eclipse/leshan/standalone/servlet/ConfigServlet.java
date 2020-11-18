@@ -126,11 +126,12 @@ public class ConfigServlet extends CommonServlet {
         LOG.info("ip:"+serverHost);
         mqttJson.put("name","mqtt");
         mqttJson.put("ip", serverHost);
+	    mqttJson.put("uid", adminUser);
         configurationJsonArray.add(mqttJson);
         json.put("services", configurationJsonArray);
         String enJson = RASUtil.encrypt(json.toString(), publicKey);
         LOG.info("enJson", enJson);
-        String filename = "androiddm.conf";
+        String filename = "agent.conf";
         resp.setHeader("content-type", "application/octet-stream");
         resp.setContentType("application/x-download");
         resp.setHeader("Content-Disposition", "attachment;filename="+filename);
