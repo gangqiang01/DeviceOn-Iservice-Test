@@ -40,7 +40,42 @@ public class ClientDevice implements java.io.Serializable {
     private String devName;
     private Set<DeviceGroup> deviceGroups = new HashSet<DeviceGroup>(0);
     private String boardName;
+    private long softwarestatus;
+    private long hardwarestatus;
+    private long deviceStatus;
     private String os;
+
+    public String getOs() {
+        return os;
+    }
+
+    public void setOs(String os) {
+        this.os = os;
+    }
+
+    public long getDeviceStatus() {
+        return deviceStatus;
+    }
+
+    public void setDeviceStatus(long deviceStatus) {
+        this.deviceStatus = deviceStatus;
+    }
+
+    public long getSoftwarestatus() {
+        return softwarestatus;
+    }
+
+    public void setSoftwarestatus(long softwarestatus) {
+        this.softwarestatus = softwarestatus;
+    }
+
+    public long getHardwarestatus() {
+        return hardwarestatus;
+    }
+
+    public void setHardwarestatus(long hardwarestatus) {
+        this.hardwarestatus = hardwarestatus;
+    }
 
     public ClientDevice() {}
 
@@ -58,6 +93,18 @@ public class ClientDevice implements java.io.Serializable {
         this.bindingMode = bindingMode;
         this.objectLinks = objectLinks;
     }
+    public ClientDevice(String registrationId, String endpoint, long lifeTimeInSec, String smsNumber, String lwM2mVersion, int bindingMode, String objectLinks, long softwarestatus, long hardwarestatus){
+        this.registrationId =  registrationId;
+        this.endpoint = endpoint;
+        this.lifeTimeInSec = lifeTimeInSec;
+        this.smsNumber = smsNumber;
+        this.lwM2mVersion = lwM2mVersion;
+        this.bindingMode = bindingMode;
+        this.objectLinks = objectLinks;
+        this.hardwarestatus =hardwarestatus;
+        this.softwarestatus =softwarestatus;
+    }
+
 
     @Id
     @SequenceGenerator(name = "clientdevice_cdid_seq", allocationSize = 1, initialValue = 1, sequenceName = "clientdevice_cdid_seq")
@@ -198,12 +245,6 @@ public class ClientDevice implements java.io.Serializable {
         this.boardName = boardName;
     }
 
-    public String getOs(){
-        return this.os;
-    }
-    public void setOs(String os){
-        this.os = os;
-    }
 
     @ManyToMany(fetch = FetchType.LAZY,
             cascade = {

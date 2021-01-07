@@ -30,6 +30,8 @@ public class ClientDeviceSerializer implements JsonSerializer<ClientDevice> {
         element.addProperty("devName", src.getDevName());
         element.addProperty("boardName", src.getBoardName());
         element.addProperty("os", src.getOs());
+        element.addProperty("softwarestatus", src.getHardwarestatus());
+        element.addProperty("hardwarestatus", src.getSoftwarestatus());
         // jinxin modify
         /*
         element.add("secure",

@@ -343,6 +343,43 @@ public class ClientDeviceBean implements IClientDeviceBean{
 	}
 
 	@Override
+	public long getClientDeviceAliveAllCountByGroup(String gname){
+		long resCnt = 0;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			String hql="select count(*) from ClientDevice d JOIN d.deviceGroups g where d.isOnline=? and g.name=?";
+			Query query=session.createQuery(hql)
+					.setParameter(0, true)
+					.setParameter(1, gname);
+			resCnt = (Long) query.uniqueResult();
+		}catch(Exception ex){
+			ex.printStackTrace();
+		}
+		session.close();
+		return resCnt;
+	}
+
+	@Override
+	public long getDeviceStatusCountByGroup(String gname, long devicestatus){
+		long resCnt = 0;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			String hql="select count(*) from ClientDevice d JOIN d.deviceGroups g where d.isOnline=? and g.name=? and d.deviceStatus=?";
+			Query query=session.createQuery(hql)
+					.setParameter(0, true)
+					.setParameter(1, gname)
+					.setParameter(2, devicestatus);
+			resCnt = (Long) query.uniqueResult();
+		}catch(Exception ex){
+			ex.printStackTrace();
+		}
+		session.close();
+		return resCnt;
+	}
+
+	@Override
 	public List<ClientDevice> getClientDeviceAllByGroup(String gname) {
 		List<ClientDevice> list = new ArrayList<ClientDevice>();
 		if(null == gname || "" == gname)return null;
@@ -352,11 +389,26 @@ public class ClientDeviceBean implements IClientDeviceBean{
 			list = (List<ClientDevice>)session.createQuery("select d from ClientDevice d JOIN d.deviceGroups g where g.name=?")
 					.setParameter(0, gname).list();
 		}catch(Exception ex){
-
 			System.out.println("[ClientDeviceBean][getClientDeviceAllByGroup] exception" + ex.toString());
 		}
 		session.close();
 		return list;
+	}
+
+	@Override
+	public long getClientDeviceAllCountByGroup(String gname){
+		long resCnt = 0;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			String hql="select count(*) from ClientDevice as d JOIN d.deviceGroups g where g.name=?";
+			Query query=session.createQuery(hql).setParameter(0, gname);
+			resCnt = (Long) query.uniqueResult();
+		}catch(Exception ex){
+			ex.printStackTrace();
+		}
+		session.close();
+		return resCnt;
 	}
 
 	@Override
@@ -495,7 +547,7 @@ public class ClientDeviceBean implements IClientDeviceBean{
 	}
 
 	@Override
-	public long getOnLineClientDeviceCount() {
+	public long getOnlineClientDeviceCount() {
 		// TODO Auto-generated method stub
 		long resCnt = 0;
 		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
@@ -637,6 +689,43 @@ public class ClientDeviceBean implements IClientDeviceBean{
 			resCnt = (Long) query.uniqueResult();
 		}catch(Exception ex){
             System.out.println("[ClientDeviceBean][getClientDeviceCount] exception" + ex.toString());
+		}
+		session.close();
+		return resCnt;
+	}
+
+	@Override
+	public long getOnlineClientDeviceAbnormalStatusCount(long devicestatus) {
+		long resCnt = 0;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			String hql="select count(*) from ClientDevice as d where d.deviceStatus = ? and d.isOnline = ?";
+			Query query=session.createQuery(hql)
+					.setParameter(0, devicestatus)
+					.setParameter(1, true);
+			resCnt = (Long) query.uniqueResult();
+//			System.out.print("count:"+resCnt);
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceAbnormalCount] exception" + ex.toString());
+		}
+		session.close();
+		return resCnt;
+	}
+
+	@Override
+	public long getClientDevicesOsCount(String deviceos) {
+		long resCnt = 0;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			String hql="select count(*) from ClientDevice as d where d.os = ? ";
+			Query query=session.createQuery(hql)
+					.setParameter(0, deviceos);
+			resCnt = (Long) query.uniqueResult();
+//			System.out.print("count:"+resCnt);
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDevicesOsCount] exception" + ex.toString());
 		}
 		session.close();
 		return resCnt;

@@ -10,12 +10,12 @@ public interface IPluginsStatusBean {
 	public PluginsStatus getStatus(String endpoint, String taskname);
 	public boolean updateStatus(PluginsStatus stat);
 
-	public List<PluginsStatus> getStatusInGroupByPage(String groupname, int currentPage, int limit);
-	public List<PluginsStatus> getStatusInGroupByPage(String groupname, int currentPage, int limit, List<Integer> statusList);
-	public long getStatusCountByStatusInGroup(String groupname, List<Integer> statusList);
-	public long getStatusCountInGroup(String groupname);
+	public List<PluginsStatus> getStatusInGroupByPage(String groupname, int currentPage, int limit, String type);
+	public List<PluginsStatus> getStatusInGroupByPage(String groupname, int currentPage, int limit, List<Integer> statusList, String type);
+	public long getStatusCountByStatusInGroup(String groupname, List<Integer> statusList, String type);
+	public long getStatusCountInGroup(String groupname, String type);
 
-	public boolean deleteStatusByDevIdArray(List<String>devIDArray);
+	public boolean deleteStatusByDevIdArray(List<String>devIDArray, String type);
 	public boolean deleteStatusByPsid(long psid);
 
 	public long getStatusCountByTaskname(String taskname);

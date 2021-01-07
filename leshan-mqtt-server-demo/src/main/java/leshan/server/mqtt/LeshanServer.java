@@ -753,7 +753,7 @@ public class LeshanServer implements LwM2mServer {
                         deviceDeployFileStatus.setTsEnd(dt.getTime());
                         deviceDeployFileStatusBean.updateStatus(deviceDeployFileStatus);
                     }
-                    LOG.error("installApk() error: get fail resp not support, devId="+clientEndpoint);
+                    LOG.error("doDeployFile() error: get fail resp not support, devId="+clientEndpoint);
                 }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
                     if (deviceDeployFileStatus != null) {
                         deviceDeployFileStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
@@ -762,7 +762,7 @@ public class LeshanServer implements LwM2mServer {
                         deviceDeployFileStatus.setTsEnd(dt.getTime());
                         deviceDeployFileStatusBean.updateStatus(deviceDeployFileStatus);
                     }
-                    LOG.error("installApk() error: get fail request timeout, devId="+clientEndpoint);
+                    LOG.error("doDeployFile() error: get fail request timeout, devId="+clientEndpoint);
                 }else {
                     if(deviceDeployFileStatus != null){
                         deviceDeployFileStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);

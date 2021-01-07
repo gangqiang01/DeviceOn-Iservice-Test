@@ -163,6 +163,21 @@ public class DeploystatusResource  extends MQTTResource {
                             target.equals(StatusType.DOCKER_INSTALL_TARGET)||
                             target.equals(StatusType.DOCKER_UPGRADE_TARGET)||
                             target.equals(StatusType.DOCKER_UNINSTALL_TARGET)||
+                            //compose action
+                            target.equals(StatusType.COMPOSE_RESTART_TARGET)||
+                            target.equals(StatusType.COMPOSE_START_TARGET)||
+                            target.equals(StatusType.COMPOSE_STOP_TARGET)||
+                            //container action
+                            target.equals(StatusType.CONTAINER_START_TARGET)||
+                            target.equals(StatusType.CONTAINER_STOP_TARGET)||
+                            target.equals(StatusType.CONTAINER_KILL_TARGET)||
+                            target.equals(StatusType.CONTAINER_PAUSE_TARGET)||
+                            target.equals(StatusType.CONTAINER_RESTART_TARGET)||
+                            target.equals(StatusType.CONTAINER_REMOVE_TARGET)||
+                            target.equals(StatusType.CONTAINER_RESUME_TARGET)||
+                            //image action
+                            target.equals(StatusType.IMAGE_REMOVE_TARGET)||
+                            target.equals(StatusType.IMAGE_FREMOVE_TARGET)||
                             //deb install
                             target.equals(StatusType.DEB_PKG_INSTALL_TARGET)||
                             target.equals(StatusType.DEB_PKG_UPGRADE_TARGET)||

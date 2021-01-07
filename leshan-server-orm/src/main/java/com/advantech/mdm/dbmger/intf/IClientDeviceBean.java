@@ -49,8 +49,11 @@ public interface IClientDeviceBean {
 	public ClientDevice[] getClientDeviceAliveAll();
 	public ClientDevice[] getClientDeviceAliveAllByGroup(String gname);
 	public ClientDevice[] getClientDeviceAliveAllByGroupAndOs(String gname, String os);
+	public long getClientDeviceAliveAllCountByGroup(String gname);
 	public List<ClientDevice> getClientDeviceAllByGroup(String gname);
-	
+	public long getClientDeviceAllCountByGroup(String gname);
+	public long getDeviceStatusCountByGroup(String gname,long devicestatus);
+
 	/**
 	 * Get clientdevice record
 	 * @return ClientDevice Object {@link ClientDevice}
@@ -66,7 +69,7 @@ public interface IClientDeviceBean {
 	
 	public ClientDevice[] getClientDeviceAll(String ordType, String ordSeq, int startIndex, int maxCnt);
 	
-	public long getOnLineClientDeviceCount();
+	public long getOnlineClientDeviceCount();
 
 	public ClientDevice[] getClientDeviceByPageInGroup(long gid, int currentPage, int limit);
 	public long getClientDeviceCountInGroup(long gid);
@@ -96,5 +99,7 @@ public interface IClientDeviceBean {
 	public ClientDevice[] getClientDeviceByPageAndOsAndStatus(String os, List<Boolean> statusList, int currentPage, int limit);
 	public long getClientDeviceCountByOsAndStatus(String os, List<Boolean> statusList);
 
+	public long getOnlineClientDeviceAbnormalStatusCount(long devicestatus);
+	public long getClientDevicesOsCount(String deviceos);
 
 }
