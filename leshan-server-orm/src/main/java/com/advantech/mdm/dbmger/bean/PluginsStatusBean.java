@@ -13,9 +13,6 @@ import java.util.Date;
 import java.util.List;
 
 public class PluginsStatusBean implements IPluginsStatusBean {
-    final private int SETUP_IS_RUNNING = 0;
-    final private int SETUP_IS_FAIL = 1;
-    final private int SETUP_IS_SUCCESS = 2;
 
     @Override
     public boolean insertPluginsStatus(PluginsStatus stat){
@@ -81,7 +78,7 @@ public class PluginsStatusBean implements IPluginsStatusBean {
     }
 
     @Override
-    public List<PluginsStatus> getStatusInGroupByPage(String groupname, int currentPage, int limit) {
+    public List<PluginsStatus> getStatusInGroupByPage(String groupname, int currentPage, int limit, String type) {
         List<PluginsStatus> list = new ArrayList<PluginsStatus>();
         if(null == groupname || groupname.equals(""))
             return null;
@@ -90,8 +87,9 @@ public class PluginsStatusBean implements IPluginsStatusBean {
         int offset = limit*(currentPage-1);
         try{
             list = (List<PluginsStatus>)session.createQuery("select dus from PluginsStatus dus where dus.endpoint in "+
-                    "(select d.endpoint from ClientDevice as d JOIN d.deviceGroups g where g.name=:gname) order by dus.ts desc")
+                    "(select d.endpoint from ClientDevice as d JOIN d.deviceGroups g where g.name=:gname)and dus.type=:type order by dus.ts desc")
                     .setParameter("gname", groupname)
+                    .setParameter("type",type)
                     .setFirstResult(offset)
                     .setMaxResults(limit).list();
             return list;
@@ -103,7 +101,7 @@ public class PluginsStatusBean implements IPluginsStatusBean {
     }
 
     @Override
-    public List<PluginsStatus> getStatusInGroupByPage(String groupname, int currentPage, int limit, List<Integer> statusList) {
+    public List<PluginsStatus> getStatusInGroupByPage(String groupname, int currentPage, int limit, List<Integer> statusList, String type) {
         List<PluginsStatus> list = new ArrayList<PluginsStatus>();
         if(null == groupname || groupname.equals("") || statusList == null)
             return null;
@@ -111,9 +109,10 @@ public class PluginsStatusBean implements IPluginsStatusBean {
         Session session = sessionFactory.openSession();
         int offset = limit*(currentPage-1);
         try{
-            list = (List<PluginsStatus>)session.createQuery("select dus from PluginsStatus dus where dus.endpoint in (select d.endpoint from ClientDevice as d JOIN d.deviceGroups g where g.name=:gname) and dus.status in (:statusList) order by dus.ts desc")
+            list = (List<PluginsStatus>)session.createQuery("select dus from PluginsStatus dus where dus.endpoint in (select d.endpoint from ClientDevice as d JOIN d.deviceGroups g where g.name=:gname) and dus.type=:type and dus.status in (:statusList) order by dus.ts desc")
                     .setParameter("gname", groupname)
                     .setParameterList("statusList", statusList)
+                    .setParameter("type", type)
                     .setFirstResult(offset)
                     .setMaxResults(limit).list();
             return list;
@@ -125,15 +124,16 @@ public class PluginsStatusBean implements IPluginsStatusBean {
     }
 
     @Override
-    public long getStatusCountInGroup(String groupname) {
+    public long getStatusCountInGroup(String groupname, String type) {
         long ret = -1;
         if(groupname == null|| groupname.equals("")) return -1;
         SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
         Session session = sessionFactory.openSession();
         try{
-            String hql="select count(*) from PluginsStatus as d where d.endpoint in (select d.endpoint from ClientDevice as d JOIN d.deviceGroups g where g.name=:gname)";
+            String hql="select count(*) from PluginsStatus as d where d.endpoint in (select d.endpoint from ClientDevice as d JOIN d.deviceGroups g where g.name=:gname)and d.type=:type";
             Query query=session.createQuery(hql);
             query.setParameter("gname", groupname);
+            query.setParameter("type", type);
 
             ret = (Long) query.uniqueResult();
         }catch(Exception ex){
@@ -144,15 +144,16 @@ public class PluginsStatusBean implements IPluginsStatusBean {
     }
 
     @Override
-    public boolean deleteStatusByDevIdArray(List<String> devIDArray) {
+    public boolean deleteStatusByDevIdArray(List<String> devIDArray, String type) {
         boolean nRet = false;
         SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
         Session session = sessionFactory.openSession();
         Transaction tx = session.beginTransaction();
         try{
-            String hql="delete PluginsStatus as dus where dus.endpoint in (:devIDs)";
+            String hql="delete PluginsStatus as dus where dus.endpoint in (:devIDs) and dus.type=:type";
             Query query=session.createQuery(hql);
             query.setParameterList("devIDs", devIDArray);
+            query.setParameter("type", type);
             int tmpValue = query.executeUpdate();
             System.out.println("[PluginsStatusBean][deleteStatusByDevIdArray]Result of query " + String.valueOf(tmpValue));
             tx.commit();
@@ -190,16 +191,17 @@ public class PluginsStatusBean implements IPluginsStatusBean {
     }
 
     @Override
-    public long getStatusCountByStatusInGroup(String groupname, List<Integer> statusList) {
+    public long getStatusCountByStatusInGroup(String groupname, List<Integer> statusList, String type) {
         long ret = -1;
         if(groupname == null|| groupname.equals("")|| statusList == null ) return -1;
         SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
         Session session = sessionFactory.openSession();
         try{
-            String hql="select count(*) from PluginsStatus as dus where dus.endpoint in (select d.endpoint from ClientDevice as d JOIN d.deviceGroups g where g.name=:gname) and dus.status in (:statusList) ";
+            String hql="select count(*) from PluginsStatus as dus where dus.endpoint in (select d.endpoint from ClientDevice as d JOIN d.deviceGroups g where g.name=:gname) and dus.status in (:statusList) and dus.type=:type ";
             Query query=session.createQuery(hql);
             query.setParameter("gname", groupname);
             query.setParameterList("statusList",statusList);
+            query.setParameter("type", type);
 
             ret = (Long) query.uniqueResult();
         }catch(Exception ex){

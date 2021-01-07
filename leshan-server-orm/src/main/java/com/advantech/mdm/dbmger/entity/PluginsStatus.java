@@ -15,7 +15,7 @@ public class PluginsStatus implements Serializable {
 
     private long psid;
     private String devname;
-    private String action;
+    private String actions;
     private Long datetime;
     private String cycle;
     private int status;
@@ -24,6 +24,33 @@ public class PluginsStatus implements Serializable {
     private Long ts;
     private int errorcode;
     private String taskname;
+    private String type;
+    private String function;
+
+    private String pkgname;
+    @Column(name = "pkgname",length = 1024)
+    public String getPkgname() {
+        return pkgname;
+    }
+    public void setPkgname(String pkgname) {
+        this.pkgname = pkgname;
+    }
+
+    public String getFunction() {
+        return function;
+    }
+
+    public void setFunction(String function) {
+        this.function = function;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
 
     public String getTaskname() {
         return taskname;
@@ -76,13 +103,13 @@ public class PluginsStatus implements Serializable {
     public void setDevname(String devname) {
         this.devname = devname;
     }
-
-    public String getAction() {
-        return action;
+    @Column(name = "actions",length = 1024)
+    public String getActions() {
+        return actions;
     }
 
-    public void setAction(String action) {
-        this.action = action;
+    public void setActions(String actions) {
+        this.actions = actions;
     }
 
     public Long getDatetime() {

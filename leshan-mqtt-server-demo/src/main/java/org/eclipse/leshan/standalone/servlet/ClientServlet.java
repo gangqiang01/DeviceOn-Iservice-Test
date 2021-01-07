@@ -118,7 +118,7 @@ public class ClientServlet extends CommonServlet {
     private void get_1_onlinedevicecount(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
         JSONObject result = new JSONObject();
-        Long count = clientDeviceBean.getOnLineClientDeviceCount();
+        Long count = clientDeviceBean.getOnlineClientDeviceCount();
         result.put("count", count);
         resp.setContentType("application/json");
         resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
@@ -259,8 +259,15 @@ public class ClientServlet extends CommonServlet {
             String target = StringUtils.removeStart(req.getPathInfo(), "/" + clientEndpoint);
             Client client = server.getClientRegistry().get(clientEndpoint);
             if (client != null) {
-                ReadRequest request = new ReadRequest(target);
-                ValueResponse cResponse = server.send(client, request);
+                String param = parseRequestBody.getReqJsonContent();
+                ValueResponse cResponse = null;
+                if(!StringUtils.isBlank(param)){
+                    ReadParamRequest request = new ReadParamRequest(target, param);
+                    cResponse = server.send(client, request);
+                }else{
+                    ReadRequest request = new ReadRequest(target);
+                    cResponse = server.send(client, request);
+                }
                 processDeviceResponse(resp, cResponse);
 
             } else {
@@ -609,7 +616,7 @@ public class ClientServlet extends CommonServlet {
         FileInputStream fileInputStream = null;
         String filename = ep+".png";
         try{
-            fileInputStream = new FileInputStream(screenShotDir+"/"+ filename);
+            fileInputStream = new FileInputStream(screenShotDir+"/"+ filename.toLowerCase());
             int i = fileInputStream.available();
             byte data[]=new byte[i];
             fileInputStream.read(data);
@@ -848,6 +855,75 @@ public class ClientServlet extends CommonServlet {
         return;
 
     }
+
+private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body)  throws ServletException, IOException {
+        IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        JSONObject result1 = new JSONObject();
+        JSONObject result2 = new JSONObject();
+        List list = new ArrayList();
+        Long onlinecount = clientDeviceBean.getOnlineClientDeviceCount();
+        Long totalcount = clientDeviceBean.getClientDeviceCount();
+        Long offlinecount = totalcount - onlinecount;
+        result1.put("value", onlinecount);
+        result1.put("name", "online");
+        result2.put("value", offlinecount);
+        result2.put("name", "offline");
+        list.add(result1);
+        list.add(result2);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(list.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        //context.stop();
+        return;
+    }
+    private void get_1_alldevicesos(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body)  throws ServletException, IOException {
+        IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        JSONObject result1 = new JSONObject();
+        JSONObject result2 = new JSONObject();
+        JSONObject result3 = new JSONObject();
+        List list = new ArrayList();
+        Long androidcount = clientDeviceBean.getClientDevicesOsCount("android");
+        Long linuxcount = clientDeviceBean.getClientDevicesOsCount("linux");
+        Long windowscount = clientDeviceBean.getClientDevicesOsCount("windows");
+        result1.put("value", androidcount);
+        result1.put("name", "android");
+        result2.put("value", linuxcount);
+        result2.put("name", "linux");
+        result3.put("value", windowscount);
+        result3.put("name", "windows");
+        list.add(result1);
+        list.add(result2);
+        list.add(result3);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(list.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        //context.stop();
+        return;
+    }
+    private void get_1_onlinedeviceabnormalstatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body)  throws ServletException, IOException {
+        IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        JSONObject result1 = new JSONObject();
+        JSONObject result2 = new JSONObject();
+        JSONObject result3 = new JSONObject();
+        List list = new ArrayList();
+        Long warningcount = clientDeviceBean.getOnlineClientDeviceAbnormalStatusCount(1);
+        Long errorcount = clientDeviceBean.getOnlineClientDeviceAbnormalStatusCount(2);
+        Long normalcount = clientDeviceBean.getOnlineClientDeviceAbnormalStatusCount(0);
+        result1.put("value", normalcount);
+        result1.put("name", "normal");
+        result2.put("value", warningcount);
+        result2.put("name", "warning");
+        result3.put("value", errorcount);
+        result3.put("name", "error");
+        list.add(result1);
+        list.add(result2);
+        list.add(result3);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(list.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        //context.stop();
+        return;
+    }
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         //Timer.Context context = requests.time();
@@ -867,6 +943,15 @@ public class ClientServlet extends CommonServlet {
                 // get devices by groupname
                 if(path[0].equals("bygroupname")){
                     get_1_devicesbygroup(req, resp, parseRequestBody);
+                }
+                else if(path[0].equals("alldevicestatus")){
+                    get_1_alldevicestatus(req, resp, parseRequestBody);
+                }
+                else if(path[0].equals("alldevicesos")){
+                    get_1_alldevicesos(req, resp, parseRequestBody);
+                }
+                else if(path[0].equals("onlinedeviceabnormalstatus")){
+                    get_1_onlinedeviceabnormalstatus(req, resp, parseRequestBody);
                 }
                 // get devices by likename
                 else if(path[0].equals("likename")){
@@ -1581,8 +1666,20 @@ public class ClientServlet extends CommonServlet {
 
 
         //set type
-        type = StatusType.DOCKER_DEPLOY_BATCH;
-
+        if(target.equals(StatusType.DOCKER_INSTALL_TARGET)
+                || target.equals(StatusType.DOCKER_UPGRADE_TARGET)
+                ||target.equals(StatusType.DOCKER_UNINSTALL_TARGET)){
+            type = StatusType.DOCKER_DEPLOY_BATCH;
+        }
+        else if(target.equals(StatusType.COMPOSE_RESTART_TARGET)||
+                target.equals(StatusType.COMPOSE_START_TARGET)||
+                target.equals(StatusType.COMPOSE_STOP_TARGET)){
+            type = StatusType.COMPOSE_EXEC_BATCH;
+        }else{
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Target not support")).flush();
+            return;
+        }
 
         ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
         boolean ret1 = false;
@@ -2447,8 +2544,20 @@ public class ClientServlet extends CommonServlet {
 
 
         //set type
-
-        type = StatusType.DOCKER_DEPLOY_SINGLE;
+        if(target.equals(StatusType.DOCKER_INSTALL_TARGET)
+        || target.equals(StatusType.DOCKER_UPGRADE_TARGET)
+        ||target.equals(StatusType.DOCKER_UNINSTALL_TARGET)){
+            type = StatusType.DOCKER_DEPLOY_SINGLE;
+        }
+        else if(target.equals(StatusType.COMPOSE_RESTART_TARGET)||
+                target.equals(StatusType.COMPOSE_START_TARGET)||
+                target.equals(StatusType.COMPOSE_STOP_TARGET)){
+            type = StatusType.COMPOSE_EXEC_SINGLE;
+        }else{
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Target not support")).flush();
+            return;
+        }
 
         IDeviceInstallAppStatusBean installbean = new DeviceInstallAppStatusBean();
         //prepare check
@@ -2900,7 +3009,7 @@ public class ClientServlet extends CommonServlet {
         resp.getWriter().println(repResult);
         return;
     }
-
+    //sync
     private void post_4_exec_one(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody, boolean isReAction) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
         String clientEndpoint = null, type = null;
@@ -3178,13 +3287,15 @@ public class ClientServlet extends CommonServlet {
         clientEndpoint = path[0];
         target = StringUtils.removeStart(req.getPathInfo(), "/" + clientEndpoint);
         String endpointsJson = parseRequestBody.getReqBodyValue("endpoints");
-        List<String> endpointlist = this.gson.fromJson(endpointsJson, new TypeToken<List<String>>() {
-        }.getType());
         if (endpointsJson == null || endpointsJson.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Devices is null")).flush();
             return;
-        } else if (endpointlist.size() == 0) {
+        }
+        List<String> endpointlist = this.gson.fromJson(endpointsJson, new TypeToken<List<String>>() {
+        }.getType());
+
+        if (endpointlist.size() == 0) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Not support batch delete online devices")).flush();
             return;
@@ -3443,6 +3554,26 @@ public class ClientServlet extends CommonServlet {
             if (!ret) {
                 LOG.error("insert new workorderstatus error: insert installapp status to db failed, devId=" + clientEndpoint+ ",filename="+filename);
             }
+            //        String downloadUrl = String.format("%s/%s", address, filename);
+            WorkorderContext workorderContext = new WorkorderContext(address);
+            workorderContext.setEndpoint(clientEndpoint);
+            workorderContext.setVersionCode(versioncode);
+            workorderContext.setTaskName(taskname);
+            workorderContext.setTarget(target);
+            workorderContext.setPkgName(pkgName);
+            workorderContext.setVersionName(versionname);
+            wdContextList.add(workorderContext);
+            if (server instanceof LeshanServer) {
+                boolean installRet = ((LeshanServer) server).getWorkorderQueue().offer(wdContextList);
+                if (installRet == false ) {
+                    LOG.error("wd deploy error: queue offer() fail, clientId=" + clientEndpoint);
+                    //isChecked = false;
+                }
+            } else {
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("Server type unknown")).flush();
+                return;
+            }
         } else{
             Date dt = new Date();
             workorderStatus.setVersioncode(versioncode);
@@ -3457,26 +3588,6 @@ public class ClientServlet extends CommonServlet {
             if (!ret) {
                 LOG.error("insert new workorderstatus error: insert installapp status to db failed, devId=" + clientEndpoint+ ",filename="+filename);
             }
-        }
-//        String downloadUrl = String.format("%s/%s", address, filename);
-        WorkorderContext workorderContext = new WorkorderContext(address);
-        workorderContext.setEndpoint(clientEndpoint);
-        workorderContext.setVersionCode(versioncode);
-        workorderContext.setTaskName(taskname);
-        workorderContext.setTarget(target);
-        workorderContext.setPkgName(pkgName);
-        workorderContext.setVersionName(versionname);
-        wdContextList.add(workorderContext);
-        if (server instanceof LeshanServer) {
-            boolean installRet = ((LeshanServer) server).getWorkorderQueue().offer(wdContextList);
-            if (installRet == false ) {
-                LOG.error("wd deploy error: queue offer() fail, clientId=" + clientEndpoint);
-                //isChecked = false;
-            }
-        } else {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Server type unknown")).flush();
-            return;
         }
 
         JSONObject repResult = new JSONObject();
@@ -3728,6 +3839,372 @@ public class ClientServlet extends CommonServlet {
     /**
      * {@inheritDoc}
      */
+
+    private void post_4_execContainer_one(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        String[] path = StringUtils.split(req.getPathInfo(), '/');
+        String taskname = parseRequestBody.getReqBodyValue("taskname");
+        String contentJson = parseRequestBody.getReqBodyValue("content");
+        String clientEndpoint = path[0];
+        String type;
+        String target = StringUtils.removeStart(req.getPathInfo(), "/" + clientEndpoint);
+        if(StringUtils.isBlank(taskname)|| StringUtils.isBlank(contentJson)){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+
+        List<JSONObject> contentlist = this.gson.fromJson(contentJson, new TypeToken<List<JSONObject>>() {
+        }.getType());
+        if (contentlist.size() == 0) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Container is empty")).flush();
+            return;
+        }
+
+        if(target.equals(StatusType.CONTAINER_START_TARGET)||
+            target.equals(StatusType.CONTAINER_STOP_TARGET)||
+            target.equals(StatusType.CONTAINER_KILL_TARGET)||
+            target.equals(StatusType.CONTAINER_PAUSE_TARGET)||
+            target.equals(StatusType.CONTAINER_RESTART_TARGET)||
+            target.equals(StatusType.CONTAINER_REMOVE_TARGET)||
+            target.equals(StatusType.CONTAINER_RESUME_TARGET)){
+            type = StatusType.CONTAINER_EXEC_SINGLE;
+        }else if(target.equals(StatusType.IMAGE_FREMOVE_TARGET)||
+            target.equals(StatusType.IMAGE_REMOVE_TARGET)){
+            type = StatusType.IMAGE_EXEC_SINGLE;
+        }else{
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Target not support")).flush();
+            return;
+        }
+        IDeviceInstallAppStatusBean installbean = new DeviceInstallAppStatusBean();
+        //prepare check
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(clientEndpoint);
+        if (clientDevice.getIsOnline() == false) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Device is offline")).flush();
+            return;
+        }
+        //get devname
+        String devname = clientDevice.getDevName();
+
+        boolean ret = installbean.isInstallDevAndTypeExist(clientEndpoint, type);
+        if (ret == true) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("A task is running")).flush();
+            return;
+        }
+
+
+        ret = installbean.isDeployNameAndTypeExist(taskname, type);
+        if (ret == true) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
+            return;
+        }
+
+        for(JSONObject content: contentlist){
+//            JSONObject content = JSONObject.fromObject(contentString);
+            String containerId = content.getString("containerId");
+            String containerName = content.getString("name");
+            DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus();
+            installStatus.setDeviceId(clientEndpoint);
+            installStatus.setPkgname(containerName);
+            installStatus.setTaskname(taskname);
+            installStatus.setTarget(target);
+            installStatus.setVersionname(containerId);
+            installStatus.setType(type);
+            installStatus.setDevname(devname);
+            installStatus.setStatus(0);
+            installStatus.setErrorCode(0);
+            ret = installbean.insertStatus(installStatus);
+            if (!ret) {
+                LOG.error("reexec error: insert installapp status to db failed, devId=" + clientEndpoint);
+            }
+            String fullUrl = null;
+
+
+            InstallApkContext installApkContext = new InstallApkContext(fullUrl);
+            installApkContext.setEndpoint(clientEndpoint);
+            installApkContext.setTaskName(taskname);
+            installApkContext.setTarget(target);
+            installApkContext.setPkgName(containerName);
+            installApkContext.setVersionName(containerId);
+            if (server instanceof LeshanServer) {
+                boolean installRet = ((LeshanServer) server).getInstallApkQueue().offer(installApkContext);
+                if(installRet == false){
+                    LOG.error("reexec  error: queue offer() fail, clientId="+clientEndpoint);
+                    //isChecked = false;
+                }
+            }else {
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("Server type unknown")).flush();
+                return;
+            }
+        }
+
+        //insert db building install app
+
+        JSONObject repResult = new JSONObject();
+        repResult.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+        return;
+
+
+    }
+    private void post_4_reExecContainer_one(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        String[] path = StringUtils.split(req.getPathInfo(), '/');
+        String taskname = parseRequestBody.getReqBodyValue("taskname");
+        String containerId = parseRequestBody.getReqBodyValue("containerId");
+        String containerName = parseRequestBody.getReqBodyValue("name");
+        String clientEndpoint = parseRequestBody.getReqBodyValue("endpoint");
+        String target = StringUtils.removeStart(req.getPathInfo(), "/" + "redeploy");
+        String type;
+        if(StringUtils.isBlank(taskname)|| StringUtils.isBlank(containerName)||StringUtils.isBlank(containerId)){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+
+        IDeviceInstallAppStatusBean installbean = new DeviceInstallAppStatusBean();
+        //prepare check
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(clientEndpoint);
+        if (clientDevice.getIsOnline() == false) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Device is offline")).flush();
+            return;
+        }
+        if(target.equals(StatusType.CONTAINER_START_TARGET)||
+                target.equals(StatusType.CONTAINER_STOP_TARGET)||
+                target.equals(StatusType.CONTAINER_KILL_TARGET)||
+                target.equals(StatusType.CONTAINER_PAUSE_TARGET)||
+                target.equals(StatusType.CONTAINER_RESTART_TARGET)||
+                target.equals(StatusType.CONTAINER_REMOVE_TARGET)||
+                target.equals(StatusType.CONTAINER_RESUME_TARGET)){
+            type = StatusType.CONTAINER_EXEC_SINGLE;
+        }else if(target.equals(StatusType.IMAGE_FREMOVE_TARGET)||
+                target.equals(StatusType.IMAGE_REMOVE_TARGET)){
+            type = StatusType.IMAGE_EXEC_SINGLE;
+        }else{
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Target not support")).flush();
+            return;
+        }
+
+
+
+        boolean ret = installbean.isInstallDevAndTypeExist(clientEndpoint, type);
+        if (ret == true) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("A task is running")).flush();
+            return;
+        }
+        DeviceInstallAppStatus deviceInstallAppStatus = installbean.getStatus(clientEndpoint, taskname, containerName, containerId, target);
+        deviceInstallAppStatus.setStatus(0);
+        deviceInstallAppStatus.setErrorCode(0);
+        Date dt = new Date();
+        deviceInstallAppStatus.setTs(dt.getTime());
+        ret = installbean.updateStatus(deviceInstallAppStatus);
+        if (!ret) {
+            LOG.error("reexec error: insert installapp status to db failed, devId=" + clientEndpoint);
+        }
+        String fullUrl = null;
+
+
+        InstallApkContext installApkContext = new InstallApkContext(fullUrl);
+        installApkContext.setEndpoint(clientEndpoint);
+        installApkContext.setTaskName(taskname);
+        installApkContext.setTarget(target);
+        installApkContext.setPkgName(containerName);
+        installApkContext.setVersionName(containerId);
+        if (server instanceof LeshanServer) {
+            boolean installRet = ((LeshanServer) server).getInstallApkQueue().offer(installApkContext);
+            if(installRet == false){
+                LOG.error("reexec error: queue offer() fail, clientId="+clientEndpoint);
+                //isChecked = false;
+            }
+        }else {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Server type unknown")).flush();
+            return;
+        }
+
+
+        //insert db building install app
+
+        JSONObject repResult = new JSONObject();
+        repResult.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+        return;
+
+    }
+
+    private void post_4_batchexec_container(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        String[] path = StringUtils.split(req.getPathInfo(), '/');
+        final String type;
+        final String target = StringUtils.removeStart(req.getPathInfo(), "/batchdeploy");
+        final String gname = parseRequestBody.getReqBodyValue("groupname");
+        final String taskname = parseRequestBody.getReqBodyValue("taskname");
+        final String contentJson = parseRequestBody.getReqBodyValue("content");
+
+        // check Parameter
+        if (StringUtils.isBlank(gname)
+                || StringUtils.isBlank(taskname)
+                || StringUtils.isBlank(contentJson)) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+
+
+        //set type
+        if(target.equals(StatusType.CONTAINER_START_TARGET)||
+                target.equals(StatusType.CONTAINER_STOP_TARGET)||
+                target.equals(StatusType.CONTAINER_KILL_TARGET)||
+                target.equals(StatusType.CONTAINER_PAUSE_TARGET)||
+                target.equals(StatusType.CONTAINER_RESTART_TARGET)||
+                target.equals(StatusType.CONTAINER_REMOVE_TARGET)||
+                target.equals(StatusType.CONTAINER_RESUME_TARGET)){
+            type = StatusType.CONTAINER_EXEC_BATCH;
+        }else{
+            type = StatusType.IMAGE_EXEC_BATCH;
+        }
+
+        final List<JSONObject> contentlist = this.gson.fromJson(contentJson, new TypeToken<List<JSONObject>>() {
+        }.getType());
+        if (contentlist.size() == 0) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Container is empty")).flush();
+            return;
+        }
+
+
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        boolean ret1 = false;
+        //check taskname is used
+        final IDeviceInstallAppStatusBean installbean = new DeviceInstallAppStatusBean();
+        ret1 = installbean.isDeployNameAndTypeExist(taskname, type);
+        if (ret1 == true) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
+            return;
+        }
+
+        List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(gname);
+        if (clientDevices == null|| clientDevices.size() == 0) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("No devices on this group")).flush();
+            return;
+        }
+        final Iterator<ClientDevice>  it = clientDevices.iterator();
+        Thread appt = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (it.hasNext()) {
+                    ClientDevice device = it.next();
+                    String devname = device.getDevName();
+                    String clientEndpoint = device.getEndpoint();
+                    boolean ret = false;
+                    boolean isChecked = true;
+                    int errorCode = OtaCode.NO_ERROR;
+                    //prepare check
+                    ret = installbean.isInstallDevAndTypeExist(clientEndpoint,type);
+                    if (ret == true) {
+                        isChecked = false;
+                        errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
+                    }
+
+                    if (device.getIsOnline() == false) {
+                        isChecked = false;
+                        errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
+                    }
+
+                    // save to db
+                    if (isChecked) {
+                        for(JSONObject content: contentlist){
+//            JSONObject content = JSONObject.fromObject(contentString);
+                            String containerId = content.getString("containerId");
+                            String containerName = content.getString("name");
+                            DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus();
+                            installStatus.setDeviceId(clientEndpoint);
+                            installStatus.setPkgname(containerName);
+                            installStatus.setTaskname(taskname);
+                            installStatus.setTarget(target);
+                            installStatus.setVersionname(containerId);
+                            installStatus.setType(type);
+                            installStatus.setDevname(devname);
+                            installStatus.setStatus(0);
+                            installStatus.setErrorCode(0);
+                            ret = installbean.insertStatus(installStatus);
+                            if (!ret) {
+                                LOG.error("reexec container error: insert container status to db failed, devId=" + clientEndpoint);
+                            }
+                            String fullUrl = null;
+
+
+                            InstallApkContext installApkContext = new InstallApkContext(fullUrl);
+                            installApkContext.setEndpoint(clientEndpoint);
+                            installApkContext.setTaskName(taskname);
+                            installApkContext.setTarget(target);
+                            installApkContext.setPkgName(containerName);
+                            installApkContext.setVersionName(containerId);
+                            if (server instanceof LeshanServer) {
+                                boolean installRet = ((LeshanServer) server).getInstallApkQueue().offer(installApkContext);
+                                if(installRet == false){
+                                    LOG.error("reexec container error: queue offer() fail, clientId="+clientEndpoint);
+                                    //isChecked = false;
+                                }
+                            }
+                        }
+                    }else{
+                        for(JSONObject content: contentlist){
+//            JSONObject content = JSONObject.fromObject(contentString);
+                            String containerId = content.getString("containerId");
+                            String containerName = content.getString("name");
+                            DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus();
+                            installStatus.setDeviceId(clientEndpoint);
+                            installStatus.setPkgname(containerName);
+                            installStatus.setTaskname(taskname);
+                            installStatus.setTarget(target);
+                            installStatus.setVersionname(containerId);
+                            installStatus.setType(type);
+                            installStatus.setDevname(devname);
+                            installStatus.setStatus(1);
+                            installStatus.setErrorCode(errorCode);
+                            ret = installbean.insertStatus(installStatus);
+                            if (!ret) {
+                                LOG.error("reexec container error: insert container status to db failed, devId=" + clientEndpoint);
+                            }
+                        }
+                        continue;
+                    }
+                }
+            }
+        });
+        appt.start();
+
+        try{
+            if(clientDevices.size()>500){
+                Thread.sleep(2000);
+            }else {
+                Thread.sleep(1000);
+            }
+
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+
+        JSONObject repResult = new JSONObject();
+        repResult.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+
+        return;
+    }
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -3795,12 +4272,25 @@ public class ClientServlet extends CommonServlet {
                         post_4_batchdeploy_winPkg(req, resp, parseRequestBody);
                     }else if(target.equals(StatusType.DOCKER_INSTALL_TARGET)||
                         target.equals(StatusType.DOCKER_UNINSTALL_TARGET)||
-                        target.equals(StatusType.DOCKER_UPGRADE_TARGET)){
+                        target.equals(StatusType.DOCKER_UPGRADE_TARGET)||
+                        target.equals(StatusType.COMPOSE_STOP_TARGET)||
+                        target.equals(StatusType.COMPOSE_START_TARGET)||
+                        target.equals(StatusType.COMPOSE_RESTART_TARGET)){
                         post_4_batchdeploy_docker(req, resp, parseRequestBody);
                     }else if(target.equals(StatusType.DEB_PKG_INSTALL_TARGET)||
                             target.equals(StatusType.DEB_PKG_UNINSTALL_TARGET)||
                             target.equals(StatusType.DEB_PKG_UPGRADE_TARGET)){
                         post_4_batchdeploy_linuxpkg(req, resp, parseRequestBody);
+                    }else if(target.equals(StatusType.CONTAINER_START_TARGET)||
+                            target.equals(StatusType.CONTAINER_STOP_TARGET)||
+                            target.equals(StatusType.CONTAINER_KILL_TARGET)||
+                            target.equals(StatusType.CONTAINER_PAUSE_TARGET)||
+                            target.equals(StatusType.CONTAINER_RESTART_TARGET)||
+                            target.equals(StatusType.CONTAINER_REMOVE_TARGET)||
+                            target.equals(StatusType.CONTAINER_RESUME_TARGET)||
+                            target.equals(StatusType.IMAGE_REMOVE_TARGET)||
+                            target.equals(StatusType.IMAGE_FREMOVE_TARGET)){
+                        post_4_batchexec_container(req, resp, parseRequestBody);
                     }
                     else {
                         resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path or parameter");
@@ -3837,12 +4327,25 @@ public class ClientServlet extends CommonServlet {
                         post_4_windeploy_one(req, resp, parseRequestBody, true);
                     }else if(target.equals(StatusType.DOCKER_INSTALL_TARGET)
                             || target.equals(StatusType.DOCKER_UPGRADE_TARGET)
-                            ||target.equals(StatusType.DOCKER_UNINSTALL_TARGET)){
+                            ||target.equals(StatusType.DOCKER_UNINSTALL_TARGET)
+                            || target.equals(StatusType.COMPOSE_STOP_TARGET)||
+                            target.equals(StatusType.COMPOSE_START_TARGET)||
+                            target.equals(StatusType.COMPOSE_RESTART_TARGET)){
                         post_4_dockerdeploy_one(req, resp, parseRequestBody, true);
                     }else if(target.equals(StatusType.DEB_PKG_INSTALL_TARGET)
                     ||target.equals(StatusType.DEB_PKG_UNINSTALL_TARGET)
                     ||target.equals(StatusType.DEB_PKG_UPGRADE_TARGET)){
                         post_4_linuxpkgdeploy_one(req, resp, parseRequestBody, true);
+                    }else if(target.equals(StatusType.CONTAINER_START_TARGET)||
+                            target.equals(StatusType.CONTAINER_STOP_TARGET)||
+                            target.equals(StatusType.CONTAINER_KILL_TARGET)||
+                            target.equals(StatusType.CONTAINER_PAUSE_TARGET)||
+                            target.equals(StatusType.CONTAINER_RESTART_TARGET)||
+                            target.equals(StatusType.CONTAINER_REMOVE_TARGET)||
+                            target.equals(StatusType.CONTAINER_RESUME_TARGET)||
+                            target.equals(StatusType.IMAGE_REMOVE_TARGET)||
+                            target.equals(StatusType.IMAGE_FREMOVE_TARGET)){
+                        post_4_reExecContainer_one(req, resp, parseRequestBody);
                     }
                     //
                     else {
@@ -3877,6 +4380,14 @@ public class ClientServlet extends CommonServlet {
                     }else if(objectId.equals("60001") && instanceId.equals("0") &&
                             (resourceId.equals("28301")||resourceId.equals("28303")||resourceId.equals("28302"))){
                         post_4_linuxpkgdeploy_one(req, resp, parseRequestBody, false);
+                    }else if(objectId.equals("60002")&& instanceId.equals("0")&&
+                            (resourceId.equals("1017")|| resourceId.equals("1018")|| resourceId.equals("1019"))){
+                        post_4_dockerdeploy_one(req, resp, parseRequestBody, false);
+                    }else if(objectId.equals("60002")&& instanceId.equals("0")&&
+                            (resourceId.equals("1009")|| resourceId.equals("1010")|| resourceId.equals("1011")||
+                                    resourceId.equals("1012")|| resourceId.equals("1013")|| resourceId.equals("1014")
+                                    || resourceId.equals("1015")|| resourceId.equals("1016")|| resourceId.equals("1021"))){
+                        post_4_execContainer_one(req, resp, parseRequestBody);
                     }
                     ///40003/0/27206
                     else {

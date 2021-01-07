@@ -26,6 +26,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.leshan.standalone.utils.ParseRequestBody;
@@ -136,6 +137,38 @@ public class GroupServlet extends CommonServlet {
         resp.setStatus(HttpServletResponse.SC_OK);
         return;
     }
+
+	 private void get_1_allStatusAndGroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+	 IDeviceGroupBean deviceGroupServer = new DeviceGroupBean();
+            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+            DeviceGroup[] deviceGroup = deviceGroupServer.getDeviceGroupAll();
+            List list = new ArrayList();
+            if(deviceGroup!=null){
+                for(int i = 0; i < deviceGroup.length; i++){
+                    JSONObject result = new JSONObject();
+                    Long totalcount = clientDeviceBean.getClientDeviceAllCountByGroup(deviceGroup[i].getName());
+                    Long onlinecount = clientDeviceBean.getClientDeviceAliveAllCountByGroup(deviceGroup[i].getName());
+                    Long warningcount = clientDeviceBean.getDeviceStatusCountByGroup(deviceGroup[i].getName(),1);
+                    Long errorcount = clientDeviceBean.getDeviceStatusCountByGroup(deviceGroup[i].getName(),2);
+//                    System.out.print(onlinecount);
+                    result.put("gname", deviceGroup[i].getName());
+                    result.put("total", totalcount);
+                    result.put("online", onlinecount);
+                    result.put("warning", warningcount);
+                    result.put("error", errorcount);
+                    list.add(result);
+                }
+            }else{
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+                return;
+            }
+            String json = this.gson.toJson(list);
+            resp.setContentType("application/json");
+            resp.getOutputStream().write(json.getBytes("UTF-8"));
+            resp.setStatus(HttpServletResponse.SC_OK);
+            return;
+    }
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -157,6 +190,8 @@ public class GroupServlet extends CommonServlet {
                     get_1_groupByType(req, resp, parseRequestBody);
                 }else if(path[0].equals("getGroupByTypeList")){
                     get_1_groupByTypeList(req, resp, parseRequestBody);
+                }else if(path[0].equals("allStatusAndGroup")){
+                    get_1_allStatusAndGroup(req, resp, parseRequestBody);
                 }
                 break;
             default:

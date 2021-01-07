@@ -16,8 +16,18 @@ public class StatusType {
     static public final String WIN_PKG_BATCH = "winbt";
     static public final String DOCKER_DEPLOY_SINGLE = "dksg";
     static public final String DOCKER_DEPLOY_BATCH = "dkbt";
+    static public final String COMPOSE_EXEC_SINGLE = "dcsg";
+    static public final String CONTAINER_EXEC_SINGLE = "ctsg";
+    static public final String IMAGE_EXEC_SINGLE = "imsg";
+    static public final String COMPOSE_EXEC_BATCH = "dcbt";
+    static public final String CONTAINER_EXEC_BATCH = "ctbt";
+    static public final String IMAGE_EXEC_BATCH = "imbt";
     static public final String DEB_DEPLOY_SINGLE = "debsg";
     static public final String DEB_DEPLOY_BATCH = "debbt";
+    static public final String SYSTEM_SETUP_BATCH = "ssb";
+    static public final String SOFTWARE_MONITOR_BATCH = "smb";
+    static public final String SETTHRESHOLD = "Set Threshold";
+    static public final String SETMONITOR = "Set Monitor";
 //  deploy status
     final int UPDATE_STAUTS_IDLE = 0;
     final int UPDATE_STAUTS_FAIL = 1;
@@ -61,5 +71,21 @@ public class StatusType {
     static public final String DEB_PKG_INSTALL_TARGET = "/60001/0/28301";
     static public final String DEB_PKG_UNINSTALL_TARGET = "/60001/0/28302";
     static public final String DEB_PKG_UPGRADE_TARGET = "/60001/0/28303";
+
+    static public final String COMPOSE_STOP_TARGET ="/60002/0/1017";
+    static public final String COMPOSE_START_TARGET = "/60002/0/1018";
+    static public final String COMPOSE_RESTART_TARGET ="/60002/0/1019";
+
+
+    static public final String CONTAINER_START_TARGET = "/60002/0/1009";
+    static public final String CONTAINER_STOP_TARGET = "/60002/0/1010";
+    static public final String CONTAINER_RESTART_TARGET = "/60002/0/1011";
+    static public final String CONTAINER_KILL_TARGET = "/60002/0/1012";
+    static public final String CONTAINER_PAUSE_TARGET = "/60002/0/1013";
+    static public final String CONTAINER_RESUME_TARGET = "/60002/0/1014";
+    static public final String CONTAINER_REMOVE_TARGET = "/60002/0/1015";
+    static public final String IMAGE_REMOVE_TARGET = "/60002/0/1016";
+    static public final String IMAGE_FREMOVE_TARGET = "/60002/0/1021";
+
 
 }

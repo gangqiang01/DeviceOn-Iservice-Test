@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import org.apache.commons.io.IOUtils;
 import org.eclipse.jetty.http.HttpFields;
 import org.eclipse.leshan.core.node.Value;
+import org.eclipse.leshan.util.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import net.sf.json.JSONObject;
@@ -84,9 +85,11 @@ public class ParseRequestBody {
             //The second execution get null
             if(contentType == null){
                 String queryString = this.req.getQueryString();
-                if(queryString != null|| !queryString.equals("")){
+                if(!StringUtils.isEmpty(queryString)){
                     JSONObject json = splitString(queryString);
                     this.jsonContent = json.toString();
+                }else{
+                    return null;
                 }
             }else if("application/json".equals(contentType)){
                 this.jsonContent = IOUtils.toString(this.req.getInputStream(), parameters.get("charset"));
@@ -96,7 +99,12 @@ public class ParseRequestBody {
             }
 
         }
-        return URLDecoder.decode(this.jsonContent);
+        if(this.jsonContent != null){
+            return URLDecoder.decode(this.jsonContent);
+        }else{
+            return null;
+        }
+
     }
 
 
