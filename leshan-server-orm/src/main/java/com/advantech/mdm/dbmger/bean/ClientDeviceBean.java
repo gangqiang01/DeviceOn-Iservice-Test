@@ -602,24 +602,6 @@ public class ClientDeviceBean implements IClientDeviceBean{
 	}
 
 	@Override
-	public long getOnlineClientDeviceCountInGroup(long gid) {
-		long resCnt = 0;
-		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
-		Session session = sessionFactory.openSession();
-		try{
-			String hql="select count(*) from ClientDevice as d JOIN d.deviceGroups g where d.isOnline=:isOnline and g.gid =:gid";
-			Query query=session.createQuery(hql)
-					.setBoolean("isOnline", true)
-					.setParameter("gid", gid);
-			resCnt = (Long) query.uniqueResult();
-		}catch(Exception ex){
-			System.out.println("[ClientDeviceBean][getOnlineClientDeviceCountInGroup] exception" + ex.toString());
-		}
-		session.close();
-		return resCnt;
-	}
-
-	@Override
 	public ClientDevice[] getClientDeviceByPageAndStatusInGroup(long gid, int currentPage, int limit, List<Boolean> statusList) {
 
 		List<ClientDevice> list = new ArrayList<ClientDevice>();
@@ -689,6 +671,24 @@ public class ClientDeviceBean implements IClientDeviceBean{
 			resCnt = (Long) query.uniqueResult();
 		}catch(Exception ex){
             System.out.println("[ClientDeviceBean][getClientDeviceCount] exception" + ex.toString());
+		}
+		session.close();
+		return resCnt;
+	}
+
+	@Override
+	public long getOnlineClientDeviceCountInGroup(long gid) {
+		long resCnt = 0;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			String hql="select count(*) from ClientDevice as d JOIN d.deviceGroups g where d.isOnline=:isOnline and g.gid =:gid";
+			Query query=session.createQuery(hql)
+					.setBoolean("isOnline", true)
+					.setParameter("gid", gid);
+			resCnt = (Long) query.uniqueResult();
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getOnlineClientDeviceCountInGroup] exception" + ex.toString());
 		}
 		session.close();
 		return resCnt;
@@ -1015,6 +1015,89 @@ public class ClientDeviceBean implements IClientDeviceBean{
 			resCnt = (Long) query.uniqueResult();
 		}catch(Exception ex){
 			System.out.println("[ClientDeviceBean][getClientDeviceCountByOsAndStatus] exception" + ex.toString());
+		}
+		session.close();
+		return resCnt;
+	}
+@Override
+	public ClientDevice[] getClientDeviceByPageAndHardwareStatusInGroup(long gid, int currentPage, int limit, List<Long> statusList) {
+
+		List<ClientDevice> list = new ArrayList<ClientDevice>();
+		ClientDevice[] devArray = null;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		int offset = limit*(currentPage-1);
+		try{
+			list = (List<ClientDevice>)session.createQuery("select d from ClientDevice d JOIN d.deviceGroups g where g.gid = ? and d.hardwarestatus in (:statusList) and d.isOnline=:isOnline order by d.registrationDate desc")
+					.setParameter(0, gid)
+					.setParameterList("statusList", statusList)
+					.setParameter("isOnline", true)
+					.setFirstResult(offset)//开始位置
+					.setMaxResults(limit).list();
+			devArray = (ClientDevice[])list.toArray(new ClientDevice[0]);
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceByPageAndHardwareStatusInGroup] exception" + ex.toString());
+		}
+		session.close();
+		return devArray;
+	}
+
+	@Override
+	public long getClientDeviceCountByHardwareStatusInGroup(long gid, List<Long> statusList) {
+		long resCnt = 0;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			String hql="select count(*) from ClientDevice as d JOIN d.deviceGroups g where g.gid = ? and d.isOnline=:isOnline and d.hardwarestatus in (:statusList)";
+			Query query=session.createQuery(hql)
+					.setParameter(0, gid)
+					.setParameter("isOnline", true)
+					.setParameterList("statusList",statusList);
+			resCnt = (Long) query.uniqueResult();
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceCountByHardwareStatusInGroup] exception" + ex.toString());
+		}
+		session.close();
+		return resCnt;
+	}
+
+	@Override
+	public ClientDevice[] getClientDeviceByPageAndSoftwareStatusInGroup(long gid, int currentPage, int limit, List<Long> statusList) {
+
+		List<ClientDevice> list = new ArrayList<ClientDevice>();
+		ClientDevice[] devArray = null;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		int offset = limit*(currentPage-1);
+		try{
+			list = (List<ClientDevice>)session.createQuery("select d from ClientDevice d JOIN d.deviceGroups g where g.gid = ? and d.softwarestatus in (:statusList) and d.isOnline=:isOnline order by d.registrationDate desc")
+					.setParameter(0, gid)
+					.setParameterList("statusList", statusList)
+					.setParameter("isOnline", true)
+					.setFirstResult(offset)//开始位置
+					.setMaxResults(limit).list();
+			devArray = (ClientDevice[])list.toArray(new ClientDevice[0]);
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceByPageAndSoftwareStatusInGroup] exception" + ex.toString());
+		}
+		session.close();
+		return devArray;
+	}
+
+	@Override
+	public long getClientDeviceCountBySoftwareStatusInGroup(long gid, List<Long> statusList) {
+		long resCnt = 0;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			String hql="select count(*) from ClientDevice as d JOIN d.deviceGroups g where g.gid = ? and d.isOnline=:isOnline and d.softwarestatus in (:statusList)";
+			Query query=session.createQuery(hql)
+					.setParameter(0, gid)
+					.setParameter("isOnline", true)
+					.setParameterList("statusList",statusList);
+			resCnt = (Long) query.uniqueResult();
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceCountBySoftwareStatusInGroup] exception" + ex.toString());
 		}
 		session.close();
 		return resCnt;

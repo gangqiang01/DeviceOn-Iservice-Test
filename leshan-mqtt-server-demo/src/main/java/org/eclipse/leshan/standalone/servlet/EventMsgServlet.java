@@ -80,6 +80,17 @@ public class EventMsgServlet extends CommonServlet {
                 }else if(path[0].equals("byPageAndTypeListFromDate")){
                     get_1_eventMsgByPageAndTypeListFromDate(req, resp, parseRequestBody);
                 }
+                //device monitor
+                else if(path[0].equals("byPageAndTypeListAndPkgname")){
+                    get_1_eventMsgByPageAndTypeListAndPkgname(req, resp, parseRequestBody);
+                }else if(path[0].equals("byPageAndTypeListAndPkgnameFromDate")){
+                    get_1_eventMsgByPageAndTypeListAndPkgnameFromDate(req, resp, parseRequestBody);
+                }else if(path[0].equals("byPageAndTypeListAndPkgnameInGroupFromDate")){
+                    get_1_eventMsgByPageAndTypeListAndPkgnameInGroupFromDate(req, resp, parseRequestBody);
+                }else if(path[0].equals("byPageAndTypeListAndPkgnameInGroup")){
+                    get_1_eventMsgByPageAndTypeListAndPkgnameInGroup(req, resp, parseRequestBody);
+                }
+
                 //solution app event msg
                 else if(path[0].equals("byPageAndTypeAngPkgname")){
                     get_1_eventMsgByPageAndTypeAngPkgname(req, resp, parseRequestBody);
@@ -254,7 +265,169 @@ public class EventMsgServlet extends CommonServlet {
         resp.setStatus(HttpServletResponse.SC_OK);
         return;
     }
+    private void get_1_eventMsgByPageAndTypeListAndPkgname(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
 
+        String currentpage = body.getReqBodyValue("currentpage");
+        String limit = body.getReqBodyValue("limit");
+        String typeListJson = body.getReqBodyValue("typeList");
+        String pkgname = body.getReqBodyValue("pkgname");
+        if(currentpage == null || currentpage.equals("")
+                ||limit == null || limit.equals("")
+                ||typeListJson == null|| typeListJson.equals("")
+                ||pkgname == null || pkgname.equals("")){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+
+        List<Integer> typeList = this.gson.fromJson(typeListJson, new TypeToken<List<Integer>>() {
+        }.getType());
+
+        EventMsgBean eventMsgBean = new EventMsgBean();
+        List<EventMsg> eventMsgs = eventMsgBean.getEventByTypeListAndPageAndPkgname(pkgname, typeList, Integer.valueOf(currentpage), Integer.valueOf(limit));
+        if (eventMsgs == null) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Event msg is empty")).flush();
+            return;
+        }
+
+        String json = this.gson.toJson(eventMsgs);
+        long count = eventMsgBean.getEventCountByTypeListAndPageAndPkgname(pkgname, typeList);
+        JSONObject result = new JSONObject();
+        result.put("count",count);
+        result.put("data",json);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
+
+    private void  get_1_eventMsgByPageAndTypeListAndPkgnameFromDate(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+
+        String currentpage = body.getReqBodyValue("currentpage");
+        String limit = body.getReqBodyValue("limit");
+        String typeListJson = body.getReqBodyValue("typeList");
+        String pkgname = body.getReqBodyValue("pkgname");
+        String interval = body.getReqBodyValue("interval");
+        if(currentpage == null || currentpage.equals("")
+                ||limit == null || limit.equals("")
+                ||typeListJson == null|| typeListJson.equals("")
+                ||pkgname == null || pkgname.equals("")
+                ||interval == null || interval.equals("")){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+
+        List<Integer> typeList = this.gson.fromJson(typeListJson, new TypeToken<List<Integer>>() {
+        }.getType());
+
+        java.util.Date dt = new Date();
+        long endtime = dt.getTime();
+        long startTime = endtime-Long.valueOf(interval);
+
+        EventMsgBean eventMsgBean = new EventMsgBean();
+        List<EventMsg> eventMsgs = eventMsgBean.getEventByTypeListAndPageAndPkgnameFromDate(pkgname,startTime, endtime, typeList, Integer.valueOf(currentpage), Integer.valueOf(limit));
+        if (eventMsgs == null) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Event msg is empty")).flush();
+            return;
+        }
+
+        String json = this.gson.toJson(eventMsgs);
+        long count = eventMsgBean.getEventCountByTypeListAndPageAndPkgnameFromDate(pkgname, startTime, endtime, typeList);
+        JSONObject result = new JSONObject();
+        result.put("count",count);
+        result.put("data",json);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
+
+    private void  get_1_eventMsgByPageAndTypeListAndPkgnameInGroupFromDate(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+
+        String currentpage = body.getReqBodyValue("currentpage");
+        String limit = body.getReqBodyValue("limit");
+        String typeListJson = body.getReqBodyValue("typeList");
+        String pkgname = body.getReqBodyValue("pkgname");
+        String groupname = body.getReqBodyValue("groupname");
+        String interval = body.getReqBodyValue("interval");
+        if(currentpage == null || currentpage.equals("")
+                ||limit == null || limit.equals("")
+                ||typeListJson == null|| typeListJson.equals("")
+                ||pkgname == null || pkgname.equals("")
+                ||interval == null || interval.equals("")
+                ||groupname == null || groupname.equals("")){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+
+        List<Integer> typeList = this.gson.fromJson(typeListJson, new TypeToken<List<Integer>>() {
+        }.getType());
+
+        java.util.Date dt = new Date();
+        long endtime = dt.getTime();
+        long startTime = endtime-Long.valueOf(interval);
+
+        EventMsgBean eventMsgBean = new EventMsgBean();
+        List<EventMsg> eventMsgs = eventMsgBean.getEventByTypeListAndPageAndPkgnameInGroupFromDate(groupname, pkgname,startTime, endtime, typeList, Integer.valueOf(currentpage), Integer.valueOf(limit));
+        if (eventMsgs == null) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Event msg is empty")).flush();
+            return;
+        }
+
+        String json = this.gson.toJson(eventMsgs);
+        long count = eventMsgBean.getEventCountByTypeListAndPageAndPkgnameInGroupFromDate(groupname, pkgname, startTime, endtime, typeList);
+        JSONObject result = new JSONObject();
+        result.put("count",count);
+        result.put("data",json);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
+
+    private void  get_1_eventMsgByPageAndTypeListAndPkgnameInGroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+
+        String currentpage = body.getReqBodyValue("currentpage");
+        String limit = body.getReqBodyValue("limit");
+        String typeListJson = body.getReqBodyValue("typeList");
+        String pkgname = body.getReqBodyValue("pkgname");
+        String groupname = body.getReqBodyValue("groupname");
+        if(currentpage == null || currentpage.equals("")
+                ||limit == null || limit.equals("")
+                ||typeListJson == null|| typeListJson.equals("")
+                ||pkgname == null || pkgname.equals("")
+                ||groupname == null || groupname.equals("")){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+
+        List<Integer> typeList = this.gson.fromJson(typeListJson, new TypeToken<List<Integer>>() {
+        }.getType());
+
+        EventMsgBean eventMsgBean = new EventMsgBean();
+        List<EventMsg> eventMsgs = eventMsgBean.getEventByTypeListAndPageAndPkgnameInGroup(groupname, pkgname, typeList, Integer.valueOf(currentpage), Integer.valueOf(limit));
+        if (eventMsgs == null) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Event msg is empty")).flush();
+            return;
+        }
+
+        String json = this.gson.toJson(eventMsgs);
+        long count = eventMsgBean.getEventCountByTypeListAndPageAndPkgnameInGroup(groupname, pkgname, typeList);
+        JSONObject result = new JSONObject();
+        result.put("count",count);
+        result.put("data",json);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
 
     private void get_1_eventMsgByPageAndTypeListInGroupFromDate(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
 

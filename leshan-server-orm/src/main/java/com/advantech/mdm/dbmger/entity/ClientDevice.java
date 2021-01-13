@@ -229,7 +229,8 @@ public class ClientDevice implements java.io.Serializable {
     public void setApplicationID(String applicationID) {
         this.applicationID = applicationID;
     }
-
+    
+    @Column(name = "devname")
     public String getDevName(){
         return this.devName;
     }

@@ -53,7 +53,7 @@ public class GroupServlet extends CommonServlet {
             long gid = deviceGroups[i].getGid();
             long onlineCount = deviceServer.getOnlineClientDeviceCountInGroup(gid);
             long totalCount = deviceServer.getClientDeviceCountInGroup(gid);
-            LOG.info("onlineCount:"+onlineCount+"##gname:"+deviceGroups[i].getName());
+//            LOG.info("onlineCount:"+onlineCount+"##gname:"+deviceGroups[i].getName());
             deviceGroups[i].setOnline(onlineCount);
             deviceGroups[i].setTotal(totalCount);
         }
@@ -148,8 +148,8 @@ public class GroupServlet extends CommonServlet {
                     JSONObject result = new JSONObject();
                     Long totalcount = clientDeviceBean.getClientDeviceAllCountByGroup(deviceGroup[i].getName());
                     Long onlinecount = clientDeviceBean.getClientDeviceAliveAllCountByGroup(deviceGroup[i].getName());
-                    Long warningcount = clientDeviceBean.getDeviceStatusCountByGroup(deviceGroup[i].getName(),1);
-                    Long errorcount = clientDeviceBean.getDeviceStatusCountByGroup(deviceGroup[i].getName(),2);
+                    Long warningcount = clientDeviceBean.getDeviceStatusCountByGroup(deviceGroup[i].getName(),2);
+                    Long errorcount = clientDeviceBean.getDeviceStatusCountByGroup(deviceGroup[i].getName(),1);
 //                    System.out.print(onlinecount);
                     result.put("gname", deviceGroup[i].getName());
                     result.put("total", totalcount);

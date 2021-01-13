@@ -848,7 +848,7 @@ public class SolutionAppServlet extends CommonServlet {
             response = this.gson.toJson(cResponse);
         }
         resp.setContentType("application/json");
-        resp.getOutputStream().write(response.getBytes());
+        resp.getOutputStream().write(response.getBytes("UTF-8"));
         resp.setStatus(HttpServletResponse.SC_OK);
     }
 

@@ -73,9 +73,45 @@ public class Client {
     private String devName;
     private String boardName;
     private String os;
+    private long devicestatus;
+    private long hardwarestatus;
+    private long softwarestatus;
+
+    public static String getDefaultLwm2mVersion() {
+        return DEFAULT_LWM2M_VERSION;
+    }
+
+    public long getDevicestatus() {
+        return devicestatus;
+    }
+
+    public void setDevicestatus(long devicestatus) {
+        this.devicestatus = devicestatus;
+    }
+
+    public long getHardwarestatus() {
+        return hardwarestatus;
+    }
+
+    public void setHardwarestatus(long hardwarestatus) {
+        this.hardwarestatus = hardwarestatus;
+    }
+
+    public long getSoftwarestatus() {
+        return softwarestatus;
+    }
+
+    public void setSoftwarestatus(long softwarestatus) {
+        this.softwarestatus = softwarestatus;
+    }
+
+    public static long getDefaultLifetimeInSec() {
+        return DEFAULT_LIFETIME_IN_SEC;
+    }
+    
 
     public Client(String registrationId, String endpoint, InetAddress address, int port,
-            InetSocketAddress registrationEndpointAddress) {
+                  InetSocketAddress registrationEndpointAddress) {
         this(registrationId, endpoint, address, port, null, null, null, null, null, registrationEndpointAddress);
     }
 

@@ -9,9 +9,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class AutoReportRegistry {
     private final List<AutoReportListener> listeners = new CopyOnWriteArrayList<>();
 
-    public void reportData(String endpoint, String appName, String funcId, String content){
+    public void reportData(String endpoint, String devname, String appName, String funcId, String content, int type){
         for (AutoReportListener l : listeners) {
-            l.newValue(endpoint, appName, funcId, content);
+            l.newValue(endpoint, devname, appName, funcId, content, type);
         }
     }
 

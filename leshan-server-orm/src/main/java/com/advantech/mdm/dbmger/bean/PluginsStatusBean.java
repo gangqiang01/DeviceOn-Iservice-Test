@@ -13,6 +13,9 @@ import java.util.Date;
 import java.util.List;
 
 public class PluginsStatusBean implements IPluginsStatusBean {
+    final private int SETUP_IS_RUNNING = 0;
+    final private int SETUP_IS_FAIL = 1;
+    final private int SETUP_IS_SUCCESS = 2;
 
     @Override
     public boolean insertPluginsStatus(PluginsStatus stat){
@@ -232,16 +235,17 @@ public class PluginsStatusBean implements IPluginsStatusBean {
     }
 
     @Override
-    public boolean isExistByTaskname(String taskname) {
+    public boolean isExistByTaskname(String taskname, String type) {
         boolean nRet = false;
         if(taskname == null|| taskname.equals(""))return nRet;
         SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
         Session session = sessionFactory.openSession();
         Transaction tx = session.beginTransaction();
         try{
-            String hql="select count(*) from PluginsStatus as d where d.taskname=?";
+            String hql="select count(*) from PluginsStatus as d where d.taskname=? and d.type=?";
             Query query=session.createQuery(hql)
-                    .setParameter(0, taskname);
+                    .setParameter(0, taskname)
+                    .setParameter(1, type);
             long ret = (Long) query.uniqueResult();
             if(ret > 0) nRet = true;
 

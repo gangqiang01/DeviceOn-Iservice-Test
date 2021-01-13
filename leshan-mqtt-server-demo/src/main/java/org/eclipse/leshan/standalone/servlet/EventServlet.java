@@ -71,6 +71,12 @@ public class EventServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
 
+    private static final String EVENT_INFO = "INFO";
+
+    private static final String EVENT_WARN = "WARN";
+
+    private static final String EVENT_ERROR = "ERROR";
+
     private static final Logger LOG = LoggerFactory.getLogger(EventServlet.class);
 
     private final Gson gson;
@@ -142,12 +148,19 @@ public class EventServlet extends HttpServlet {
 
     private final AutoReportListener autoReportListener = new AutoReportListener() {
         @Override
-        public void newValue(String endpoint, String appName, String funcId, String content){
+        public void newValue(String endpoint, String devname, String appName, String funcId, String content, int type){
             String data = new StringBuffer("{\"ep\":\"").append(endpoint)
-                    .append("\",\"appname\":\"").append(appName).append("\",\"id\":\"")
-                    .append(funcId).append("\",\"content\":").append(content).append("}").toString();
-
-            sendEvent(EVENT_AUTOREPORT, data, endpoint);
+                    .append("\",\"devname\":\"").append(devname)
+                    .append("\",\"appname\":\"").append(appName)
+                    .append("\",\"id\":\"").append(funcId)
+                    .append("\",\"content\":\"").append(content)
+                    .append("\",\"level\":\"").append(type)
+                    .append("\"}").toString();
+            if(appName.equals("peripheral") || appName.equals("software") || appName.equals("hardware")){
+                sendEvent(EVENT_NOTIFICATION, data, endpoint);
+            }else{
+                sendEvent(EVENT_AUTOREPORT, data, endpoint);
+            }
         }
     };
 

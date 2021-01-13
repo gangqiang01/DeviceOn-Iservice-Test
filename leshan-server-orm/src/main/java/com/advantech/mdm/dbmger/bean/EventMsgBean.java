@@ -933,5 +933,172 @@ public class EventMsgBean implements IEventMsgBean {
         session.close();
         return nRet;
     }
+    @Override
+    public List<EventMsg> getEventByTypeListAndPageAndPkgname(String pkgname, List<Integer> typeList, int currentPage, int limit) {
+        List<EventMsg> list = new ArrayList<EventMsg>();
+        SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+        Session session = sessionFactory.openSession();
+        try{
+            int offset = limit*(currentPage-1);
+            list = (List<EventMsg>)session.createQuery("select dus from EventMsg dus where dus.type in (:typeList) and dus.pkgname = :pkgname order by dus.ts desc")
+                    .setParameterList("typeList", typeList)
+                    .setParameter("pkgname", pkgname)
+                    .setFirstResult(offset)//开始位置
+                    .setMaxResults(limit).list();
+            return list;
+        }catch(Exception ex){
+            System.out.println("[getEventByTypeListAndPage] exception" + ex.toString());
+        }
+        session.close();
+        return null;
+    }
+    @Override
+    public long getEventCountByTypeListAndPageAndPkgname(String pkgname, List<Integer> typeList) {
+        long ret = -1;
+        if(pkgname == null|| pkgname.equals("")) return -1;
+        SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+        Session session = sessionFactory.openSession();
+        try{
+            String hql="select count(*) from EventMsg as dus where dus.type in (:typeList) and dus.pkgname = :pkgname";
+            Query query=session.createQuery(hql);
+            query.setParameter("pkgname", pkgname)
+                    .setParameterList("typeList", typeList);
+
+            ret = (Long) query.uniqueResult();
+        }catch(Exception ex){
+            System.out.println("[EventMsgBean][getEventCountInGroup] exception" + ex.toString());
+        }
+        session.close();
+        return ret;
+    }
+
+    @Override
+    public List<EventMsg> getEventByTypeListAndPageAndPkgnameFromDate(String pkgname, long beginTime, long endTime, List<Integer> typeList, int currentPage, int limit) {
+        List<EventMsg> list = new ArrayList<EventMsg>();
+        SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+        Session session = sessionFactory.openSession();
+        try{
+            int offset = limit*(currentPage-1);
+            list = (List<EventMsg>)session.createQuery("select dus from EventMsg dus where dus.type in (:typeList) and dus.pkgname = :pkgname and dus.ts between :startTime and :endTime order by dus.ts desc")
+                    .setParameterList("typeList", typeList)
+                    .setParameter("pkgname", pkgname)
+                    .setParameter("startTime", beginTime)
+                    .setParameter("endTime", endTime)
+                    .setFirstResult(offset)//开始位置
+                    .setMaxResults(limit).list();
+            return list;
+        }catch(Exception ex){
+            System.out.println("[getEventByTypeListAndPage] exception" + ex.toString());
+        }
+        session.close();
+        return null;
+    }
+    @Override
+    public long getEventCountByTypeListAndPageAndPkgnameFromDate(String pkgname, long beginTime, long endTime, List<Integer> typeList) {
+        long ret = -1;
+        if(pkgname == null|| pkgname.equals("")) return -1;
+        SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+        Session session = sessionFactory.openSession();
+        try{
+            String hql="select count(*) from EventMsg as dus where dus.type in (:typeList) and dus.pkgname = :pkgname and dus.ts between :startTime and :endTime";
+            Query query=session.createQuery(hql);
+            query.setParameter("pkgname", pkgname)
+                    .setParameterList("typeList", typeList)
+                    .setParameter("startTime", beginTime)
+                    .setParameter("endTime", endTime);
+
+            ret = (Long) query.uniqueResult();
+        }catch(Exception ex){
+            System.out.println("[EventMsgBean][getEventCountInGroup] exception" + ex.toString());
+        }
+        session.close();
+        return ret;
+    }
+
+    @Override
+    public List<EventMsg> getEventByTypeListAndPageAndPkgnameInGroupFromDate(String groupname, String pkgname, long beginTime, long endTime, List<Integer> typeList, int currentPage, int limit) {
+        List<EventMsg> list = new ArrayList<EventMsg>();
+        SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+        Session session = sessionFactory.openSession();
+        try{
+            int offset = limit*(currentPage-1);
+            list = (List<EventMsg>)session.createQuery("select dus from EventMsg dus where dus.type in (:typeList) and dus.pkgname = :pkgname and dus.deviceId in (select d.endpoint from ClientDevice as d JOIN d.deviceGroups g where g.name=:gname) and dus.ts between :startTime and :endTime order by dus.ts desc")
+                    .setParameterList("typeList", typeList)
+                    .setParameter("pkgname", pkgname)
+                    .setParameter("gname", groupname)
+                    .setParameter("startTime", beginTime)
+                    .setParameter("endTime", endTime)
+                    .setFirstResult(offset)//开始位置
+                    .setMaxResults(limit).list();
+            return list;
+        }catch(Exception ex){
+            System.out.println("[getEventByTypeListAndPage] exception" + ex.toString());
+        }
+        session.close();
+        return null;
+    }
+    @Override
+    public long getEventCountByTypeListAndPageAndPkgnameInGroupFromDate(String groupname, String pkgname, long beginTime, long endTime, List<Integer> typeList) {
+        long ret = -1;
+        if(pkgname == null|| pkgname.equals("")) return -1;
+        SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+        Session session = sessionFactory.openSession();
+        try{
+            String hql="select count(*) from EventMsg as dus where dus.type in (:typeList) and dus.pkgname = :pkgname and dus.deviceId in (select d.endpoint from ClientDevice as d JOIN d.deviceGroups g where g.name=:gname) and dus.ts between :startTime and :endTime";
+            Query query=session.createQuery(hql);
+            query.setParameter("pkgname", pkgname)
+                    .setParameterList("typeList", typeList)
+                    .setParameter("gname", groupname)
+                    .setParameter("startTime", beginTime)
+                    .setParameter("endTime", endTime);
+
+            ret = (Long) query.uniqueResult();
+        }catch(Exception ex){
+            System.out.println("[EventMsgBean][getEventCountInGroup] exception" + ex.toString());
+        }
+        session.close();
+        return ret;
+    }
+
+    @Override
+    public List<EventMsg> getEventByTypeListAndPageAndPkgnameInGroup(String groupname, String pkgname, List<Integer> typeList, int currentPage, int limit) {
+        List<EventMsg> list = new ArrayList<EventMsg>();
+        SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+        Session session = sessionFactory.openSession();
+        try{
+            int offset = limit*(currentPage-1);
+            list = (List<EventMsg>)session.createQuery("select dus from EventMsg dus where dus.type in (:typeList) and dus.pkgname = :pkgname and dus.deviceId in (select d.endpoint from ClientDevice as d JOIN d.deviceGroups g where g.name=:gname) order by dus.ts desc")
+                    .setParameterList("typeList", typeList)
+                    .setParameter("pkgname", pkgname)
+                    .setParameter("gname", groupname)
+                    .setFirstResult(offset)//开始位置
+                    .setMaxResults(limit).list();
+            return list;
+        }catch(Exception ex){
+            System.out.println("[getEventByTypeListAndPage] exception" + ex.toString());
+        }
+        session.close();
+        return null;
+    }
+    @Override
+    public long getEventCountByTypeListAndPageAndPkgnameInGroup(String groupname, String pkgname, List<Integer> typeList) {
+        long ret = -1;
+        if(pkgname == null|| pkgname.equals("")) return -1;
+        SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+        Session session = sessionFactory.openSession();
+        try{
+            String hql="select count(*) from EventMsg as dus where dus.type in (:typeList) and dus.pkgname = :pkgname and dus.deviceId in (select d.endpoint from ClientDevice as d JOIN d.deviceGroups g where g.name=:gname)";
+            Query query=session.createQuery(hql);
+            query.setParameter("pkgname", pkgname)
+                    .setParameterList("typeList", typeList)
+                    .setParameter("gname", groupname);
+
+            ret = (Long) query.uniqueResult();
+        }catch(Exception ex){
+            System.out.println("[EventMsgBean][getEventCountInGroup] exception" + ex.toString());
+        }
+        session.close();
+        return ret;
+    }
 
 }

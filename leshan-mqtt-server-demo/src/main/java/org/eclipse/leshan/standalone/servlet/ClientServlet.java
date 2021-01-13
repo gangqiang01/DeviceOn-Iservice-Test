@@ -482,6 +482,96 @@ public class ClientServlet extends CommonServlet {
         return;
     }
 
+    private void get_1_devicesbypageandhardwarestatusingroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+        String currentpage = body.getReqBodyValue("currentpage");
+        String limit = body.getReqBodyValue("limit");
+        String status = body.getReqBodyValue("status");
+        String gname = body.getReqBodyValue("groupname");
+        ClientDevice[] deviceArray = null;
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+
+        if(gname == null|| gname.equals("")
+                ||currentpage == null || currentpage.equals("")
+                ||limit == null || limit.equals("")){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        List<Long> statusList = this.gson.fromJson(status, new TypeToken<List<Long>>() {
+        }.getType());
+        DeviceGroupBean deviceGroupBean = new DeviceGroupBean();
+        DeviceGroup deviceGroup = deviceGroupBean.getDeviceGroupByName(gname);
+        if(deviceGroup == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Group name error")).flush();
+            return;
+        }
+        long gid = deviceGroup.getGid();
+
+        deviceArray = clientDeviceBean.getClientDeviceByPageAndHardwareStatusInGroup(gid, Integer.valueOf(currentpage), Integer.valueOf(limit), statusList);
+        long count = clientDeviceBean.getClientDeviceCountByHardwareStatusInGroup(gid, statusList);
+
+        if (deviceArray == null) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Get client device error")).flush();
+            return;
+        }
+
+        String json = this.gson.toJson(deviceArray);
+        JSONObject result = new JSONObject();
+        result.put("count",count);
+        result.put("data",json);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
+
+    private void get_1_devicesbypageandsoftwarestatusingroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+        String currentpage = body.getReqBodyValue("currentpage");
+        String limit = body.getReqBodyValue("limit");
+        String status = body.getReqBodyValue("status");
+        String gname = body.getReqBodyValue("groupname");
+        ClientDevice[] deviceArray = null;
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+
+        if(gname == null|| gname.equals("")
+                ||currentpage == null || currentpage.equals("")
+                ||limit == null || limit.equals("")){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        List<Long> statusList = this.gson.fromJson(status, new TypeToken<List<Long>>() {
+        }.getType());
+        DeviceGroupBean deviceGroupBean = new DeviceGroupBean();
+        DeviceGroup deviceGroup = deviceGroupBean.getDeviceGroupByName(gname);
+        if(deviceGroup == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Group name error")).flush();
+            return;
+        }
+        long gid = deviceGroup.getGid();
+
+        deviceArray = clientDeviceBean.getClientDeviceByPageAndSoftwareStatusInGroup(gid, Integer.valueOf(currentpage), Integer.valueOf(limit), statusList);
+        long count = clientDeviceBean.getClientDeviceCountBySoftwareStatusInGroup(gid, statusList);
+
+        if (deviceArray == null) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Get client device error")).flush();
+            return;
+        }
+
+        String json = this.gson.toJson(deviceArray);
+        JSONObject result = new JSONObject();
+        result.put("count",count);
+        result.put("data",json);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
+
     private void get_1_devicesbypageingroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
         String currentpage = body.getReqBodyValue("currentpage");
         String limit = body.getReqBodyValue("limit");
@@ -906,8 +996,8 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
         JSONObject result2 = new JSONObject();
         JSONObject result3 = new JSONObject();
         List list = new ArrayList();
-        Long warningcount = clientDeviceBean.getOnlineClientDeviceAbnormalStatusCount(1);
-        Long errorcount = clientDeviceBean.getOnlineClientDeviceAbnormalStatusCount(2);
+        Long warningcount = clientDeviceBean.getOnlineClientDeviceAbnormalStatusCount(2);
+        Long errorcount = clientDeviceBean.getOnlineClientDeviceAbnormalStatusCount(1);
         Long normalcount = clientDeviceBean.getOnlineClientDeviceAbnormalStatusCount(0);
         result1.put("value", normalcount);
         result1.put("name", "normal");
@@ -973,7 +1063,11 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                     get_1_devicesbypageingroup(req, resp, parseRequestBody);
                 }else if(path[0].equals("bypageandstatusingroup")){
                     get_1_devicesbypageandstatusingroup(req, resp, parseRequestBody);
-                }else if(path[0].equals("bypage")){
+                }else if(path[0].equals("bypageandhardwarestatusingroup")){
+                    get_1_devicesbypageandhardwarestatusingroup(req, resp, parseRequestBody);
+                }else if(path[0].equals("bypageandsoftwarestatusingroup")){
+                    get_1_devicesbypageandsoftwarestatusingroup(req, resp, parseRequestBody);
+                } else if(path[0].equals("bypage")){
                     get_1_devicesbypage(req, resp, parseRequestBody);
                 }else if(path[0].equals("bypageandstatus")){
                     get_1_devicesbypageandstatus(req, resp, parseRequestBody);

@@ -14,6 +14,7 @@ import com.google.gson.reflect.TypeToken;
 import com.ibm.mqttv3.binding.ResponseError;
 import com.sun.org.apache.bcel.internal.generic.LineNumberGen;
 import leshan.server.mqtt.LeshanServer;
+import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
 import org.apache.commons.io.IOUtils;
 import org.eclipse.jetty.http.HttpFields;
@@ -34,6 +35,7 @@ import org.eclipse.leshan.standalone.servlet.json.*;
 import org.eclipse.leshan.standalone.utils.OtaCode;
 import org.eclipse.leshan.standalone.utils.ParseRequestBody;
 import org.eclipse.leshan.standalone.utils.PluginsBatchScheduleContext;
+import org.eclipse.leshan.standalone.utils.UsbUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import javax.servlet.ServletException;
@@ -49,6 +51,7 @@ import java.util.*;
  * @description：solution app api
  */
 public class PluginsServlet extends CommonServlet {
+    private String solutionAppIconDir = System.getProperty("user.dir") + "/solutionAppIcon";
     private static final Logger LOG = LoggerFactory.getLogger(PluginsServlet.class);
     private final Gson gson;
     private final LwM2mServer server;
@@ -105,6 +108,7 @@ public class PluginsServlet extends CommonServlet {
 
     private void get_1_getpluginsstatusoverview(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
         String taskname = body.getReqBodyValue("taskname");
+        String type = body.getReqBodyValue("type");
         if(taskname == null|| taskname.equals("")){
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
@@ -113,7 +117,7 @@ public class PluginsServlet extends CommonServlet {
         JSONObject overviewData = new JSONObject();
         IPluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
         boolean ret1 = false;
-        ret1 = pluginsStatusBean.isExistByTaskname(taskname);
+        ret1 = pluginsStatusBean.isExistByTaskname(taskname, type);
         if (ret1 == false) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("Taskname is not exist")).flush();
@@ -250,8 +254,64 @@ public class PluginsServlet extends CommonServlet {
             if (client != null) {
                 String param = parseRequestBody.getReqJsonContent();
                 ReadParamRequest request = new ReadParamRequest(target, param);
-                ValueResponse cResponse = server.send(client, request);
-                processDeviceResponse(resp, cResponse);
+                JSONObject pluginValueJson = JSONObject.fromObject(param);
+                final String actions =pluginValueJson.getString("actions");
+                if(actions.equals("{'get_usb_status':true}")){
+                    ValueResponse cResponse = server.send(client, request);
+                    String[] list= (cResponse.getContent().toString()).split("value=");
+                    String[] list1 = list[1].split(", type");
+                    JSONArray jsonArray = JSONArray.fromObject(list1[0]);
+                    List<UsbUtil> usbUtils = new ArrayList<UsbUtil>();
+                    usbUtils = (List<UsbUtil>) JSONArray.toCollection(jsonArray, UsbUtil.class);
+                    List usbList = new ArrayList();
+                    for(int i = 0; i < usbUtils.size(); i++){
+                        String[] usb = usbUtils.get(i).getUsb().split(":");
+                        JSONObject result = new JSONObject();
+                        result.put("manufacturer", usb[0]);
+                        result.put("peripheral", usb[1]);
+                        result.put("status", usbUtils.get(i).getStatus());
+                        String manufacturer = null;
+                        String peripheral = null;
+                        boolean flag = true;
+                        BufferedReader in = new BufferedReader(new FileReader("usb.ids"));
+                        try {
+                            String line = null;
+                            while((line = in.readLine()) != null){
+                                if(!flag && line.contains(usb[1])){
+                                    peripheral = line.substring(usb[1].length()+3);
+                                    result.put("peripheral", peripheral);
+                                    break;
+                                }else if(!(line.startsWith("\t")) && !flag){
+                                    break;
+                                }
+                                if((line.startsWith("#") || line.startsWith("\t")) && flag){
+                                    continue;
+                                }else if(flag && line.contains(usb[0])){
+                                    manufacturer = line.substring(usb[0].length()+2);
+                                    result.put("manufacturer", manufacturer);
+                                    flag = false;
+                                }
+                            }
+                        } catch (IOException e){
+                            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                            resp.getWriter().append(ResponseError.genResponseError(e.getMessage())).flush();
+                        }finally {
+                            try {
+                                in.close();
+                            } catch (Exception e){
+                                e.printStackTrace();
+                            }
+                        }
+                        usbList.add(result);
+                    }
+                    resp.setContentType("application/json");
+                    resp.getOutputStream().write(usbList.toString().getBytes("UTF-8"));
+                    resp.setStatus(HttpServletResponse.SC_OK);
+                    return;
+                }else{
+                    ValueResponse cResponse = server.send(client, request);
+                    processDeviceResponse(resp, cResponse);
+                }
             } else {
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 resp.getWriter().format(ResponseError.genResponseError("No registered client with id '%s'"), clientEndpoint).flush();
@@ -529,7 +589,7 @@ public class PluginsServlet extends CommonServlet {
         ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
         final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
         boolean ret1 = false;
-        ret1 = pluginsStatusBean.isExistByTaskname(taskname);
+        ret1 = pluginsStatusBean.isExistByTaskname(taskname, type);
         if (ret1 == true) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
@@ -689,7 +749,7 @@ public class PluginsServlet extends CommonServlet {
         type = StatusType.SYSTEM_SETUP_BATCH;
         final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
         boolean ret1 = false;
-        ret1 = pluginsStatusBean.isExistByTaskname(taskname);
+        ret1 = pluginsStatusBean.isExistByTaskname(taskname, type);
         if (ret1 == true) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
@@ -839,7 +899,7 @@ public class PluginsServlet extends CommonServlet {
         function = StatusType.SETTHRESHOLD;
         final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
         boolean ret1 = false;
-        ret1 = pluginsStatusBean.isExistByTaskname(taskname);
+        ret1 = pluginsStatusBean.isExistByTaskname(taskname, type);
         if (ret1 == true) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
@@ -964,7 +1024,7 @@ public class PluginsServlet extends CommonServlet {
         function = StatusType.SETMONITOR;
         final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
         boolean ret1 = false;
-        ret1 = pluginsStatusBean.isExistByTaskname(taskname);
+        ret1 = pluginsStatusBean.isExistByTaskname(taskname, type);
         if (ret1 == true) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();

@@ -204,6 +204,8 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         LOG.info("Registering new client: {}", client);
 
         String endpoint = client.getEndpoint();
+        String pkgname = "connect";
+        String funcid = "register";
         long count = 0;
         boolean isExist = false;
         IClientDeviceBean devBean = new ClientDeviceBean();
@@ -243,6 +245,9 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             deviceCheck.setBoardName(client.getBoardName());
             deviceCheck.setDevName(client.getDevName());
             deviceCheck.setOs(client.getOs());
+            deviceCheck.setHardwarestatus(client.getHardwarestatus());
+            deviceCheck.setDeviceStatus(client.getDevicestatus());
+            deviceCheck.setSoftwarestatus(client.getSoftwarestatus());
             // should not update: name and endpoint
             // deviceCheck.setDevName(client.getEndpoint());
             devBean.updateClientDevice(deviceCheck);
@@ -298,6 +303,8 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         eventMsg.setType(EventMsgType.REGISTRATION.ordinal());
         eventMsg.setDevname(client.getDevName());
         eventMsg.setContent("connect");
+        eventMsg.setPkgname(pkgname);
+        eventMsg.setFuncId(funcid);
         boolean res = eventMsgBean.insertEvent(eventMsg);
         if(res == false){
             LOG.error("[insert register eventMsg] failed,endpoint="+endpoint);
@@ -338,7 +345,8 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     @Override
     public Client deregisterClient(String registrationId) {
         Validate.notNull(registrationId);
-
+        String pkgname = "connect";
+        String funcid = "deregister";
         LOG.info("Deregistering client with registrationId: {}", registrationId);
         IClientDeviceBean devBean = new ClientDeviceBean();
         ClientDevice deviceCheck;
@@ -358,6 +366,8 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             eventMsg.setType(EventMsgType.DEREGISTRATION.ordinal());
             eventMsg.setDevname(unregistered.getDevName());
             eventMsg.setContent("disconnect");
+            eventMsg.setFuncId(funcid);
+            eventMsg.setPkgname(pkgname);
 
             boolean res = eventMsgBean.insertEvent(eventMsg);
             if(res == false){
@@ -373,7 +383,8 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     @Override
     public Client deregisterClientByEp(String endpointId) {
         Validate.notNull(endpointId);
-
+        String pkgname = "connect";
+        String funcid = "deregister";
         LOG.info("Deregistering client with endpoint: {}", endpointId);
 
         IClientDeviceBean devBean = new ClientDeviceBean();
@@ -398,6 +409,8 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 eventMsg.setType(EventMsgType.DEREGISTRATION.ordinal());
                 eventMsg.setDevname(deviceCheck.getDevName());
                 eventMsg.setContent("disconnect");
+                eventMsg.setFuncId(funcid);
+                eventMsg.setPkgname(pkgname);
 
                 boolean res = eventMsgBean.insertEvent(eventMsg);
                 if(res == false){

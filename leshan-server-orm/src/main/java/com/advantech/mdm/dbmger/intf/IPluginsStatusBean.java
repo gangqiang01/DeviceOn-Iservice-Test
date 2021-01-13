@@ -21,7 +21,7 @@ public interface IPluginsStatusBean {
 	public long getStatusCountByTaskname(String taskname);
 	public long getStatusCountByTaskname(String taskname, int status);
 
-	public boolean isExistByTaskname(String taskname);
+	public boolean isExistByTaskname(String taskname, String type);
 
 
 }

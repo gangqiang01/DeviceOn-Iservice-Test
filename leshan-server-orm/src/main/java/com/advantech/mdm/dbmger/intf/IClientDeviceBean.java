@@ -102,4 +102,10 @@ public interface IClientDeviceBean {
 	public long getOnlineClientDeviceAbnormalStatusCount(long devicestatus);
 	public long getClientDevicesOsCount(String deviceos);
 
+	public ClientDevice[] getClientDeviceByPageAndHardwareStatusInGroup(long gid,int currentPage, int limit, List<Long> statusList);
+	public long getClientDeviceCountByHardwareStatusInGroup(long gid, List<Long> statusList);
+
+	public ClientDevice[] getClientDeviceByPageAndSoftwareStatusInGroup(long gid,int currentPage, int limit, List<Long> statusList);
+	public long getClientDeviceCountBySoftwareStatusInGroup(long gid, List<Long> statusList);
+
 }

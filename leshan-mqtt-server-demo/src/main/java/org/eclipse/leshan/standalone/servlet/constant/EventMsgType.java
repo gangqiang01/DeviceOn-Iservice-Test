@@ -5,5 +5,5 @@ package org.eclipse.leshan.standalone.servlet.constant;
  * @description：event msg type
  */
 public enum  EventMsgType {
-    REGISTRATION, DEREGISTRATION, AUTPREPORT
+    REGISTRATION, DEREGISTRATION, NOTIFICATION, AUTOREPORT
 }

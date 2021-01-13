@@ -67,6 +67,16 @@ public interface IEventMsgBean {
     public  long getEventCountByTypeAndAndPkgnameAndKeywords(int type, String pkgname, String keywords);
     public boolean deleteEventAllByPkgnameAndType(int type, String pkgname);
 
+    //device monitor
+    public  List<EventMsg> getEventByTypeListAndPageAndPkgname(String pkgname, List<Integer> typeList, int currentPage, int limit);
+    public long getEventCountByTypeListAndPageAndPkgname(String pkgname, List<Integer> typeList);
 
+    public  List<EventMsg> getEventByTypeListAndPageAndPkgnameFromDate(String pkgname, long beginTime, long endTime, List<Integer> typeList, int currentPage, int limit);
+    public long getEventCountByTypeListAndPageAndPkgnameFromDate(String pkgname, long beginTime, long endTime, List<Integer> typeList);
 
+    public  List<EventMsg> getEventByTypeListAndPageAndPkgnameInGroupFromDate(String groupname, String pkgname, long beginTime, long endTime, List<Integer> typeList, int currentPage, int limit);
+    public long getEventCountByTypeListAndPageAndPkgnameInGroupFromDate(String groupname, String pkgname, long beginTime, long endTime, List<Integer> typeList);
+
+    public  List<EventMsg> getEventByTypeListAndPageAndPkgnameInGroup(String groupname, String pkgname, List<Integer> typeList, int currentPage, int limit);
+    public long getEventCountByTypeListAndPageAndPkgnameInGroup(String groupname, String pkgname, List<Integer> typeList);
 }

@@ -3,6 +3,7 @@ package leshan.server.mqtt.impl;
 import com.advantech.mdm.dbmger.bean.ClientDeviceBean;
 import com.advantech.mdm.dbmger.bean.EventMsgBean;
 import com.advantech.mdm.dbmger.bean.SolutionAppBean;
+import com.advantech.mdm.dbmger.entity.ClientDevice;
 import com.advantech.mdm.dbmger.entity.EventMsg;
 import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
 import com.advantech.mdm.dbmger.intf.IEventMsgBean;
@@ -29,6 +30,7 @@ public class AutoReportResource  extends MQTTResource {
     private static final String QUERY_PARAM_RESNAME = "res=";
     private static final String QUERY_PARAM_IDNAME = "id=";
     private static final String QUERY_PARAM_VALNAME = "val=";
+    private static final String QUERY_PARAM_TYPE = "type=";
     private static AutoReportRegistry autoReportRegistry = new AutoReportRegistry();
 
     public AutoReportResource() {
@@ -47,6 +49,7 @@ public class AutoReportResource  extends MQTTResource {
         String appName = null;
         String funcId = null;
         String content = null;
+        Integer type = null;
 
         try {
 
@@ -59,39 +62,90 @@ public class AutoReportResource  extends MQTTResource {
                     funcId = param.substring(3);
                 } else if (param.startsWith(QUERY_PARAM_VALNAME)) {
                     content = param.substring(4);
+                } else if (param.startsWith(QUERY_PARAM_TYPE)) {
+                    type = Integer.valueOf(param.substring(5));
                 }
             }
-                LOG.info("endpoint:"+endpoint+"; appname:"+appName+"; id:"+funcId+"; content:"+content);
-            ISolutionAppBean solutionAppBean = new SolutionAppBean();
-            boolean isAdd = solutionAppBean.isExistSolutionAppByAppname(appName);
-            if(!isAdd){
-                exchange.respond(ResponseCode.BAD_REQUEST, "Solution app does not exist in AndroidDM server");
-                return;
+
+            LOG.info("endpoint:"+endpoint+"; appname:"+appName+"; id:"+funcId+"; content:"+content+"type:"+type);
+            if(funcId.equals("overview")){
+                IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+                if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
+                    exchange.respond(ResponseCode.BAD_REQUEST, "Client does not exist in AndroidDM server");
+                    return;
+                }
+                ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(endpoint);
+
+                if(appName.equals("software")){
+                    clientDevice.setSoftwarestatus(type);
+                }else if(appName.equals("hardware")){
+                    clientDevice.setHardwarestatus(type);
+                }
+                if(clientDevice.getHardwarestatus()==1 || clientDevice.getSoftwarestatus() ==1){
+                    clientDevice.setDeviceStatus(1);
+                }else if(clientDevice.getHardwarestatus()==2 || clientDevice.getSoftwarestatus() ==2){
+                    clientDevice.setDeviceStatus(2);
+                }else{
+                    clientDevice.setDeviceStatus(0);
+                }
+                boolean res = clientDeviceBean.updateClientDevice(clientDevice);
+                if(!res){
+                    LOG.info("[AutoReportResource]update clientDeviceStatus:"+ res);
+                }
+                exchange.respond(ResponseCode.CHANGED);
+            }else{
+                if(appName.equals("peripheral") || appName.equals("software") || appName.equals("hardware")){
+                    IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+                    if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
+                        exchange.respond(ResponseCode.BAD_REQUEST, "Client does not exist in AndroidDM server");
+                        return;
+                    }
+                    IEventMsgBean eventMsgBean = new EventMsgBean();
+                    String devname = clientDeviceBean.getDevnameByDevId(endpoint);
+                    EventMsg eventMsg = new EventMsg();
+                    eventMsg.setDeviceId(endpoint);
+                    eventMsg.setContent(content);
+                    eventMsg.setDevname(devname);
+                    eventMsg.setFuncId(funcId);
+                    eventMsg.setPkgname(appName);
+                    eventMsg.setType(type);
+                    boolean res = eventMsgBean.insertEvent(eventMsg);
+                    if(!res){
+                        LOG.info("[AutoReportResource]insert eventMsg:"+ res);
+                    }
+
+                    autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
+                    exchange.respond(ResponseCode.CHANGED);
+                }else{
+                    ISolutionAppBean solutionAppBean = new SolutionAppBean();
+                    boolean isAdd = solutionAppBean.isExistSolutionAppByAppname(appName);
+                    if(!isAdd){
+                        exchange.respond(ResponseCode.BAD_REQUEST, "Solution app does not exist in AndroidDM server");
+                        return;
+                    }
+                    IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+                    if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
+                        exchange.respond(ResponseCode.BAD_REQUEST, "Client does not exist in AndroidDM server");
+                        return;
+                    }
+                    IEventMsgBean eventMsgBean = new EventMsgBean();
+                    String devname = clientDeviceBean.getDevnameByDevId(endpoint);
+                    EventMsg eventMsg = new EventMsg();
+                    eventMsg.setDeviceId(endpoint);
+                    eventMsg.setContent(content);
+                    eventMsg.setDevname(devname);
+                    eventMsg.setFuncId(funcId);
+                    eventMsg.setPkgname(appName);
+                    eventMsg.setType(EventMsgType.AUTOREPORT.ordinal());
+                    boolean res = eventMsgBean.insertEvent(eventMsg);
+                    if(!res){
+                        LOG.info("[AutoReportResource]insert eventMsg:"+ res);
+                    }
+
+                    autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
+                    exchange.respond(ResponseCode.CHANGED);
+                }
             }
-
-
-            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-            if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
-                exchange.respond(ResponseCode.BAD_REQUEST, "Client does not exist in AndroidDM server");
-                return;
-            }
-            IEventMsgBean eventMsgBean = new EventMsgBean();
-            String devname = clientDeviceBean.getDevnameByDevId(endpoint);
-            EventMsg eventMsg = new EventMsg();
-            eventMsg.setDeviceId(endpoint);
-            eventMsg.setContent(content);
-            eventMsg.setDevname(devname);
-            eventMsg.setFuncId(funcId);
-            eventMsg.setPkgname(appName);
-            eventMsg.setType(EventMsgType.AUTPREPORT.ordinal());
-            boolean res = eventMsgBean.insertEvent(eventMsg);
-            if(!res){
-                LOG.info("[AutoReportResource]insert eventMsg:"+ res);
-            }
-
-            autoReportRegistry.reportData(endpoint, appName, funcId, content);
-            exchange.respond(ResponseCode.CHANGED);
-
         } catch (NumberFormatException e) {
             exchange.respond(ResponseCode.BAD_REQUEST, "Lifetime parameter must be a valid number");
         }

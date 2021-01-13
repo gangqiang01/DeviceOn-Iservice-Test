@@ -193,12 +193,14 @@ public class RegisterResource extends MQTTResource {
                 client.setOrganizationID(request.getOrganizationID());
                 client.setIsOnline(true);
                 client.setBoardName(boardName);
+                client.setDevicestatus(0);
+                client.setHardwarestatus(0);
+                client.setSoftwarestatus(0);
                 if(os != null){
                     client.setOs(os);
                 }else{
                     client.setOs("android");
                 }
-
                 LOG.info("New registered client: {}", client);
                 ret = clientRegistry.registerClient(client);
 
