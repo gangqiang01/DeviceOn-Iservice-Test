@@ -542,6 +542,7 @@ public class LeshanServer implements LwM2mServer {
             String pkgName = workorderContext.getPkgName();
             String versioncode = workorderContext.getVersionCode();
             Client client = this.getClientRegistry().get(clientEndpoint);
+            String stime = workorderContext.getScheduleTime();
             LwM2mResponse cResponse = null;
             if (client != null) {
                 //send msg content
@@ -552,6 +553,7 @@ public class LeshanServer implements LwM2mServer {
                 jsonObj.put("versioncode",versioncode);
                 jsonObj.put("downloadurl", downloadUrl);
                 jsonObj.put("target", target);
+                jsonObj.put("stime", stime);
 
                 String content = jsonObj.toString();
                 int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
@@ -590,6 +592,7 @@ public class LeshanServer implements LwM2mServer {
                         workorderContext1.setEndpoint(clientEndpoint);
                         workorderContext1.setVersionCode(versioncode);
                         workorderContext1.setTaskName(dpName);
+                        workorderContext1.setScheduleTime(stime);
                         workorderContext1.setTarget(target);
                         workorderContext1.setPkgName(pkgName);
                         workorderContext1.setVersionName(version);
@@ -658,6 +661,12 @@ public class LeshanServer implements LwM2mServer {
                                     isTimeout = true;
                                 }
                                 if(wdStatus.getTarget().equals(StatusType.BOOTANIMATION_WD_TARGET) && fTimeStamp - wdStatus.getTsBegin() > WorkorderStatusServlet.WD_FILE_TIMEOUT){
+                                    isTimeout = true;
+                                }
+                                if((wdStatus.getTarget().equals(StatusType.DOCKERCOMPOSE_WD_TARGET)
+                                        ||wdStatus.getTarget().equals(StatusType.LINUXPKG_WD_TARGET)
+                                        ||wdStatus.getTarget().equals(StatusType.WEXE_WD_TARGET)
+                                        ||wdStatus.getTarget().equals(StatusType.WZIP_WD_TARGET)) && fTimeStamp - wdStatus.getTsBegin() > WorkorderStatusServlet.WD_FILE_TIMEOUT){
                                     isTimeout = true;
                                 }
                                 if(isTimeout){
