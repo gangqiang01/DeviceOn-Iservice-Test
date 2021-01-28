@@ -31,6 +31,9 @@ public class Workorder implements java.io.Serializable {
     @Column(name = "description")
     private String description;
 
+    @Column(name = "type")
+    private String type;
+
     private Long ts;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -98,6 +101,13 @@ public class Workorder implements java.io.Serializable {
     }
     public void setTs(long ts){
         this.ts = ts;
+    }
+
+    public String getType(){
+        return this.type;
+    }
+    public void setType(String type){
+        this.type = type;
     }
 
     public Set<WorkorderItem> getWorkorderItems() {

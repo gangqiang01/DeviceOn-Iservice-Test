@@ -47,6 +47,8 @@ public class WorkorderStatus implements java.io.Serializable {
 
     @Column(nullable = false)
     private String address;
+    //schedume time
+    private String stime;
 
     private int status;
 
@@ -212,6 +214,13 @@ public class WorkorderStatus implements java.io.Serializable {
     }
     public void setDpCount(int dpCount){
         this.dpCount = dpCount;
+    }
+
+    public String getStime(){
+        return this.stime;
+    }
+    public void setStime(String stime){
+        this.stime = stime;
     }
 
 }

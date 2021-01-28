@@ -46,19 +46,16 @@ public class StatusType {
     static public final String APP_DISABLE_TARGET = "/40004/0/27303";
 
     static public final String BSP_UPDATE_TARGET = "/5/1/2";
-
+    //workorder
     static public final String INSTALL_WD_TARGET = "/40004/0/27313";
     static public final String KIOSK_WD_TARGET = "/40003/0/27204";
     static public final String  BOOTANIMATION_WD_TARGET = "/40003/0/27205";
 
-    // linux
-//    installDockerCompose: "/60001/0/27303",
-//    installLinuxPkg: "/60001/0/27304",
-//    //windows
-//    installExe: "/50001/0/28304",
-//    installZip: "/50001/0/27304"
-    static public final String DOCKERCOMPOSE_WD_TARGET = "";
-    static public final String LINUXPKG_WD_TARGET = "";
+    static public final String DOCKERCOMPOSE_WD_TARGET = "/70001/0/27300";
+    static public final String LINUXPKG_WD_TARGET = "/70001/0/27301";
+
+    static public final String WEXE_WD_TARGET = "/70001/0/27302";
+    static public final String WZIP_WD_TARGET = "/70001/0/27303";
 
     static public final String FILE_DEPLOY_TARGET = "/40003/0/27206";
 

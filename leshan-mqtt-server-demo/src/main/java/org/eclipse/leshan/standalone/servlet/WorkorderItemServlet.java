@@ -199,9 +199,7 @@ public class WorkorderItemServlet extends CommonServlet {
         String address = parseRequestBody.getReqBodyValue("address");
         String versioncode = parseRequestBody.getReqBodyValue("versioncode");
         String pkgname="", versionname = "";
-        if(address == null || address.equals("") ||
-            target == null || target.equals("") ||
-            filename == null || filename.equals("") ||
+        if(target == null || target.equals("") ||
             wordorderName == null || wordorderName.equals("")){
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
@@ -223,12 +221,17 @@ public class WorkorderItemServlet extends CommonServlet {
                 resp.getWriter().format(ResponseError.genResponseError("File already exists")).flush();
                 return;
             }
-        }else if(target.equals(StatusType.KIOSK_WD_TARGET) ||target.equals(StatusType.INSTALL_WD_TARGET)){
+        }else if(
+            target.equals(StatusType.KIOSK_WD_TARGET)
+            ||target.equals(StatusType.INSTALL_WD_TARGET)
+            ||target.equals(StatusType.DOCKERCOMPOSE_WD_TARGET)
+            ||target.equals(StatusType.LINUXPKG_WD_TARGET)
+            ||target.equals(StatusType.WEXE_WD_TARGET)
+            ||target.equals(StatusType.WZIP_WD_TARGET)){
             pkgname = parseRequestBody.getReqBodyValue("pkgname");
             versionname = parseRequestBody.getReqBodyValue("version");
             if(pkgname == null || pkgname.equals("") ||
-                versionname == null || versionname.equals("")||
-                versioncode == null|| versioncode.equals("")){
+                versionname == null || versionname.equals("")){
                 resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
                 return;
@@ -244,9 +247,6 @@ public class WorkorderItemServlet extends CommonServlet {
         if(target.equals(StatusType.BOOTANIMATION_WD_TARGET) || target.equals(StatusType.KIOSK_WD_TARGET)){
             if(workorderItemService.isTargetExitInWd(target, wid)){
                 workorderItem = workorderItemService.getStatus(target, wid);
-
-
-
             }
         }else{
             if(workorderItemService.isPkgnameExitInWd(pkgname, target, wid)){

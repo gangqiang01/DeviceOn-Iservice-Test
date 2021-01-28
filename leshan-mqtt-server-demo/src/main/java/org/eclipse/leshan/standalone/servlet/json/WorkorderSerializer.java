@@ -23,6 +23,7 @@ public class WorkorderSerializer implements JsonSerializer<Workorder> {
         element.addProperty("description", src.getDescription());
         element.addProperty("ts", src.getTs());
         element.addProperty("wid", src.getWid());
+        element.addProperty("wdtype", src.getType());
         return element;
     }
 }

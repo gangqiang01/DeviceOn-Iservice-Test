@@ -121,7 +121,8 @@ public class WorkorderServlet extends CommonServlet {
         String name = parseRequestBody.getReqBodyValue("name");
         String description = parseRequestBody.getReqBodyValue("desc");
         String username = parseRequestBody.getReqBodyValue("username");
-        if(name == null || description == null || username == null || name.equals("") || description.equals("") || username.equals("")){
+        String wdtype = parseRequestBody.getReqBodyValue("type");
+        if( StringUtils.isBlank(name) || StringUtils.isBlank(description) || StringUtils.isBlank(username) ||StringUtils.isBlank(wdtype)){
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
@@ -136,6 +137,7 @@ public class WorkorderServlet extends CommonServlet {
         Workorder workorder = new Workorder(name);
         workorder.setDescription(description);
         workorder.setUser(user);
+        workorder.setType(wdtype);
         if(workorderService.insertStatus(workorder)){
             result.put("status", ResponseCode.CHANGED.toString());
             resp.setStatus(HttpServletResponse.SC_OK);
@@ -143,7 +145,7 @@ public class WorkorderServlet extends CommonServlet {
             return;
         }else{
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Insert workorder fail")).flush();
+            resp.getWriter().format(ResponseError.genResponseError("Insert workerorder fail")).flush();
             return;
         }
 

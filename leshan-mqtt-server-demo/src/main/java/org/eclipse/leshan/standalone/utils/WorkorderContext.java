@@ -16,6 +16,7 @@ public class WorkorderContext implements Serializable {
     private String versionName;
     private String versionCode;
     private String fileName;
+    private String scheduleTime;
     private ArrayList<WorkorderContext> wdContextList = new ArrayList<WorkorderContext>();
 
     public WorkorderContext( String downloadUrl){
@@ -83,10 +84,17 @@ public class WorkorderContext implements Serializable {
     public void setFileName(String fileName){
         this.fileName = fileName;
     }
+
+    public String getScheduleTime(){
+        return this.scheduleTime;
+    }
+    public void setScheduleTime(String scheduleTime){
+        this.scheduleTime = scheduleTime;
+    }
     @Override
     public String toString() {
         return String
-                .format("InstallApkContext [endpoint=%s, target=%s, downloadUrl=%s, dpName=%s, pkgName=%s, version=%s, fileName=%s",
-                        this.endpoint, this.target, this.downloadUrl, this.taskName, this.pkgName, this.versionName, this.fileName);
+                .format("InstallApkContext [endpoint=%s, target=%s, downloadUrl=%s, dpName=%s, pkgName=%s, version=%s, fileName=%s, schedule=%s",
+                        this.endpoint, this.target, this.downloadUrl, this.taskName, this.pkgName, this.versionName, this.fileName, this.scheduleTime);
     }
 }

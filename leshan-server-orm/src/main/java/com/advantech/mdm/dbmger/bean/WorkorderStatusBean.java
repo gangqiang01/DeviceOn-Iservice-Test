@@ -53,7 +53,7 @@ public class WorkorderStatusBean implements IWorkorderStatusBean {
             Query query=session.createQuery(hql);
             query.setParameter(0, wsid);
             int tmpValue = query.executeUpdate();
-            System.out.println("[WorkorderStatusBean]Result of query " + String.valueOf(tmpValue));
+//            System.out.println("[WorkorderStatusBean]Result of query " + String.valueOf(tmpValue));
             tx.commit();
             nRet = true;
         }catch(Exception ex){
@@ -76,7 +76,7 @@ public class WorkorderStatusBean implements IWorkorderStatusBean {
             Query query=session.createQuery(hql);
             query.setParameter(0, wid);
             int tmpValue = query.executeUpdate();
-            System.out.println("[WorkorderStatusBean][deleteStatusByWdname]Result of query " + String.valueOf(tmpValue));
+//            System.out.println("[WorkorderStatusBean][deleteStatusByWdname]Result of query " + String.valueOf(tmpValue));
             tx.commit();
             nRet = true;
         }catch(Exception ex){
@@ -101,7 +101,7 @@ public class WorkorderStatusBean implements IWorkorderStatusBean {
             query.setParameter(0, wid)
                     .setParameter(1,devId);
             int tmpValue = query.executeUpdate();
-            System.out.println("[WorkorderStatusBean][deleteStatusByWidAndDevId]Result of query " + String.valueOf(tmpValue));
+//            System.out.println("[WorkorderStatusBean][deleteStatusByWidAndDevId]Result of query " + String.valueOf(tmpValue));
             tx.commit();
             nRet = true;
         }catch(Exception ex){
@@ -125,7 +125,7 @@ public class WorkorderStatusBean implements IWorkorderStatusBean {
             query.setParameter(0, wid)
                     .setParameterList("devIDs",devIDArray);
             int tmpValue = query.executeUpdate();
-            System.out.println("[WorkorderStatusBean][deleteStatusByWidAndDevIdArray]Result of query " + String.valueOf(tmpValue));
+//            System.out.println("[WorkorderStatusBean][deleteStatusByWidAndDevIdArray]Result of query " + String.valueOf(tmpValue));
             tx.commit();
             nRet = true;
         }catch(Exception ex){
@@ -147,7 +147,7 @@ public class WorkorderStatusBean implements IWorkorderStatusBean {
             String hql="delete WorkorderStatus as dus ";
             Query query=session.createQuery(hql);
             int tmpValue = query.executeUpdate();
-            System.out.println("[WorkorderStatusBean][deleteStatusAll]Result of query " + String.valueOf(tmpValue));
+//            System.out.println("[WorkorderStatusBean][deleteStatusAll]Result of query " + String.valueOf(tmpValue));
             tx.commit();
             nRet = true;
         }catch(Exception ex){

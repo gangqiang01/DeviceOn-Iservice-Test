@@ -3461,10 +3461,17 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
         String taskname = parseRequestBody.getReqBodyValue("taskname");
         clientEndpoint = parseRequestBody.getReqBodyValue("endpoint");
         String baseUrl = parseRequestBody.getReqBodyValue("baseurl");
-
+        String stime = parseRequestBody.getReqBodyValue("time");
         if (wdname == null || wdname.equals("") || taskname == null || taskname.equals("") || clientEndpoint == null || clientEndpoint.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+//        System.out.println(stime);
+
+        if(StringUtils.isNotBlank(stime)&&Long.valueOf(stime)< new Date().getTime()){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Schedule time expiration")).flush();
             return;
         }
 
@@ -3532,8 +3539,14 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
             String filename = workorderItem.getFilename();
             String pkgName = workorderItem.getPkgname();
             String versionname = workorderItem.getVersionname();
-            String address = String.format("%s%s/%s",baseUrl, workorderItem.getAddress(), filename );
             target = workorderItem.getTarget();
+            String address = "";
+            if(target.equals(StatusType.DOCKERCOMPOSE_WD_TARGET)){
+                address = String.format("%s%s",baseUrl, workorderItem.getAddress());
+            }else{
+                address = String.format("%s%s/%s",baseUrl, workorderItem.getAddress(), filename );
+            }
+
             String versioncode = workorderItem.getVersioncode();
 
             // save to db
@@ -3545,6 +3558,7 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
             workorderStatus.setTarget(target);
             workorderStatus.setDeviceId(clientEndpoint);
             workorderStatus.setStatus(0);
+            workorderStatus.setStime(stime);
             workorderStatus.setErrorCode(errorCode);
             workorderStatus.setWorkorder(workorder);
             ret = workorderStatusBean.insertStatus(workorderStatus);
@@ -3560,6 +3574,7 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
             workorderContext.setTarget(target);
             workorderContext.setPkgName(pkgName);
             workorderContext.setVersionName(versionname);
+            workorderContext.setScheduleTime(stime);
             if(target.equals(StatusType.INSTALL_WD_TARGET)){
                 wdInstallContextList.add(workorderContext);
             }else if(target.equals(StatusType.KIOSK_WD_TARGET)){
@@ -3613,11 +3628,17 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
         clientEndpoint = workorderStatus.getDeviceId();
         String filename =workorderStatus.getFilename();
         String pkgName = workorderStatus.getPkgname();
+        String stime = workorderStatus.getStime();
         String versionname = workorderStatus.getVersionname();
         String address = workorderStatus.getAddress();
         String versioncode = workorderStatus.getVersioncode();
         target = workorderStatus.getTarget();
         Workorder workorder = workorderStatus.getWorkorder();
+
+        if(StringUtils.isNotBlank(stime)&& (Long.valueOf(stime)< new Date().getTime())){
+            isChecked = false;
+            errorCode = OtaCode.ERROR_SCHEDULETIME;
+        }
         if(workorderStatusBean.isDeployDevExist(clientEndpoint)){
             isChecked = false;
             errorCode = OtaCode.ERROR_APPLICATION_RUNNING;
@@ -3654,6 +3675,7 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
             workorderContext.setVersionCode(versioncode);
             workorderContext.setTaskName(taskname);
             workorderContext.setTarget(target);
+            workorderContext.setScheduleTime(String.valueOf(stime));
             workorderContext.setPkgName(pkgName);
             workorderContext.setVersionName(versionname);
             wdContextList.add(workorderContext);
@@ -3678,6 +3700,7 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
             workorderStatus.setTarget(target);
             workorderStatus.setErrorCode(errorCode);
             workorderStatus.setWorkorder(workorder);
+            workorderStatus.setStime(stime);
             ret = workorderStatusBean.insertStatus(workorderStatus);
             if (!ret) {
                 LOG.error("insert new workorderstatus error: insert installapp status to db failed, devId=" + clientEndpoint+ ",filename="+filename);
@@ -3697,6 +3720,7 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
         final String taskname = parseRequestBody.getReqBodyValue("taskname");
         final String gname = parseRequestBody.getReqBodyValue("groupname");
         final String baseUrl = parseRequestBody.getReqBodyValue("baseurl");
+        final String stime = parseRequestBody.getReqBodyValue("time");
         final String isSupOffline = parseRequestBody.getReqBodyValue("isSupportOffline");
 
         if (wdname == null || wdname.equals("")
@@ -3706,6 +3730,13 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
+        if(StringUtils.isNotBlank(stime)&&(Long.valueOf(stime)< new Date().getTime())){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Schedule time expiration")).flush();
+            return;
+
+        }
+
         ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
 
 //        get all workorderStatus
@@ -3787,9 +3818,16 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                         String filename = workorderItem.getFilename();
                         String pkgName = workorderItem.getPkgname();
                         String versionname = workorderItem.getVersionname();
-                        String address = String.format("%s%s/%s",baseUrl, workorderItem.getAddress(), filename );
-                        String versioncode = workorderItem.getVersioncode();
                         String target = workorderItem.getTarget();
+                        String address = "";
+                        if(target.equals(StatusType.DOCKERCOMPOSE_WD_TARGET)){
+                            address = String.format("%s%s",baseUrl, workorderItem.getAddress());
+                        }else{
+                            address = String.format("%s%s/%s",baseUrl, workorderItem.getAddress(), filename );
+                        }
+//                        String address = String.format("%s%s/%s",baseUrl, workorderItem.getAddress(), filename );
+                        String versioncode = workorderItem.getVersioncode();
+
                         // save to db and when check fail continue
                         if (isChecked) {
                             WorkorderStatus workorderStatus = new WorkorderStatus(taskname, address, pkgName, filename, versionname);
@@ -3801,6 +3839,7 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                             workorderStatus.setDeviceId(clientEndpoint);
                             workorderStatus.setStatus(status);
                             workorderStatus.setErrorCode(errorCode);
+                            workorderStatus.setStime(stime);
 			                workorderStatus.setDpCount(0);
                             workorderStatus.setWorkorder(workorder);
                             ret = workorderStatusBean.insertStatus(workorderStatus);
@@ -3817,6 +3856,7 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                             workorderStatus.setDeviceId(clientEndpoint);
                             workorderStatus.setTarget(target);
                             workorderStatus.setErrorCode(errorCode);
+                            workorderStatus.setStime(stime);
         		            workorderStatus.setDpCount(0);
                             workorderStatus.setWorkorder(workorder);
                             ret = workorderStatusBean.insertStatus(workorderStatus);
@@ -3831,6 +3871,7 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                         workorderContext.setVersionCode(versioncode);
                         workorderContext.setTaskName(taskname);
                         workorderContext.setTarget(target);
+                        workorderContext.setScheduleTime(stime);
                         workorderContext.setPkgName(pkgName);
                         workorderContext.setVersionName(versionname);
                         if(target.equals(StatusType.INSTALL_WD_TARGET)){
@@ -4422,6 +4463,7 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                     }else if(target.equals(StatusType.DOCKER_INSTALL_TARGET)
                             || target.equals(StatusType.DOCKER_UPGRADE_TARGET)
                             ||target.equals(StatusType.DOCKER_UNINSTALL_TARGET)
+
                             || target.equals(StatusType.COMPOSE_STOP_TARGET)||
                             target.equals(StatusType.COMPOSE_START_TARGET)||
                             target.equals(StatusType.COMPOSE_RESTART_TARGET)){
