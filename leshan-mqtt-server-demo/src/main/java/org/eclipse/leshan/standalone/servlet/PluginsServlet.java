@@ -32,10 +32,7 @@ import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.server.request.ResourceAccessException;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.standalone.servlet.json.*;
-import org.eclipse.leshan.standalone.utils.OtaCode;
-import org.eclipse.leshan.standalone.utils.ParseRequestBody;
-import org.eclipse.leshan.standalone.utils.PluginsBatchScheduleContext;
-import org.eclipse.leshan.standalone.utils.UsbUtil;
+import org.eclipse.leshan.standalone.utils.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import javax.servlet.ServletException;
@@ -267,41 +264,13 @@ public class PluginsServlet extends CommonServlet {
                     for(int i = 0; i < usbUtils.size(); i++){
                         String[] usb = usbUtils.get(i).getUsb().split(":");
                         JSONObject result = new JSONObject();
-                        result.put("manufacturer", usb[0]);
-                        result.put("peripheral", usb[1]);
                         result.put("status", usbUtils.get(i).getStatus());
-                        String manufacturer = null;
-                        String peripheral = null;
-                        boolean flag = true;
-                        BufferedReader in = new BufferedReader(new FileReader("usb.ids"));
-                        try {
-                            String line = null;
-                            while((line = in.readLine()) != null){
-                                if(!flag && line.contains(usb[1])){
-                                    peripheral = line.substring(usb[1].length()+3);
-                                    result.put("peripheral", peripheral);
-                                    break;
-                                }else if(!(line.startsWith("\t")) && !flag){
-                                    break;
-                                }
-                                if((line.startsWith("#") || line.startsWith("\t")) && flag){
-                                    continue;
-                                }else if(flag && line.contains(usb[0])){
-                                    manufacturer = line.substring(usb[0].length()+2);
-                                    result.put("manufacturer", manufacturer);
-                                    flag = false;
-                                }
-                            }
-                        } catch (IOException e){
-                            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                            resp.getWriter().append(ResponseError.genResponseError(e.getMessage())).flush();
-                        }finally {
-                            try {
-                                in.close();
-                            } catch (Exception e){
-                                e.printStackTrace();
-                            }
-                        }
+                        result.put("usb", usbUtils.get(i).getUsb());
+                        UsbAnalyse usbAnalyse = new UsbAnalyse();
+                        String vidpid = usbAnalyse.usbAnalyse(usb[0], usb[1]);
+                        String[] usbname = vidpid.split(":");
+                        result.put("manufacturer", usbname[0]);
+                        result.put("peripheral", usbname[1]);
                         usbList.add(result);
                     }
                     resp.setContentType("application/json");

@@ -8,16 +8,13 @@ import com.advantech.mdm.dbmger.entity.EventMsg;
 import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
 import com.advantech.mdm.dbmger.intf.IEventMsgBean;
 import com.advantech.mdm.dbmger.intf.ISolutionAppBean;
-import com.ibm.mqttv3.binding.MQTTExchange;
-import com.ibm.mqttv3.binding.MQTTResource;
-import com.ibm.mqttv3.binding.Request;
-import com.ibm.mqttv3.binding.ResponseCode;
+import com.ibm.mqttv3.binding.*;
 import org.eclipse.leshan.standalone.servlet.constant.EventMsgType;
 import org.eclipse.leshan.standalone.utils.AutoReportRegistry;
+import org.eclipse.leshan.standalone.utils.UsbAnalyse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.sql.Date;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -40,7 +37,7 @@ public class AutoReportResource  extends MQTTResource {
         return autoReportRegistry;
     }
     @Override
-    public void handlePOST(MQTTExchange exchange) {
+    public void handlePOST(MQTTExchange exchange){
         Request request = exchange.getRequest();
 
         LOG.info("AutoReportResource POST received : {}", request);
@@ -94,7 +91,7 @@ public class AutoReportResource  extends MQTTResource {
                 }
                 exchange.respond(ResponseCode.CHANGED);
             }else{
-                if(appName.equals("peripheral") || appName.equals("software") || appName.equals("hardware")){
+                if(appName.equals("software") || appName.equals("hardware")){
                     IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
                     if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
                         exchange.respond(ResponseCode.BAD_REQUEST, "Client does not exist in AndroidDM server");
@@ -115,6 +112,32 @@ public class AutoReportResource  extends MQTTResource {
                     }
 
                     autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
+                    exchange.respond(ResponseCode.CHANGED);
+                }else if(appName.equals("peripheral")){
+                    IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+                    if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
+                        exchange.respond(ResponseCode.BAD_REQUEST, "Client does not exist in AndroidDM server");
+                        return;
+                    }
+                    String[] list = content.split(" ");
+                    String[] usb = list[0].split(":");
+                    UsbAnalyse usbAnalyse = new UsbAnalyse();
+                    IEventMsgBean eventMsgBean = new EventMsgBean();
+                    String usbname= usbAnalyse.usbAnalyse(usb[0], usb[1]);
+                    String newcontent = content.replace(list[0], usbname);
+                    String devname = clientDeviceBean.getDevnameByDevId(endpoint);
+                    EventMsg eventMsg = new EventMsg();
+                    eventMsg.setDeviceId(endpoint);
+                    eventMsg.setContent(newcontent);
+                    eventMsg.setDevname(devname);
+                    eventMsg.setFuncId(funcId);
+                    eventMsg.setPkgname(appName);
+                    eventMsg.setType(type);
+                    boolean res = eventMsgBean.insertEvent(eventMsg);
+                    if(!res){
+                        LOG.info("[AutoReportResource]insert eventMsg:"+ res);
+                    }
+                    autoReportRegistry.reportData(endpoint, devname, appName, funcId, newcontent, type);
                     exchange.respond(ResponseCode.CHANGED);
                 }else{
                     ISolutionAppBean solutionAppBean = new SolutionAppBean();
@@ -146,8 +169,10 @@ public class AutoReportResource  extends MQTTResource {
                     exchange.respond(ResponseCode.CHANGED);
                 }
             }
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException | IOException e) {
             exchange.respond(ResponseCode.BAD_REQUEST, "Lifetime parameter must be a valid number");
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
     private List<String> getParameters(Request request) {

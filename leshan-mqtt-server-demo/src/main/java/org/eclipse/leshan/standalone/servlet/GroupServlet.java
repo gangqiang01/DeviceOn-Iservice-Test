@@ -152,6 +152,7 @@ public class GroupServlet extends CommonServlet {
                     Long errorcount = clientDeviceBean.getDeviceStatusCountByGroup(deviceGroup[i].getName(),1);
 //                    System.out.print(onlinecount);
                     result.put("gname", deviceGroup[i].getName());
+                    result.put("type", deviceGroup[i].getType());
                     result.put("total", totalcount);
                     result.put("online", onlinecount);
                     result.put("warning", warningcount);
