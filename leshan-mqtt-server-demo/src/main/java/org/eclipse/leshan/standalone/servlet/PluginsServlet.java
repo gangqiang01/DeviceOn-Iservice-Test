@@ -990,7 +990,15 @@ public class PluginsServlet extends CommonServlet {
         }
         ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
         type = StatusType.SOFTWARE_MONITOR_BATCH;
-        function = StatusType.SETMONITOR;
+//        LOG.info("action:"+ actions);
+        if(actions.contains("set_isProcessMonitor")){
+            function = StatusType.SETPROCESSMONITOR;
+        }else if(actions.contains("set_isDockerMonitor")){
+            function = StatusType.SETDOCKERMONITOR;
+        }else{
+            function = StatusType.SETAPPMONITOR;
+        }
+
         final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
         boolean ret1 = false;
         ret1 = pluginsStatusBean.isExistByTaskname(taskname, type);

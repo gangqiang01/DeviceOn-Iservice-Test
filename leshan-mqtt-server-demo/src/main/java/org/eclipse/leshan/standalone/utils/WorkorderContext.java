@@ -94,7 +94,7 @@ public class WorkorderContext implements Serializable {
     @Override
     public String toString() {
         return String
-                .format("InstallApkContext [endpoint=%s, target=%s, downloadUrl=%s, dpName=%s, pkgName=%s, version=%s, fileName=%s, schedule=%s",
-                        this.endpoint, this.target, this.downloadUrl, this.taskName, this.pkgName, this.versionName, this.fileName, this.scheduleTime);
+                .format("InstallApkContext [endpoint=%s, target=%s, downloadUrl=%s, dpName=%s, pkgName=%s, version=%s, fileName=%s, schedule=%s, versioncode=%s",
+                        this.endpoint, this.target, this.downloadUrl, this.taskName, this.pkgName, this.versionName, this.fileName, this.scheduleTime, this.versionCode);
     }
 }

@@ -554,6 +554,9 @@ public class LeshanServer implements LwM2mServer {
                 jsonObj.put("downloadurl", downloadUrl);
                 jsonObj.put("target", target);
                 jsonObj.put("stime", stime);
+                if(target.equals(StatusType.WEXE_WD_TARGET)){
+                    jsonObj.put("tool", versioncode);
+                }
 
                 String content = jsonObj.toString();
                 int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));

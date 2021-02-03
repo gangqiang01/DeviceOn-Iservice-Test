@@ -27,7 +27,9 @@ public class StatusType {
     static public final String SYSTEM_SETUP_BATCH = "ssb";
     static public final String SOFTWARE_MONITOR_BATCH = "smb";
     static public final String SETTHRESHOLD = "Set Threshold";
-    static public final String SETMONITOR = "Set Monitor";
+    static public final String SETAPPMONITOR = "Set APP Monitor";
+    static public final String SETPROCESSMONITOR = "Set Process Monitor";
+    static public final String SETDOCKERMONITOR = "Set Docker Monitor";
 //  deploy status
     final int UPDATE_STAUTS_IDLE = 0;
     final int UPDATE_STAUTS_FAIL = 1;
@@ -54,8 +56,8 @@ public class StatusType {
     static public final String DOCKERCOMPOSE_WD_TARGET = "/70001/0/27300";
     static public final String LINUXPKG_WD_TARGET = "/70001/0/27301";
 
-    static public final String WEXE_WD_TARGET = "/70001/0/27302";
-    static public final String WZIP_WD_TARGET = "/70001/0/27303";
+    static public final String WEXE_WD_TARGET = "/70001/0/28300";
+    static public final String WZIP_WD_TARGET = "/70001/0/28301";
 
     static public final String FILE_DEPLOY_TARGET = "/40003/0/27206";
 

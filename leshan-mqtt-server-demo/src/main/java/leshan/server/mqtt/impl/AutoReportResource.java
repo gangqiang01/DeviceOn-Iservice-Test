@@ -72,7 +72,7 @@ public class AutoReportResource  extends MQTTResource {
                     return;
                 }
                 ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(endpoint);
-
+                long oldStatus = clientDevice.getDeviceStatus();
                 if(appName.equals("software")){
                     clientDevice.setSoftwarestatus(type);
                 }else if(appName.equals("hardware")){
@@ -88,6 +88,11 @@ public class AutoReportResource  extends MQTTResource {
                 boolean res = clientDeviceBean.updateClientDevice(clientDevice);
                 if(!res){
                     LOG.info("[AutoReportResource]update clientDeviceStatus:"+ res);
+                }
+                long newStatus = clientDevice.getDeviceStatus();
+                if(oldStatus != newStatus){
+                    String devname = clientDeviceBean.getDevnameByDevId(endpoint);
+                    autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                 }
                 exchange.respond(ResponseCode.CHANGED);
             }else{
@@ -120,15 +125,21 @@ public class AutoReportResource  extends MQTTResource {
                         return;
                     }
                     String[] list = content.split(" ");
-                    String[] usb = list[0].split(":");
-                    UsbAnalyse usbAnalyse = new UsbAnalyse();
+                    for(int i = 0; i < list.length; i++){
+                        if(list[i].contains(":")){
+                            String[] usb = list[i].split(":");
+                            UsbAnalyse usbAnalyse = new UsbAnalyse();
+                            String usbname= usbAnalyse.usbAnalyse(usb[0], usb[1]);
+                            content = content.replace(list[i], usbname);
+                        }else{
+                            continue;
+                        }
+                    }
                     IEventMsgBean eventMsgBean = new EventMsgBean();
-                    String usbname= usbAnalyse.usbAnalyse(usb[0], usb[1]);
-                    String newcontent = content.replace(list[0], usbname);
                     String devname = clientDeviceBean.getDevnameByDevId(endpoint);
                     EventMsg eventMsg = new EventMsg();
                     eventMsg.setDeviceId(endpoint);
-                    eventMsg.setContent(newcontent);
+                    eventMsg.setContent(content);
                     eventMsg.setDevname(devname);
                     eventMsg.setFuncId(funcId);
                     eventMsg.setPkgname(appName);
@@ -137,7 +148,7 @@ public class AutoReportResource  extends MQTTResource {
                     if(!res){
                         LOG.info("[AutoReportResource]insert eventMsg:"+ res);
                     }
-                    autoReportRegistry.reportData(endpoint, devname, appName, funcId, newcontent, type);
+                    autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                     exchange.respond(ResponseCode.CHANGED);
                 }else{
                     ISolutionAppBean solutionAppBean = new SolutionAppBean();
@@ -165,7 +176,7 @@ public class AutoReportResource  extends MQTTResource {
                         LOG.info("[AutoReportResource]insert eventMsg:"+ res);
                     }
 
-                    autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
+                    autoReportRegistry.reportData(endpoint, devname, appName, funcId, content.replace("\"", "\'" ), type);
                     exchange.respond(ResponseCode.CHANGED);
                 }
             }
