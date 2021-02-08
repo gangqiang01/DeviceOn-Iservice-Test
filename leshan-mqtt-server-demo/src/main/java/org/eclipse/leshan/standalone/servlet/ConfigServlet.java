@@ -22,10 +22,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.*;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class ConfigServlet extends CommonServlet {
     private static final Logger LOG = LoggerFactory.getLogger(ConfigServlet.class);
@@ -71,10 +68,30 @@ public class ConfigServlet extends CommonServlet {
             }
         }
 
+        Properties properties = new Properties();
+        FileInputStream stream = null;
+        String serverId="";
+        try {
+            stream = new FileInputStream("server.conf");
+            properties.load(stream);
+            serverId = properties.getProperty("SERVER_ID").trim();
+        } catch (IOException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if(null != stream) {
+                    stream.close();
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+
         LOG.info("ip:"+serverHost);
         mqttJson.put("name","mqtt");
         mqttJson.put("ip", serverHost);
         mqttJson.put("uid", adminUser);
+        mqttJson.put("sid", serverId);
         configurationJsonArray.add(mqttJson);
         json.put("services", configurationJsonArray);
         String enJson = RASUtil.encrypt(json.toString(), publicKey);
@@ -122,11 +139,29 @@ public class ConfigServlet extends CommonServlet {
                 serverHost = user.getrepoIp();
             }
         }
-
+        Properties properties = new Properties();
+        FileInputStream stream = null;
+        String serverId="";
+        try {
+            stream = new FileInputStream("server.conf");
+            properties.load(stream);
+            serverId = properties.getProperty("SERVER_ID").trim();
+        } catch (IOException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if(null != stream) {
+                    stream.close();
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
         LOG.info("ip:"+serverHost);
         mqttJson.put("name","mqtt");
         mqttJson.put("ip", serverHost);
 	    mqttJson.put("uid", adminUser);
+        mqttJson.put("sid", serverId);
         configurationJsonArray.add(mqttJson);
         json.put("services", configurationJsonArray);
         String enJson = RASUtil.encrypt(json.toString(), publicKey);
@@ -189,6 +224,38 @@ public class ConfigServlet extends CommonServlet {
         return;
     }
 
+    private void get_1_serverId(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        Properties properties = new Properties();
+        FileInputStream stream = null;
+        try {
+            stream = new FileInputStream("server.conf");
+            properties.load(stream);
+            String serverId = properties.getProperty("SERVER_ID").trim();
+            JSONObject toJson = new JSONObject();
+            toJson.put("serverId", serverId);
+
+            resp.setContentType("application/json");
+            resp.getOutputStream().write(toJson.toString().getBytes("UTF-8"));
+            resp.setStatus(HttpServletResponse.SC_OK);
+            return;
+        } catch (IOException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if(null != stream) {
+                    stream.close();
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+
+        resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        resp.getWriter().format(ResponseError.genResponseError("Server error")).flush();
+        return;
+
+    }
+
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -207,6 +274,8 @@ public class ConfigServlet extends CommonServlet {
                     get_1_getQRCodeData(req, resp);
                 }else if(path[0].equals("downloadConfigFile")){
                     get_1_downloadConfigFile(req, resp);
+                }else if(path[0].equals("serverId")){
+                    get_1_serverId(req, resp);
                 }
                 break;
             default:
@@ -218,44 +287,44 @@ public class ConfigServlet extends CommonServlet {
 
     private void put_1_setConfigurationByusername(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
 
-            String username = adminUser;
-            String repoip = parseRequestBody.getReqBodyValue("repoip");
-            String vncip = parseRequestBody.getReqBodyValue("vncip");
-            String vncport = parseRequestBody.getReqBodyValue("vncport");
-            if(username == null || username.equals("")){
-                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
-                return;
+        String username = adminUser;
+        String repoip = parseRequestBody.getReqBodyValue("repoip");
+        String vncip = parseRequestBody.getReqBodyValue("vncip");
+        String vncport = parseRequestBody.getReqBodyValue("vncport");
+        if(username == null || username.equals("")){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        JSONObject userResult = new JSONObject();
+        IUserBean userServer = new UserBean();
+        User u = userServer.getUserByUserName(username);
+        if(u != null){
+            if(repoip != null) {
+                u.setrepoIp(repoip);
             }
-            JSONObject userResult = new JSONObject();
-            IUserBean userServer = new UserBean();
-            User u = userServer.getUserByUserName(username);
-            if(u != null){
-                if(repoip != null) {
-                    u.setrepoIp(repoip);
-                }
-                if(vncip != null){
-                    u.setVncIp(vncip);
-                }
-                if(vncport != null){
-                    u.setVncPort(vncport);
-                }
-                boolean isupdate = userServer.updateUser(u);
-                if(isupdate){
-                    userResult.put("status", ResponseCode.CHANGED.toString());
-                    resp.setStatus(HttpServletResponse.SC_OK);
-                    resp.getWriter().println(userResult);
-                    return;
-                }else{
-                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                    resp.getWriter().format(ResponseError.genResponseError("Update configuration fail")).flush();
-                    return;
-                }
+            if(vncip != null){
+                u.setVncIp(vncip);
+            }
+            if(vncport != null){
+                u.setVncPort(vncport);
+            }
+            boolean isupdate = userServer.updateUser(u);
+            if(isupdate){
+                userResult.put("status", ResponseCode.CHANGED.toString());
+                resp.setStatus(HttpServletResponse.SC_OK);
+                resp.getWriter().println(userResult);
+                return;
             }else{
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                resp.getWriter().format(ResponseError.genResponseError("The configuration does not exist")).flush();
+                resp.getWriter().format(ResponseError.genResponseError("Update configuration fail")).flush();
                 return;
             }
+        }else{
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("The configuration does not exist")).flush();
+            return;
+        }
     }
 
     @Override
