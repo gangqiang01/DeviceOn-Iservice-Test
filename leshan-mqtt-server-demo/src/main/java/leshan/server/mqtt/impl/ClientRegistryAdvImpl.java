@@ -28,6 +28,7 @@ import org.eclipse.leshan.standalone.servlet.constant.EventMsgLevel;
 import org.eclipse.leshan.standalone.servlet.constant.EventMsgType;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.standalone.utils.OtaCode;
+import org.eclipse.leshan.standalone.utils.WebsocketRegistry;
 import org.eclipse.leshan.standalone.utils.WorkorderContext;
 import org.eclipse.leshan.util.Validate;
 import org.slf4j.Logger;
@@ -49,6 +50,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     private static final Logger LOG = LoggerFactory.getLogger(ClientRegistryAdvImpl.class);
 
     private final List<ClientRegistryListener> listeners = new CopyOnWriteArrayList<>();
+    private WebsocketRegistry websocketRegistry = AutoReportResource.getWebsocketRegistry();
 
     private static int maxAgent = 50;
 
@@ -313,7 +315,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         for (ClientRegistryListener l : listeners) {
             l.registered(client);
         }
-
+        websocketRegistry.reportData(endpoint, client.getDevName(), "register", "", "online", 0);
         return true;
     }
 
@@ -338,6 +340,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             for (ClientRegistryListener l : listeners) {
                 l.updated(clientUpdated);
             }
+            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "update", "", "online", 0);
             return clientUpdated;
         }
     }
@@ -359,6 +362,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             for (ClientRegistryListener l : listeners) {
                 l.unregistered(unregistered);
             }
+            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "", "offline", 1);
             //add deregistration event msg
             EventMsg eventMsg = new EventMsg();
             IEventMsgBean eventMsgBean = new EventMsgBean();
@@ -420,6 +424,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 for (ClientRegistryListener l : listeners) {
                     l.unregistered(unregistered);
                 }
+                websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "", "offline", 1);
                 deviceCheck.setIsOnline(false);
                 devBean.updateClientDevice(deviceCheck);
                 LOG.info("Deregistered client: {}", unregistered);

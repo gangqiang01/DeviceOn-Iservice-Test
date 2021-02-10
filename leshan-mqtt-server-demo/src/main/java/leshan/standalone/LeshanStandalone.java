@@ -396,6 +396,10 @@ public class LeshanStandalone {
         ServletHolder pluginsServletHolder = new ServletHolder(new PluginsServlet(lwServer));
         root.addServlet(pluginsServletHolder, "/api/plugins/*");
 
+        //for websocket
+        ServletHolder websocketServletHolder = new ServletHolder(new WebsocketServlet());
+        root.addServlet(websocketServletHolder, "/api/socket/*");
+
         // for test
         //ServletHolder helloServletHolder = new ServletHolder(new HelloSessionServlet());
         //root.addServlet(helloServletHolder, "/write/*");

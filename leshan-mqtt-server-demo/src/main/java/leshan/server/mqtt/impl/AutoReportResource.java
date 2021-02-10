@@ -12,6 +12,7 @@ import com.ibm.mqttv3.binding.*;
 import org.eclipse.leshan.standalone.servlet.constant.EventMsgType;
 import org.eclipse.leshan.standalone.utils.AutoReportRegistry;
 import org.eclipse.leshan.standalone.utils.UsbAnalyse;
+import org.eclipse.leshan.standalone.utils.WebsocketRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.io.IOException;
@@ -29,12 +30,16 @@ public class AutoReportResource  extends MQTTResource {
     private static final String QUERY_PARAM_VALNAME = "val=";
     private static final String QUERY_PARAM_TYPE = "type=";
     private static AutoReportRegistry autoReportRegistry = new AutoReportRegistry();
+    private static WebsocketRegistry websocketRegistry = new WebsocketRegistry();
 
     public AutoReportResource() {
         super(RESOURCE_NAME);
     }
     public static AutoReportRegistry getAutoReportRegistry(){
         return autoReportRegistry;
+    }
+    public static WebsocketRegistry getWebsocketRegistry(){
+        return websocketRegistry;
     }
     @Override
     public void handlePOST(MQTTExchange exchange){
@@ -93,6 +98,7 @@ public class AutoReportResource  extends MQTTResource {
                 if(oldStatus != newStatus){
                     String devname = clientDeviceBean.getDevnameByDevId(endpoint);
                     autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
+                    websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                 }
                 exchange.respond(ResponseCode.CHANGED);
             }else{
@@ -117,6 +123,7 @@ public class AutoReportResource  extends MQTTResource {
                     }
 
                     autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
+                    websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                     exchange.respond(ResponseCode.CHANGED);
                 }else if(appName.equals("peripheral")){
                     IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
@@ -149,6 +156,7 @@ public class AutoReportResource  extends MQTTResource {
                         LOG.info("[AutoReportResource]insert eventMsg:"+ res);
                     }
                     autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
+                    websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                     exchange.respond(ResponseCode.CHANGED);
                 }else{
                     ISolutionAppBean solutionAppBean = new SolutionAppBean();
@@ -177,6 +185,7 @@ public class AutoReportResource  extends MQTTResource {
                     }
 
                     autoReportRegistry.reportData(endpoint, devname, appName, funcId, content.replace("\"", "\'" ), type);
+                    websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                     exchange.respond(ResponseCode.CHANGED);
                 }
             }

@@ -169,7 +169,7 @@ public class RegisterResource extends MQTTResource {
                 }
             }
 
-            System.out.println("uid:"+uid);
+//            System.out.println("uid:"+uid);
 
             if (endpoint == null || endpoint.isEmpty()) {
                 exchange.respond(ResponseCode.BAD_REQUEST, "Client must specify an endpoint identifier");
@@ -348,6 +348,7 @@ public class RegisterResource extends MQTTResource {
             } else {
                 LOG.debug("Invalid deregistration");
 //                exchange.respond(ResponseCode.NOT_FOUND);
+                //fix agent register fail bug
                 exchange.respond(ResponseCode.DELETED);
             }
 
