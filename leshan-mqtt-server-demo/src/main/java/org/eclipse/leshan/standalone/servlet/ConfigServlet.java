@@ -327,6 +327,38 @@ public class ConfigServlet extends CommonServlet {
         }
     }
 
+    private void put_1_setMenuByusername(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        LOG.info("enter");
+        String username = parseRequestBody.getReqBodyValue("username");
+        String menu = parseRequestBody.getReqBodyValue("menu");
+        if(menu == null || menu.equals("")){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        JSONObject userResult = new JSONObject();
+        IUserBean userServer = new UserBean();
+        User u = userServer.getUserByUserName(username);
+        if(u != null){
+            u.setMenu(menu);
+            boolean isupdate = userServer.updateUser(u);
+            if(isupdate){
+                userResult.put("status", ResponseCode.CHANGED.toString());
+                resp.setStatus(HttpServletResponse.SC_OK);
+                resp.getWriter().println(userResult);
+                return;
+            }else{
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("Update menu fail")).flush();
+                return;
+            }
+        }else{
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("The configuration does not exist")).flush();
+            return;
+        }
+    }
+
     @Override
     protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -340,8 +372,12 @@ public class ConfigServlet extends CommonServlet {
             case 1:
                 if(path[0].equals("byusername")){
                     put_1_setConfigurationByusername(req, resp, parseRequestBody);
+                    break;
+                }else if(path[0].equals("setmenubyusername")){
+                    put_1_setMenuByusername(req, resp, parseRequestBody);
+                    break;
                 }
-                break;
+
             default:
                 resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path");
                 return;

@@ -18,7 +18,7 @@ public class User implements java.io.Serializable {
 	private String vncPort;
 //	private String bspRepoAddress;
 	private int isvpn;
-
+	private String menu;
 	private int role;
 
 	private String authcode;
@@ -137,6 +137,13 @@ public class User implements java.io.Serializable {
 	}
 	public void setRole(int role){
 		this.role = role;
+	}
+
+	public String getMenu() {
+		return this.menu;
+	}
+	public void setMenu(String menu) {
+		this.menu = menu;
 	}
 
 
