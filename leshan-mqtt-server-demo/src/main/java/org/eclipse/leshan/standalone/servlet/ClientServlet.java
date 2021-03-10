@@ -1761,13 +1761,18 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
 
         //set type
         if(target.equals(StatusType.DOCKER_INSTALL_TARGET)
-                || target.equals(StatusType.DOCKER_UPGRADE_TARGET)
-                ||target.equals(StatusType.DOCKER_UNINSTALL_TARGET)){
+                ||target.equals(StatusType.DOCKER_UNINSTALL_TARGET)
+        ||target.equals(StatusType.SWARM_INSTALL_TARGET)
+        ||target.equals(StatusType.SWARM_UNINSTALL_TARGET)){
             type = StatusType.DOCKER_DEPLOY_BATCH;
         }
         else if(target.equals(StatusType.COMPOSE_RESTART_TARGET)||
                 target.equals(StatusType.COMPOSE_START_TARGET)||
-                target.equals(StatusType.COMPOSE_STOP_TARGET)){
+                target.equals(StatusType.COMPOSE_STOP_TARGET)||
+                target.equals(StatusType.SWARM_RESTART_TARGET)||
+                target.equals(StatusType.SWARM_START_TARGET)||
+                target.equals(StatusType.SWARM_STOP_TARGET)){
+
             type = StatusType.COMPOSE_EXEC_BATCH;
         }else{
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -2639,13 +2644,18 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
 
         //set type
         if(target.equals(StatusType.DOCKER_INSTALL_TARGET)
-        || target.equals(StatusType.DOCKER_UPGRADE_TARGET)
-        ||target.equals(StatusType.DOCKER_UNINSTALL_TARGET)){
+        ||target.equals(StatusType.DOCKER_UNINSTALL_TARGET)
+        ||target.equals(StatusType.SWARM_INSTALL_TARGET)
+        ||target.equals(StatusType.SWARM_UNINSTALL_TARGET)){
             type = StatusType.DOCKER_DEPLOY_SINGLE;
         }
         else if(target.equals(StatusType.COMPOSE_RESTART_TARGET)||
                 target.equals(StatusType.COMPOSE_START_TARGET)||
-                target.equals(StatusType.COMPOSE_STOP_TARGET)){
+                target.equals(StatusType.COMPOSE_STOP_TARGET)||
+                target.equals(StatusType.SWARM_RESTART_TARGET)||
+                target.equals(StatusType.SWARM_START_TARGET)||
+                target.equals(StatusType.SWARM_STOP_TARGET)
+        ){
             type = StatusType.COMPOSE_EXEC_SINGLE;
         }else{
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -4007,6 +4017,8 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
         }else if(target.equals(StatusType.IMAGE_FREMOVE_TARGET)||
             target.equals(StatusType.IMAGE_REMOVE_TARGET)){
             type = StatusType.IMAGE_EXEC_SINGLE;
+        }else if(target.equals(StatusType.SERVICE_REMOVE_TARGET)){
+            type = StatusType.SERVICE_EXEC_SINGLE;
         }else{
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Target not support")).flush();
@@ -4123,6 +4135,8 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
         }else if(target.equals(StatusType.IMAGE_FREMOVE_TARGET)||
                 target.equals(StatusType.IMAGE_REMOVE_TARGET)){
             type = StatusType.IMAGE_EXEC_SINGLE;
+        }else if(target.equals(StatusType.SERVICE_REMOVE_TARGET)){
+            type = StatusType.SERVICE_EXEC_SINGLE;
         }else{
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Target not support")).flush();
@@ -4406,11 +4420,15 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                         target.equals(StatusType.WZIP_UPGRADE_TARGET)){
                         post_4_batchdeploy_winPkg(req, resp, parseRequestBody);
                     }else if(target.equals(StatusType.DOCKER_INSTALL_TARGET)||
-                        target.equals(StatusType.DOCKER_UNINSTALL_TARGET)||
-                        target.equals(StatusType.DOCKER_UPGRADE_TARGET)||
+                        target.equals(StatusType.DOCKER_UNINSTALL_TARGET)
+                        ||target.equals(StatusType.SWARM_INSTALL_TARGET)
+                        ||target.equals(StatusType.SWARM_UNINSTALL_TARGET)||
                         target.equals(StatusType.COMPOSE_STOP_TARGET)||
                         target.equals(StatusType.COMPOSE_START_TARGET)||
-                        target.equals(StatusType.COMPOSE_RESTART_TARGET)){
+                        target.equals(StatusType.COMPOSE_RESTART_TARGET)||
+                            target.equals(StatusType.SWARM_RESTART_TARGET)||
+                            target.equals(StatusType.SWARM_START_TARGET)||
+                            target.equals(StatusType.SWARM_STOP_TARGET)){
                         post_4_batchdeploy_docker(req, resp, parseRequestBody);
                     }else if(target.equals(StatusType.DEB_PKG_INSTALL_TARGET)||
                             target.equals(StatusType.DEB_PKG_UNINSTALL_TARGET)||
@@ -4461,9 +4479,12 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                             target.equals(StatusType.WZIP_UPGRADE_TARGET)){
                         post_4_windeploy_one(req, resp, parseRequestBody, true);
                     }else if(target.equals(StatusType.DOCKER_INSTALL_TARGET)
-                            || target.equals(StatusType.DOCKER_UPGRADE_TARGET)
                             ||target.equals(StatusType.DOCKER_UNINSTALL_TARGET)
-
+                            ||target.equals(StatusType.SWARM_INSTALL_TARGET)
+                            ||target.equals(StatusType.SWARM_UNINSTALL_TARGET)||
+                            target.equals(StatusType.SWARM_RESTART_TARGET)||
+                            target.equals(StatusType.SWARM_START_TARGET)||
+                            target.equals(StatusType.SWARM_STOP_TARGET)
                             || target.equals(StatusType.COMPOSE_STOP_TARGET)||
                             target.equals(StatusType.COMPOSE_START_TARGET)||
                             target.equals(StatusType.COMPOSE_RESTART_TARGET)){
@@ -4480,7 +4501,8 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                             target.equals(StatusType.CONTAINER_REMOVE_TARGET)||
                             target.equals(StatusType.CONTAINER_RESUME_TARGET)||
                             target.equals(StatusType.IMAGE_REMOVE_TARGET)||
-                            target.equals(StatusType.IMAGE_FREMOVE_TARGET)){
+                            target.equals(StatusType.IMAGE_FREMOVE_TARGET)||
+                            target.equals(StatusType.SERVICE_REMOVE_TARGET)){
                         post_4_reExecContainer_one(req, resp, parseRequestBody);
                     }
                     //
@@ -4511,18 +4533,22 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                                     resourceId.equals("28301")|| resourceId.equals("28302")|| resourceId.equals("28303"))){
                         post_4_windeploy_one(req, resp, parseRequestBody, false);
                     }else if(objectId.equals("60001") && instanceId.equals("0") &&
-                            (resourceId.equals("27301")||resourceId.equals("27303")||resourceId.equals("27302"))){
+                            (resourceId.equals("27301")||resourceId.equals("27302")||resourceId.equals("27401")||resourceId.equals("27402"))){
                         post_4_dockerdeploy_one(req, resp, parseRequestBody, false);
                     }else if(objectId.equals("60001") && instanceId.equals("0") &&
                             (resourceId.equals("28301")||resourceId.equals("28303")||resourceId.equals("28302"))){
                         post_4_linuxpkgdeploy_one(req, resp, parseRequestBody, false);
                     }else if(objectId.equals("60002")&& instanceId.equals("0")&&
-                            (resourceId.equals("1017")|| resourceId.equals("1018")|| resourceId.equals("1019"))){
+                            (resourceId.equals("1017")|| resourceId.equals("1018")|| resourceId.equals("1019")||
+                                    //swarm action
+                                    resourceId.equals("1036")||resourceId.equals("1037")||resourceId.equals("1038"))){
                         post_4_dockerdeploy_one(req, resp, parseRequestBody, false);
                     }else if(objectId.equals("60002")&& instanceId.equals("0")&&
                             (resourceId.equals("1009")|| resourceId.equals("1010")|| resourceId.equals("1011")||
                                     resourceId.equals("1012")|| resourceId.equals("1013")|| resourceId.equals("1014")
-                                    || resourceId.equals("1015")|| resourceId.equals("1016")|| resourceId.equals("1021"))){
+                                    || resourceId.equals("1015")|| resourceId.equals("1016")|| resourceId.equals("1021")
+                                    //service action
+                                    ||resourceId.equals("1032"))){
                         post_4_execContainer_one(req, resp, parseRequestBody);
                     }
                     ///40003/0/27206
@@ -4643,7 +4669,7 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
 
     private void processDeviceResponse(HttpServletResponse resp, LwM2mResponse cResponse) throws IOException {
         String response = null;
-        LOG.info(cResponse.getCode().toString());
+//        LOG.info(cResponse.getCode().toString());
         if (cResponse == null) {
             response = ResponseError.genResponseError("Mqtt request timeout");
         } else {

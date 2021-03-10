@@ -17,6 +17,7 @@ public class StatusType {
     static public final String DOCKER_DEPLOY_SINGLE = "dksg";
     static public final String DOCKER_DEPLOY_BATCH = "dkbt";
     static public final String COMPOSE_EXEC_SINGLE = "dcsg";
+    static public final String SERVICE_EXEC_SINGLE = "svsg";
     static public final String CONTAINER_EXEC_SINGLE = "ctsg";
     static public final String IMAGE_EXEC_SINGLE = "imsg";
     static public final String COMPOSE_EXEC_BATCH = "dcbt";
@@ -74,7 +75,8 @@ public class StatusType {
 
     static public final String DOCKER_INSTALL_TARGET = "/60001/0/27301";
     static public final String DOCKER_UNINSTALL_TARGET = "/60001/0/27302";
-    static public final String DOCKER_UPGRADE_TARGET = "/60001/0/27303";
+    static public final String SWARM_INSTALL_TARGET = "/60001/0/27401";
+    static public final String SWARM_UNINSTALL_TARGET = "/60001/0/27402";
 
     static public final String DEB_PKG_INSTALL_TARGET = "/60001/0/28301";
     static public final String DEB_PKG_UNINSTALL_TARGET = "/60001/0/28302";
@@ -94,6 +96,11 @@ public class StatusType {
     static public final String CONTAINER_REMOVE_TARGET = "/60002/0/1015";
     static public final String IMAGE_REMOVE_TARGET = "/60002/0/1016";
     static public final String IMAGE_FREMOVE_TARGET = "/60002/0/1021";
+
+    static public final String SERVICE_REMOVE_TARGET = "/60002/0/1032";
+    static public final String SWARM_STOP_TARGET = "/60002/0/1036";
+    static public final String SWARM_START_TARGET = "/60002/0/1037";
+    static public final String SWARM_RESTART_TARGET = "/60002/0/1038";
 
 
 }

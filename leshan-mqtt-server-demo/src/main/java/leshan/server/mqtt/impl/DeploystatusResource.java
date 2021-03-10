@@ -161,8 +161,15 @@ public class DeploystatusResource  extends MQTTResource {
 
                             //docker install
                             target.equals(StatusType.DOCKER_INSTALL_TARGET)||
-                            target.equals(StatusType.DOCKER_UPGRADE_TARGET)||
                             target.equals(StatusType.DOCKER_UNINSTALL_TARGET)||
+                            //swarm action
+                            target.equals(StatusType.SWARM_INSTALL_TARGET)||
+                            target.equals(StatusType.SWARM_UNINSTALL_TARGET)||
+                            target.equals(StatusType.SWARM_RESTART_TARGET)||
+                            target.equals(StatusType.SWARM_START_TARGET)||
+                            target.equals(StatusType.SWARM_STOP_TARGET)||
+                            //service action
+                            target.equals(StatusType.SERVICE_REMOVE_TARGET)||
                             //compose action
                             target.equals(StatusType.COMPOSE_RESTART_TARGET)||
                             target.equals(StatusType.COMPOSE_START_TARGET)||

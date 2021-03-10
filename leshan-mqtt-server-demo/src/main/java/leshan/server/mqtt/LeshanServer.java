@@ -1504,20 +1504,20 @@ public class LeshanServer implements LwM2mServer {
                 e.printStackTrace();
             }
         }
-        LOG.info("APP_INST_THREADS="+appInstThreads);
-        LOG.info("PLUGINS_SETUP_THREADS="+pluginsSetupThreads);
-        LOG.info("BSP_INST_THREADS="+bspInstThreads);
-        LOG.info("WD_INST_THREADS="+wdInstThreads);
-        LOG.info("WD_INST_QUEUE="+wdInstQueue);
-        LOG.info("APP_INST_QUEUE="+appInstQueue);
-        LOG.info("PLUGINS_SETUP_QUEUE="+pluginsSetupQueue);
-        LOG.info("BSP_INST_QUEUE="+bspInstQueue);
-        LOG.info("EXEC_INST_THREADS="+execInstThreads);
-        LOG.info("EXEC_INST_QUEUE="+execInstQueue);
-        LOG.info("FILE_INST_THREADS="+fileInstThreads);
-        LOG.info("FILE_INST_QUEUE="+fileInstQueue);
-        LOG.info("SOLUTION_APP_THREADS="+solutionAppThreads);
-        LOG.info("SOLUTION_APP_QUEUE="+solutionAppIntQueue);
+//        LOG.info("APP_INST_THREADS="+appInstThreads);
+//        LOG.info("PLUGINS_SETUP_THREADS="+pluginsSetupThreads);
+//        LOG.info("BSP_INST_THREADS="+bspInstThreads);
+//        LOG.info("WD_INST_THREADS="+wdInstThreads);
+//        LOG.info("WD_INST_QUEUE="+wdInstQueue);
+//        LOG.info("APP_INST_QUEUE="+appInstQueue);
+//        LOG.info("PLUGINS_SETUP_QUEUE="+pluginsSetupQueue);
+//        LOG.info("BSP_INST_QUEUE="+bspInstQueue);
+//        LOG.info("EXEC_INST_THREADS="+execInstThreads);
+//        LOG.info("EXEC_INST_QUEUE="+execInstQueue);
+//        LOG.info("FILE_INST_THREADS="+fileInstThreads);
+//        LOG.info("FILE_INST_QUEUE="+fileInstQueue);
+//        LOG.info("SOLUTION_APP_THREADS="+solutionAppThreads);
+//        LOG.info("SOLUTION_APP_QUEUE="+solutionAppIntQueue);
 
         // init bsp-deploy queue and threads
         deployQueue = new ArrayBlockingQueue<DeployContext>(bspInstQueue);
