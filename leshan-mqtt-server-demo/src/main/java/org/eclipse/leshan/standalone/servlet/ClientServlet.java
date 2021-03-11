@@ -2657,6 +2657,10 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                 target.equals(StatusType.SWARM_STOP_TARGET)
         ){
             type = StatusType.COMPOSE_EXEC_SINGLE;
+        }else if(
+                target.equals(StatusType.SWARM_CONTENT_TARGET)
+        ){
+            type = StatusType.SERVICE_EXEC_SINGLE;
         }else{
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Target not support")).flush();
@@ -2720,7 +2724,7 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
         }
         String fullUrl = null;
         if(downloadPath != null){
-            if(downloadPath.indexOf("http://") >-1){
+            if(downloadPath.indexOf("http://") >-1||StringUtils.isBlank(downloadUrl)){
                 fullUrl = downloadPath;
             }else{
                 fullUrl = String.format("%s%s", downloadUrl, downloadPath);
@@ -4487,7 +4491,8 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                             target.equals(StatusType.SWARM_STOP_TARGET)
                             || target.equals(StatusType.COMPOSE_STOP_TARGET)||
                             target.equals(StatusType.COMPOSE_START_TARGET)||
-                            target.equals(StatusType.COMPOSE_RESTART_TARGET)){
+                            target.equals(StatusType.COMPOSE_RESTART_TARGET)||
+                            target.equals(StatusType.SWARM_CONTENT_TARGET)){
                         post_4_dockerdeploy_one(req, resp, parseRequestBody, true);
                     }else if(target.equals(StatusType.DEB_PKG_INSTALL_TARGET)
                     ||target.equals(StatusType.DEB_PKG_UNINSTALL_TARGET)
@@ -4541,7 +4546,7 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                     }else if(objectId.equals("60002")&& instanceId.equals("0")&&
                             (resourceId.equals("1017")|| resourceId.equals("1018")|| resourceId.equals("1019")||
                                     //swarm action
-                                    resourceId.equals("1036")||resourceId.equals("1037")||resourceId.equals("1038"))){
+                                    resourceId.equals("1035")||resourceId.equals("1036")||resourceId.equals("1037")||resourceId.equals("1038"))){
                         post_4_dockerdeploy_one(req, resp, parseRequestBody, false);
                     }else if(objectId.equals("60002")&& instanceId.equals("0")&&
                             (resourceId.equals("1009")|| resourceId.equals("1010")|| resourceId.equals("1011")||

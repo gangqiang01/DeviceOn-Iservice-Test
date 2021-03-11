@@ -168,6 +168,7 @@ public class DeploystatusResource  extends MQTTResource {
                             target.equals(StatusType.SWARM_RESTART_TARGET)||
                             target.equals(StatusType.SWARM_START_TARGET)||
                             target.equals(StatusType.SWARM_STOP_TARGET)||
+                            target.equals(StatusType.SWARM_CONTENT_TARGET)||
                             //service action
                             target.equals(StatusType.SERVICE_REMOVE_TARGET)||
                             //compose action

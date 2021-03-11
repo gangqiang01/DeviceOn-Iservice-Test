@@ -56,6 +56,7 @@ public class StatusType {
 
     static public final String DOCKERCOMPOSE_WD_TARGET = "/70001/0/27300";
     static public final String LINUXPKG_WD_TARGET = "/70001/0/27301";
+    static public final String DOCKERSWARM_WD_TARGET = "/70001/0/27302";
 
     static public final String WEXE_WD_TARGET = "/70001/0/28300";
     static public final String WZIP_WD_TARGET = "/70001/0/28301";
@@ -101,6 +102,7 @@ public class StatusType {
     static public final String SWARM_STOP_TARGET = "/60002/0/1036";
     static public final String SWARM_START_TARGET = "/60002/0/1037";
     static public final String SWARM_RESTART_TARGET = "/60002/0/1038";
+    static public final String SWARM_CONTENT_TARGET = "/60002/0/1035";
 
 
 }

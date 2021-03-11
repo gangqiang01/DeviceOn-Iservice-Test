@@ -227,7 +227,8 @@ public class WorkorderItemServlet extends CommonServlet {
             ||target.equals(StatusType.DOCKERCOMPOSE_WD_TARGET)
             ||target.equals(StatusType.LINUXPKG_WD_TARGET)
             ||target.equals(StatusType.WEXE_WD_TARGET)
-            ||target.equals(StatusType.WZIP_WD_TARGET)){
+            ||target.equals(StatusType.WZIP_WD_TARGET)
+            ||target.equals(StatusType.DOCKERSWARM_WD_TARGET)){
             pkgname = parseRequestBody.getReqBodyValue("pkgname");
             versionname = parseRequestBody.getReqBodyValue("version");
             if(pkgname == null || pkgname.equals("") ||
