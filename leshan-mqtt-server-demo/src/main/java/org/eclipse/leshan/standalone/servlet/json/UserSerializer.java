@@ -17,6 +17,7 @@ public class UserSerializer implements JsonSerializer<User> {
 //        element.addProperty("passwd", src.getPasswd());
         element.addProperty("ts", src.getTs());
         element.addProperty("role", src.getRole());
+        element.addProperty("menu", src.getMenu());
         return element;
     }
 }

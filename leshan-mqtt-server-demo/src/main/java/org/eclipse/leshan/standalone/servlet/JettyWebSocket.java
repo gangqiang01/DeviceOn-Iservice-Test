@@ -24,19 +24,23 @@ public class JettyWebSocket extends WebSocketAdapter {
         this.session = session;
         websocketRegistry.addListener(this);
         System.out.println("connect count:" + websocketRegistry.getListenerCount());
+        websocketRegistry.reportData("", "", "", "", "", 0);
     }
 
     @Override
     public void onWebSocketText(String message)
     {
-        System.out.println("message:" + message);
-        try {
-            System.out.println(this.session.getUpgradeRequest().getRequestURI());
-            System.out.println(this.session.getUpgradeRequest().getParameterMap());
-            this.session.getRemote().sendString("hello client");
-        }catch (IOException e){
-            e.printStackTrace();
+        if(message.equals("overview")){
+            websocketRegistry.reportData("", "", "", "", "", 0);
         }
+//        System.out.println("message:" + message);
+//        try {
+//            System.out.println(this.session.getUpgradeRequest().getRequestURI());
+//            System.out.println(this.session.getUpgradeRequest().getParameterMap());
+//            this.session.getRemote().sendString("hello client");
+//        }catch (IOException e){
+//            e.printStackTrace();
+//        }
 
     }
 

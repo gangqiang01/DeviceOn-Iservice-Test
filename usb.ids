@@ -1,5 +1,5 @@
 #
-#list of USB ID's
+#       list of USB ID's
 #
 #	Maintained by Stephen J. Gowdy <linux.usb.ids@gmail.com>
 #	If you have any new entries, please submit them via
@@ -9,8 +9,8 @@
 #	The latest version can be obtained from
 #		http://www.linux-usb.org/usb.ids
 #
-# Version: 2020.08.26
-# Date:    2020-08-26 20:34:09
+# Version: 2021.02.19
+# Date:    2021-02-19 20:34:10
 #
 
 # Vendors, devices and interfaces. Please keep sorted.
@@ -1523,6 +1523,7 @@
 	0155  5800 XpressMusic (Multimedia mode)
 	0156  5800 XpressMusic (Storage mode)
 	0157  5800 XpressMusic (Imaging mode)
+	0189  N810 Internet Tablet WiMAX
 	0199  6700 Classic (msc)
 	019a  6700 Classic (PC Suite)
 	019b  6700 Classic (mtp)
@@ -1530,7 +1531,7 @@
 	01b1  6303 classic Phone (Mass storage mode)
 	01b2  6303 classic Phone (Printing and media mode)
 	01c7  N900 (Storage Mode)
-	01c8  N900 (PC-Suite Mode)
+	01c8  N900/N950 (PC-Suite Mode)
 	0228  5530 XpressMusic
 	023a  6730 Classic
 	026a  N97 (mass storage)
@@ -1550,7 +1551,8 @@
 	03c1  C7-00 (Media transfer mode)
 	03c2  Sim
 	03cd  C7-00 (Nokia Suite mode)
-	03d1  N950
+	03d1  N950 (Storage Mode)
+	03d2  N950 (PC Suite mode)
 	0400  7600 Phone Parent
 	0401  6650 GSM Phone
 	0402  6255 Phone Parent
@@ -1581,7 +1583,7 @@
 	0423  6682 Phone Parent
 	0428  6230i Modem
 	0429  6230i MultiMedia Card
-	0431  770 Internet Tablet
+	0431  770/N800 Internet Tablet
 	0432  N90 Phone Parent
 	0435  E70 (IP Passthrough/RNDIS mode)
 	0436  E60 (IP Passthrough/RNDIS mode)
@@ -1615,7 +1617,9 @@
 	04f9  6300 (PC Suite mode)
 	0508  E65 (PC Suite mode)
 	0509  E65 (Storage mode)
-	0518  N9 Phone
+	0518  N9 (Storage mode)
+	0519  N9 (RNDIS/Ethernet mode)
+	051a  N9 (PC Suite mode)
 	054d  C2-01
 	0600  Digital Pen SU-1B
 	0610  CS-15 (Internet Stick 3G modem)
@@ -8752,6 +8756,7 @@
 05fc  Harman
 	0001  Soundcraft Si Multi Digital Card
 	0010  Soundcraft Si MADI combo card
+	0021  Soundcraft Signature 12 MTK
 	7849  Harman/Kardon SoundSticks
 05fd  InterAct, Inc.
 	0239  SV-239 HammerHead Digital
@@ -10470,7 +10475,8 @@
 	0006  CameraMate SmartMedia and CompactFlash Card Reader [eusb/shuttle]
 	fc01  Freecom USB-IDE
 07b0  Trust Technologies
-	0001  ISDN TAlus
+	0001  ISDN TA
+	0002  ISDN TA128 Plus
 	0003  ISDN TA128 Deluxe
 	0005  ISDN TA128 SE
 	0006  ISDN TA 128 [HFC-S]
@@ -11111,7 +11117,8 @@
 	9030  WNA1100 Wireless-N 150 [Atheros AR9271]
 	9040  WNA1000 Wireless-N 150 [Atheros AR9170+AR9101]
 	9041  WNA1000M 802.11bgn [Realtek RTL8188CUS]
-	9042  On Networks N150MA 8 [Realtek RTL8188CUS?]
+	9042  On Networks N150MA 802.11bgn [Realtek RTL8188CUS]
+	9043  WNA1000Mv2 802.11bgn [Realtek RTL8188CUS?]
 	9050  A6200 802.11a/b/g/n/ac Wireless Adapter [Broadcom BCM43526]
 	9051  A6200v2 802.11a/b/g/n/ac (2x2) Wireless Adapter [Realtek RTL8812AU]
 	9052  A6100 AC600 DB Wireless Adapter [Realtek RTL8811AU]
@@ -11216,6 +11223,7 @@
 	1025  Sinus 61 data
 	1029  dect BOX
 	102c  Eumex 604PC HomeNet [FlashLoad]
+	1030  Eumex 704PC DSL [FlashLoad]
 	1032  OpenCom 40 [FlashLoad]
 	1033  OpenCom 30 plus
 	1034  OpenCom 30 plus (FlashLoad)
@@ -11312,6 +11320,7 @@
 	29b2  PCM2902 Audio CODEC
 	29b3  PCM2903B Audio CODEC
 	29b6  PCM2906B Audio CODEC
+	29c0  PCM2900C Audio CODEC
 	29c2  PCM2902C Audio CODEC
 	29c3  PCM2903C Audio CODEC
 	29c6  PCM2906C Audio CODEC
@@ -11412,7 +11421,8 @@
 	0185  DDJ-WeGO2
 08e5  Litronic
 08e6  Gemalto (was Gemplus)
-	0001  GemPC-Touch 430ader
+	0001  GemPC-Touch 430
+	0430  GemPC430 SmartCard Reader
 	0432  GemPC432 SmartCard Reader
 	0435  GemPC435 SmartCard Reader
 	0437  GemPC433 SL SmartCard Reader
@@ -11551,7 +11561,8 @@
 	5704  AES3500-BZ TruePrint Sensor
 	5705  AES3500-BZ TruePrint Sensor
 	5706  AES3500-BZ TruePrint Sensor
-	5707  AES3500-BZ TruePrint Sen
+	5707  AES3500-BZ TruePrint Sensor
+	5710  AES3500 TruePrint Sensor
 	5711  AES3500 TruePrint Sensor
 	5712  AES3500 TruePrint Sensor
 	5713  AES3500 TruePrint Sensor
@@ -11638,6 +11649,7 @@
 	8400  DSL Modem
 	8401  DSL Modem
 	8402  DSL Modem
+	8500  DSL Modem
 	8501  DSL Modem
 0917  SmartDisk Corp.
 	0001  eFilm Reader-11 SM/CF
@@ -11751,7 +11763,8 @@
 	0309  PCX5000 Cable Modem (WDM)
 	030b  Cable Modem PCX2600
 	0501  Bluetooth Controller
-	0502  Integrated Bluetoler
+	0502  Integrated Bluetooth
+	0503  Bluetooth Controller
 	0505  Integrated Bluetooth
 	0506  Integrated Bluetooth
 	0507  Bluetooth Adapter
@@ -11836,7 +11849,8 @@
 0936  NuTesla
 	000a  Moebius
 	000b  iMoebius
-	000c  Rhythmed
+	000c  Rhythmedics 6 BioData Integrator
+	000d  Hypurius
 	000e  Millennius
 	000f  Purius
 	0030  Composite Device, Mass Storage Device (Flash Drive) amd HID
@@ -13362,8 +13376,8 @@
 	aa14  STJ4000400 [Seagate Basic Portable Drive 4TB]
 	ab00  Slim Portable Drive
 	ab1e  Backup Plus Portable Drive
-	ab20  Backup Plus Portabliics 6 BioData Integrator
- Slim
+	ab20  Backup Plus Portable Drive
+	ab21  Backup Plus Slim
 	ab24  Backup Plus Portable Drive
 	ab26  Backup Plus Slim Portable Drive 1 TB
 	ab28  Seagate Backup Plus Portable 5TB SRD00F1
@@ -14756,7 +14770,7 @@
 	0910  iAUDIO 9
 	0920  J3
 0e22  Symbian Ltd.
-0e23  Liou: Yuane Enterprise Co., Ltd
+0e23  Liou Yuane Enterprise Co., Ltd
 0e25  VinChip Systems, Inc.
 0e26  J-Phone East Co., Ltd
 0e30  HeartMath LLC
@@ -17337,7 +17351,7 @@
 	2420  Expedite EU850D/EU860D/EU870D
 	4100  U727
 	4400  Ovation MC930D/MC950D
-	9010  Expedite E36:2
+	9010  Expedite E362
 	a001  Gobi Wireless Modem
 	a008  Gobi Wireless Modem (QDL mode)
 	b001  Ovation MC551
@@ -18125,7 +18139,8 @@
 	8005  US-224 Audio/Midi Controller
 	8006  US-122 Audio/Midi Interface (without fw)
 	8007  US-122 Audio/Midi Interface
-O-32 (No Firmware Yet)
+1605  ACCES I/O Products, Inc.
+	0001  DIO-32 (No Firmware Yet)
 	0002  USB-DIO-48 (No Firmware Yet)
 	0003  USB-DIO-96 (No Firmware Yet)
 	0004  USB-DIO-32I (No Firmware Yet)
@@ -19893,7 +19908,7 @@ O-32 (No Firmware Yet)
 	6061  WL-72B 3.5G MODEM
 1ca0  ACCARIO Inc.
 1ca1  Symwave
-	18ab  SATA br:idge
+	18ab  SATA bridge
 1cac  Kinstone
 	a332  C8 Webcam
 	b288  C18 Webcam
@@ -22437,6 +22452,9 @@ O-32 (No Firmware Yet)
 32b3  TEXA
 	d1a6  TXT Multihub
 	d1a7  TXT Multihub
+3310  MUDITA Sp. z o.o.
+	0100  Pure
+	0101  Pure tethering
 3333  InLine
 	3333  2 port KVM switch model 60652K
 3334  AEI
@@ -22448,6 +22466,9 @@ O-32 (No Firmware Yet)
 	ffff  Mio DigiWalker Sync
 3344  Leaguer Microelectronics (LME)
 	3744  OEM PC Remote
+3384  System76
+	0000  Thelio Io (thelio-io)
+	0001  Launch Configurable Keyboard (launch_1)
 348f  ISY
 	2322  Wireless Presenter
 3504  Micro Star
@@ -24963,5 +24984,4 @@ VT 0302  Sequential Media
 VT 0400  External Vendor Specific
 VT 0401  Composite Video
 VT 0402  S-Video
-VT 0403  Component Video16
-
+VT 0403  Component Video
