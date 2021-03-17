@@ -38,6 +38,7 @@ public class DeviceInstallAppStatus implements Serializable {
 
     private String versioncode;
 
+    @Column(length = 2048)
     private String address;
 
     private int status;

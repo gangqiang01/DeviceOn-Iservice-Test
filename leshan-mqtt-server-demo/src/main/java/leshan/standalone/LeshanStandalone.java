@@ -96,8 +96,8 @@ public class LeshanStandalone {
     
     public void startMQTTServer() {
     	Properties properties = new Properties();
-		String endpointID = "10";
-		String applicationID = "leshan-server";
+		String endpointID = "56783";
+		String applicationID = "ei-server";
 		InetSocketAddress mqttBrokerAddress = new InetSocketAddress("localhost", 1883);
         FileInputStream in = null;
         String username = "admin";

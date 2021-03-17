@@ -256,6 +256,19 @@ public class ConfigServlet extends CommonServlet {
 
     }
 
+    private void get_1_menu(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        String username = parseRequestBody.getReqBodyValue("username");
+        IUserBean userServer = new UserBean();
+        User u = userServer.getUserByUserName(username);
+        String menu = "";
+        if(u.getMenu() != null){
+            menu = u.getMenu();
+        }
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(menu.getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -276,6 +289,8 @@ public class ConfigServlet extends CommonServlet {
                     get_1_downloadConfigFile(req, resp);
                 }else if(path[0].equals("serverId")){
                     get_1_serverId(req, resp);
+                }else if(path[0].equals("getMenuByUsername")){
+                    get_1_menu(req, resp, parseRequestBody);
                 }
                 break;
             default:
@@ -328,7 +343,6 @@ public class ConfigServlet extends CommonServlet {
     }
 
     private void put_1_setMenuByusername(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
-        LOG.info("enter");
         String username = parseRequestBody.getReqBodyValue("username");
         String menu = parseRequestBody.getReqBodyValue("menu");
         if(menu == null || menu.equals("")){

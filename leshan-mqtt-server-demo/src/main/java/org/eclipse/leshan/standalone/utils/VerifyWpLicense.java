@@ -19,7 +19,7 @@ import java.util.Map;
  */
 public class VerifyWpLicense implements Serializable {
     private static final Logger LOG = LoggerFactory.getLogger(VerifyWpLicense.class);
-    public static final String PARTNUMBER = "32WPEDGEADDM01";
+    public static final String PARTNUMBER = "32WSAHUB000101";
     private String macAddress;
     private int maxAgent;
     private String licenseKey;
