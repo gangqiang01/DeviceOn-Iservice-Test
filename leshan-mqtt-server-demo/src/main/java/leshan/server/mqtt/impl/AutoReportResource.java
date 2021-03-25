@@ -98,7 +98,7 @@ public class AutoReportResource  extends MQTTResource {
                 if(oldStatus != newStatus){
                     String devname = clientDeviceBean.getDevnameByDevId(endpoint);
                     autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
-                    websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
+//                    websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                 }
                 exchange.respond(ResponseCode.CHANGED);
             }else{
@@ -185,7 +185,7 @@ public class AutoReportResource  extends MQTTResource {
                     }
 
                     autoReportRegistry.reportData(endpoint, devname, appName, funcId, content.replace("\"", "\'" ), type);
-                    websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
+//                    websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                     exchange.respond(ResponseCode.CHANGED);
                 }
             }
