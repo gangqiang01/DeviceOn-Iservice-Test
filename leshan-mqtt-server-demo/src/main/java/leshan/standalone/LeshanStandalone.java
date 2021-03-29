@@ -63,7 +63,7 @@ public class LeshanStandalone {
     private static final String ENVIRONMENT = "MQTT";
     private static String licFile = "androidlink.lic";
     private static String licPath = System.getProperty("user.dir")+"/license/" + licFile;
-    
+    public static String DEFAULTGROUP = "default";
 /*    
     private static final String enpointID = "10";
     private static final String applicationID = "LeshanServer";
@@ -72,6 +72,7 @@ public class LeshanStandalone {
 	//jinxin modify 	
 	//private LwM2mServer lwServer;
     private LeshanServer lwServer;
+    public static String appType = System.getProperty("user.dir") + "/androidDM";
     
 
     public void startCOAPServer() {
@@ -169,14 +170,21 @@ public class LeshanStandalone {
 
         user = userBean.getUserByUserName(defName);
         if(user != null) {
-            LOG.info("initDB do nothing");
-            LOG.info(user.getPasswd());
+            if(groupBean.getDeviceGroupByName(DEFAULTGROUP)== null){
+                group = new DeviceGroup(DEFAULTGROUP);
+                group.setType("mix");
+                group.setDescription("default group in server");
+                group.setUser(user);
+                groupBean.insertDeviceGroup(group);
+            }else{
+                LOG.info("initDB do nothing");
+            }
             return;
         }
         // add default user and devicegroup
         user = new User(defName, encodePwd);
         user.setRole(0);
-        group = new DeviceGroup("default");
+        group = new DeviceGroup(DEFAULTGROUP);
         group.setType("mix");
         group.setDescription("default group in server");
         group.setUser(user);
@@ -291,14 +299,8 @@ public class LeshanStandalone {
         if (webPort == null || webPort.isEmpty()) {
             webPort = "8080";
         }
+//        String appType = System.getProperty("user.dir") + "/androidDM";
 
-//        String appType = System.getenv("APPTYPE");// "webapp" or "androidDM"
-        String appType = System.getProperty("user.dir") + "/androidDM";
-
-        if (appType == null || appType.isEmpty()) {
-            appType = "webapp";
-        }
-        LOG.info("appType is " +  appType);
         // Setup Threadpool
         QueuedThreadPool threadPool = new QueuedThreadPool();
         threadPool.setMaxThreads(400);
