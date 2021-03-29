@@ -72,6 +72,7 @@ public class LeshanStandalone {
 	//jinxin modify 	
 	//private LwM2mServer lwServer;
     private LeshanServer lwServer;
+    public static String appType = System.getProperty("user.dir") + "/androidDM";
     
 
     public void startCOAPServer() {

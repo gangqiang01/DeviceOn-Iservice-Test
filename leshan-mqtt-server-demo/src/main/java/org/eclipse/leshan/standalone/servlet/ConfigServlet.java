@@ -2,13 +2,19 @@ package org.eclipse.leshan.standalone.servlet;
 
 import com.advantech.mdm.dbmger.bean.UserBean;
 import com.advantech.mdm.dbmger.entity.User;
+import com.advantech.mdm.dbmger.intf.ISolutionAppBean;
 import com.advantech.mdm.dbmger.intf.IUserBean;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.ibm.mqttv3.binding.ResponseError;
+import leshan.standalone.LeshanStandalone;
 import net.sf.json.JSON;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
+import org.apache.commons.fileupload.FileItem;
+import org.apache.commons.fileupload.FileUploadException;
+import org.apache.commons.fileupload.disk.DiskFileItemFactory;
+import org.apache.commons.fileupload.servlet.ServletFileUpload;
 import org.apache.commons.lang.StringUtils;
 import org.eclipse.leshan.ResponseCode;
 import org.eclipse.leshan.standalone.servlet.json.ConfigSerializer;
@@ -296,6 +302,144 @@ public class ConfigServlet extends CommonServlet {
             default:
                 resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path");
                 return;
+        }
+    }
+
+    private void backAppIcon(){
+        String leftIconAddress =  LeshanStandalone.appType+"/static/imgs/apphub.png",
+                rightIconAddress =  LeshanStandalone.appType+"/static/imgs/powerByWisePaas.png";
+        new File(leftIconAddress).delete();
+        new File(rightIconAddress).delete();
+        new File(leftIconAddress+".bk").renameTo(new File(leftIconAddress));
+        new File(rightIconAddress+".bk").renameTo(new File(rightIconAddress));
+    }
+
+    private void post_1_setApplicationIcon(HttpServletRequest req, HttpServletResponse resp)  throws ServletException, IOException {
+        boolean res = false;
+        JSONObject result = new JSONObject();
+        String isShow = "", iconAddress="",
+                leftIconAddress =  LeshanStandalone.appType+"/static/imgs/apphub.png",
+                rightIconAddress =  LeshanStandalone.appType+"/static/imgs/powerByWisePaas.png";
+        DiskFileItemFactory factoy=new DiskFileItemFactory();
+        ServletFileUpload sfu=new ServletFileUpload(factoy);
+        //解析request
+        try {
+            List<FileItem> list=sfu.parseRequest(req);
+            for (FileItem fileItem : list) {
+                if(fileItem.isFormField()){
+                    fileItem.getString("UTF-8");
+                    if(fileItem.getFieldName().equals("isShow")) isShow = fileItem.getString("UTF-8");
+                }else{
+                    if(fileItem.getName().lastIndexOf("png")>-1
+                            ||fileItem.getName().lastIndexOf("jpg")>-1
+                    ||fileItem.getName().lastIndexOf("jpeg")>-1
+                    ||fileItem.getName().lastIndexOf("svg")>-1){
+                        LOG.info("fieldName:"+fileItem.getFieldName());
+                        if(fileItem.getFieldName().equals("leftIcon")){
+                            iconAddress = leftIconAddress;
+                        }else if(fileItem.getFieldName().equals("rightIcon")){
+                            iconAddress = rightIconAddress;
+                        }else{
+                            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+                            return;
+                        }
+
+                        File leftFile = new File(iconAddress);
+                        leftFile.renameTo(new File(iconAddress+".bk"));
+                        OutputStream out = null;
+                        InputStream filecontent = null;
+                        LOG.info("iconAddress:"+iconAddress);
+                        try {
+                            File leftIconFile = new File(iconAddress);
+                            out = new FileOutputStream(leftIconFile);
+                            filecontent = fileItem.getInputStream();
+                            int read = 0;
+                            final byte[] bytes = new byte[1024];
+
+                            while ((read = filecontent.read(bytes)) != -1) {
+                                out.write(bytes, 0, read);
+                            }
+                            res = true;
+
+                        } catch (FileNotFoundException fne) {
+                            fne.printStackTrace();
+                            backAppIcon();
+                            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                            resp.getWriter().format(ResponseError.genResponseError("Icon file not found")).flush();
+                            return;
+                        } catch (Exception ex){
+                            ex.printStackTrace();
+                            backAppIcon();
+                            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                            resp.getWriter().format(ResponseError.genResponseError("Update icon error")).flush();
+                            return;
+                        }finally {
+                            if (out != null) {
+                                out.close();
+                            }
+                            if (filecontent != null) {
+                                filecontent.close();
+                            }
+                        }
+                    }else{
+                        resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                        resp.getWriter().format(ResponseError.genResponseError("Supported file suffixes are jpg|jpeg|png|svg for image format")).flush();
+                        return;
+                    }
+                }
+            }
+
+        } catch (FileUploadException e) {
+            e.printStackTrace();
+            backAppIcon();
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Update icon error")).flush();
+            return;
+        }
+//       init check
+
+        IUserBean userServer = new UserBean();
+        User u = userServer.getUserByUserName(adminUser);
+        if(u != null){
+            u.setIsvpn(Integer.valueOf(isShow));
+            boolean isupdate = userServer.updateUser(u);
+            if(isupdate){
+                result.put("status", ResponseCode.CHANGED.toString());
+                resp.setStatus(HttpServletResponse.SC_OK);
+                resp.getWriter().println(result);
+                return;
+            }else{
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("Update managerIsShow fail")).flush();
+                return;
+            }
+        }else{
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("The configuration does not exist")).flush();
+            return;
+        }
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String[] path = StringUtils.split(req.getPathInfo(), '/');
+
+        int length = 0;
+        if(path == null)
+            length = 0;
+        else
+            length = path.length;
+        switch (length){
+            case 1:
+                if(path[0].equals("setApplicationIcon")){
+                    post_1_setApplicationIcon(req, resp);
+                    break;
+                }
+                break;
+            default:
+                resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path");
+                break;
         }
     }
 
