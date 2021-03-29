@@ -156,7 +156,7 @@ public class RegisterResource extends MQTTResource {
                     ipAddress = param.substring(3);
                     try{
                         address = InetAddress.getByName(ipAddress);
-                        LOG.info("client address: " + ipAddress);
+//                        LOG.info("client address: " + ipAddress);
                     }catch (UnknownHostException e){
                         e.printStackTrace();
                     }
@@ -201,7 +201,7 @@ public class RegisterResource extends MQTTResource {
                 }else{
                     client.setOs("android");
                 }
-                LOG.info("New registered client: {}", client);
+//                LOG.info("New registered client: {}", client);
                 ret = clientRegistry.registerClient(client);
 
                 if(ret == true) {
@@ -209,7 +209,7 @@ public class RegisterResource extends MQTTResource {
                     Maintain maintain =  Maintain.getInstance(clientRegistry);
                     ConcurrentHashMap<String, String> hbMaintainMap =  maintain.getMaintainMap();
                     Long temp = new Date().getTime();
-                    LOG.info("[heartbeat]add MaintainMap, enpoint="+client.getEndpoint());
+//                    LOG.info("[heartbeat]add MaintainMap, enpoint="+client.getEndpoint());
                     hbMaintainMap.put(endpoint, String.valueOf(temp));
 
 //                    createAndWriteVnctoken(endpoint);
@@ -324,11 +324,11 @@ public class RegisterResource extends MQTTResource {
             if (uri != null && uri.size() == 2 && RESOURCE_NAME.equals(uri.get(0))) {
                 if(uri.get(1).equals("willmessage")){
 
-                    LOG.info("recv willmessage: endpointId = " + endPoint);
+//                    LOG.info("recv willmessage: endpointId = " + endPoint);
                     unregistered = clientRegistry.deregisterClientByEp(endPoint);
                 }
                 else {
-                    LOG.info("normal quit: registrationId = " + uri.get(1));
+//                    LOG.info("normal quit: registrationId = " + uri.get(1));
                     unregistered = clientRegistry.deregisterClient(uri.get(1));
                 }
             }

@@ -274,7 +274,7 @@ public class LeshanServer implements LwM2mServer {
                         } else {
                             LOG.info("scheduleSolutionApp(), deploy threads are all busy, sleep 2 seconds");
                             try {
-                                Thread.sleep(2000);
+                                Thread.sleep(5000);
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
@@ -313,7 +313,7 @@ public class LeshanServer implements LwM2mServer {
                         } else {
                             LOG.info("scheduleInstallApk(), deploy threads are all busy, sleep 2 seconds");
                             try {
-                                Thread.sleep(2000);
+                                Thread.sleep(5000);
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
@@ -351,7 +351,7 @@ public class LeshanServer implements LwM2mServer {
                         } else {
                             LOG.info("scheduleDeploy(), deploy threads are all busy, sleep 2 seconds");
                             try {
-                                Thread.sleep(3000);
+                                Thread.sleep(10000);
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
@@ -389,7 +389,7 @@ public class LeshanServer implements LwM2mServer {
                         } else {
                             LOG.info("schedulePluginsSetup(), deploy threads are all busy, sleep 2 seconds");
                             try {
-                                Thread.sleep(2000);
+                                Thread.sleep(5000);
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
@@ -427,7 +427,7 @@ public class LeshanServer implements LwM2mServer {
                         } else {
                             LOG.info("scheduleInstallApk(), deploy threads are all busy, sleep 2 seconds");
                             try {
-                                Thread.sleep(2000);
+                                Thread.sleep(5000);
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
@@ -464,7 +464,7 @@ public class LeshanServer implements LwM2mServer {
                         } else {
                             LOG.info("scheduleWorkorder(), deploy threads are all busy, sleep 2 seconds");
                             try {
-                                Thread.sleep(3000);
+                                Thread.sleep(5000);
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
@@ -503,7 +503,7 @@ public class LeshanServer implements LwM2mServer {
                         } else {
                             LOG.info("scheduleDeploy(), deploy threads are all busy, sleep 2 seconds");
                             try {
-                                Thread.sleep(1000);
+                                Thread.sleep(5000);
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
@@ -682,7 +682,7 @@ public class LeshanServer implements LwM2mServer {
                                 }
                                 // deploy is running, waiting
                                 try {
-                                    Thread.sleep(3000);
+                                    Thread.sleep(5000);
                                 } catch (Exception e) {
                                     e.printStackTrace();
                                 }
@@ -810,7 +810,7 @@ public class LeshanServer implements LwM2mServer {
                             }
                             // deploy is running, waiting
                             try {
-                                Thread.sleep(3000);
+                                Thread.sleep(5000);
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
@@ -973,7 +973,7 @@ public class LeshanServer implements LwM2mServer {
                             }
                             // deploy is running, waiting
                             try {
-                                Thread.sleep(3000);
+                                Thread.sleep(5000);
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
@@ -1293,7 +1293,7 @@ public class LeshanServer implements LwM2mServer {
                 if (cResponse.getCode() == ResponseCode.CHANGED) {
                     isSuc = true;
                     // send success, wait ota-state-report
-                    LOG.info("doDeploy() ok , devId="+clientEndpoint);
+//                    LOG.info("doDeploy() ok , devId="+clientEndpoint);
                     upbean.updateBeginTs(clientEndpoint, dpname, type, version);
                 } else {
                     // it is sure fail, so update status to fail
@@ -1320,7 +1320,7 @@ public class LeshanServer implements LwM2mServer {
                             }
                             // deploy is running, waiting
                             try {
-                                Thread.sleep(5000);
+                                Thread.sleep(10000);
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
@@ -1431,7 +1431,7 @@ public class LeshanServer implements LwM2mServer {
         //init heartbeat map
         Maintain maintain = Maintain.getInstance(this.clientRegistry);
         ConcurrentHashMap<String, String> hbMaintainMap =  maintain.getMaintainMap();
-        LOG.info("hbMaintainMapLength="+hbMaintainMap.keySet().size());
+//        LOG.info("hbMaintainMapLength="+hbMaintainMap.keySet().size());
         ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
         ClientDevice[] clientDevices = clientDeviceBean.getClientDeviceByStatus(true);
         for(int i=0; i<clientDevices.length; i++){
@@ -1565,7 +1565,7 @@ public class LeshanServer implements LwM2mServer {
         String modelPath = System.getProperty("user.dir") + "/models";
         //String modelPath = this.getClass().getClassLoader().getResource("models").getPath();
         //jar:file:/app/web/leshan-2015/leshan-mqtt-server-demo/target/leshan-mqtt-server-demo-1.0.0-ADV-jar-with-dependencies.jar!/models
-        LOG.info("path = " + modelPath);
+//        LOG.info("path = " + modelPath);
 
         File file = new File(modelPath);
         Resources.load(file);
@@ -1575,7 +1575,7 @@ public class LeshanServer implements LwM2mServer {
                 LOG.info("mqtt connect success!");
                 break;
             }else{
-                LOG.info("mqtt connect fail!");
+                LOG.error("mqtt connect fail!");
                 try {
                     Thread.sleep(10 * 1000);
                 } catch (Exception e){

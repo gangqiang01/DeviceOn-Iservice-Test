@@ -69,7 +69,7 @@ public class AutoReportResource  extends MQTTResource {
                 }
             }
 
-            LOG.info("endpoint:"+endpoint+"; appname:"+appName+"; id:"+funcId+"; content:"+content+"type:"+type);
+//            LOG.info("endpoint:"+endpoint+"; appname:"+appName+"; id:"+funcId+"; content:"+content+"type:"+type);
             if(funcId.equals("overview")){
                 IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
                 if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){

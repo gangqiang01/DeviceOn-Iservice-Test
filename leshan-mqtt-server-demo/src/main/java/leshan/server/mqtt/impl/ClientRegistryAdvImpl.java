@@ -379,7 +379,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             }
             deviceCheck.setIsOnline(false);
             devBean.updateClientDevice(deviceCheck);
-            LOG.info("Deregistered client: {}", unregistered);
+//            LOG.info("Deregistered client: {}", unregistered);
             return unregistered;
         }
     }
@@ -427,7 +427,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "", "disconnect", 1);
                 deviceCheck.setIsOnline(false);
                 devBean.updateClientDevice(deviceCheck);
-                LOG.info("Deregistered client: {}", unregistered);
+//                LOG.info("Deregistered client: {}", unregistered);
                 return unregistered;
             }
         }
