@@ -315,7 +315,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         for (ClientRegistryListener l : listeners) {
             l.registered(client);
         }
-        websocketRegistry.reportData(endpoint, client.getDevName(), "register", "", "connect", 0);
+        websocketRegistry.reportData(endpoint, client.getDevName(), "register", "register", "connect", 0);
         return true;
     }
 
@@ -340,7 +340,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             for (ClientRegistryListener l : listeners) {
                 l.updated(clientUpdated);
             }
-            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "update", "", "connect", 0);
+            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "register", "register", "connect", 0);
             return clientUpdated;
         }
     }
@@ -362,7 +362,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             for (ClientRegistryListener l : listeners) {
                 l.unregistered(unregistered);
             }
-            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "", "disconnect", 1);
+            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
             //add deregistration event msg
             EventMsg eventMsg = new EventMsg();
             IEventMsgBean eventMsgBean = new EventMsgBean();
@@ -424,7 +424,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 for (ClientRegistryListener l : listeners) {
                     l.unregistered(unregistered);
                 }
-                websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "", "disconnect", 1);
+                websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
                 deviceCheck.setIsOnline(false);
                 devBean.updateClientDevice(deviceCheck);
 //                LOG.info("Deregistered client: {}", unregistered);

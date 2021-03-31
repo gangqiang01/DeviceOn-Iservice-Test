@@ -315,11 +315,11 @@ public class ConfigServlet extends CommonServlet {
     }
 
     private void post_1_setApplicationIcon(HttpServletRequest req, HttpServletResponse resp)  throws ServletException, IOException {
-        boolean res = false;
         JSONObject result = new JSONObject();
-        String isShow = "", iconAddress="",
-                leftIconAddress =  LeshanStandalone.appType+"/static/imgs/apphub.png",
-                rightIconAddress =  LeshanStandalone.appType+"/static/imgs/powerByWisePaas.png";
+        String isShow = "", iconAddress="", productname ="",
+            leftIconAddress =  LeshanStandalone.appType+"/static/imgs/apphub.png",
+            rightIconAddress =  LeshanStandalone.appType+"/static/imgs/powerByWisePaas.png",
+            loginIconAddress =  LeshanStandalone.appType+"/static/imgs/wisAppHub.png";
         DiskFileItemFactory factoy=new DiskFileItemFactory();
         ServletFileUpload sfu=new ServletFileUpload(factoy);
         //解析request
@@ -329,6 +329,7 @@ public class ConfigServlet extends CommonServlet {
                 if(fileItem.isFormField()){
                     fileItem.getString("UTF-8");
                     if(fileItem.getFieldName().equals("isShow")) isShow = fileItem.getString("UTF-8");
+                    if(fileItem.getFieldName().equals("productname")) productname = fileItem.getString("UTF-8");
                 }else{
                     if(fileItem.getName().lastIndexOf("png")>-1
                             ||fileItem.getName().lastIndexOf("jpg")>-1
@@ -339,6 +340,8 @@ public class ConfigServlet extends CommonServlet {
                             iconAddress = leftIconAddress;
                         }else if(fileItem.getFieldName().equals("rightIcon")){
                             iconAddress = rightIconAddress;
+                        }else if(fileItem.getFieldName().equals("loginIcon")){
+                            iconAddress = loginIconAddress;
                         }else{
                             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
@@ -347,12 +350,12 @@ public class ConfigServlet extends CommonServlet {
 
                         File leftFile = new File(iconAddress);
                         leftFile.renameTo(new File(iconAddress+".bk"));
-                        OutputStream out = null;
+                        OutputStream out = null, loginout = null;
                         InputStream filecontent = null;
                         LOG.info("iconAddress:"+iconAddress);
                         try {
-                            File leftIconFile = new File(iconAddress);
-                            out = new FileOutputStream(leftIconFile);
+                            File iconFile = new File(iconAddress);
+                            out = new FileOutputStream(iconFile);
                             filecontent = fileItem.getInputStream();
                             int read = 0;
                             final byte[] bytes = new byte[1024];
@@ -360,7 +363,6 @@ public class ConfigServlet extends CommonServlet {
                             while ((read = filecontent.read(bytes)) != -1) {
                                 out.write(bytes, 0, read);
                             }
-                            res = true;
 
                         } catch (FileNotFoundException fne) {
                             fne.printStackTrace();
@@ -402,7 +404,8 @@ public class ConfigServlet extends CommonServlet {
         IUserBean userServer = new UserBean();
         User u = userServer.getUserByUserName(adminUser);
         if(u != null){
-            u.setIsvpn(Integer.valueOf(isShow));
+            u.setIsShow(Integer.valueOf(isShow));
+            u.setProductname(productname);
             boolean isupdate = userServer.updateUser(u);
             if(isupdate){
                 result.put("status", ResponseCode.CHANGED.toString());
@@ -410,11 +413,13 @@ public class ConfigServlet extends CommonServlet {
                 resp.getWriter().println(result);
                 return;
             }else{
+                backAppIcon();
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 resp.getWriter().format(ResponseError.genResponseError("Update managerIsShow fail")).flush();
                 return;
             }
         }else{
+            backAppIcon();
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("The configuration does not exist")).flush();
             return;

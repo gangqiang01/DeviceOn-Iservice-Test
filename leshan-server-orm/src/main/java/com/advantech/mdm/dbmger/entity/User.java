@@ -13,13 +13,14 @@ public class User implements java.io.Serializable {
 	private String passwd;
 	private Long ts;
 	private String repoIp;
-//	private String appDownloadAddress;
 	private String vncIp;
 	private String vncPort;
-//	private String bspRepoAddress;
+
 	private int isvpn;
 	private String menu;
 	private int role;
+	private int isShow;
+	private String productname;
 
 	private String authcode;
 	private String licenseKey;
@@ -145,14 +146,20 @@ public class User implements java.io.Serializable {
 	public void setMenu(String menu) {
 		this.menu = menu;
 	}
+//0: false, 1:true
+	public int getIsShow(){
+		return this.isShow;
+	}
+	public void setIsShow(int isShow){
+		this.isShow = isShow;
+	}
 
-
-//	public String getBspRepoAddress(){
-//		return this.bspRepoAddress;
-//	}
-//	public void setBspRepoAddress(String bspRepoAddress) {
-//		this.bspRepoAddress = bspRepoAddress;
-//	}
+	public String getProductname() {
+		return this.productname;
+	}
+	public void setProductname(String productname) {
+		this.productname = productname;
+	}
 
 	@OneToMany(fetch = FetchType.LAZY, mappedBy = "user")
     public Set<DeviceGroup> getGroups() {

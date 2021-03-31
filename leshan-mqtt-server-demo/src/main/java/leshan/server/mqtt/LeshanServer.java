@@ -425,7 +425,7 @@ public class LeshanServer implements LwM2mServer {
                             });
                             break;
                         } else {
-                            LOG.info("scheduleInstallApk(), deploy threads are all busy, sleep 2 seconds");
+//                            LOG.info("scheduleInstallApk(), deploy threads are all busy, sleep 2 seconds");
                             try {
                                 Thread.sleep(5000);
                             } catch (Exception e) {
@@ -868,6 +868,12 @@ public class LeshanServer implements LwM2mServer {
             jsonObj.put("downloadurl", downloadUrl);
             jsonObj.put("target", target);
 
+            DeviceInstallAppStatusBean deviceInstallApkStatusBean = new DeviceInstallAppStatusBean();
+            DeviceInstallAppStatus deviceInstallAppStatus = deviceInstallApkStatusBean.getStatus(clientEndpoint, dpName, pkgName, version, target);
+            Date bt = new Date();
+            deviceInstallAppStatus.setTsBegin(bt.getTime());
+            deviceInstallApkStatusBean.updateStatus(deviceInstallAppStatus);
+
             String content = jsonObj.toString();
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
             //sync
@@ -885,8 +891,7 @@ public class LeshanServer implements LwM2mServer {
             }
 
 
-            DeviceInstallAppStatusBean deviceInstallApkStatusBean = new DeviceInstallAppStatusBean();
-            DeviceInstallAppStatus deviceInstallAppStatus = deviceInstallApkStatusBean.getStatus(clientEndpoint, dpName, pkgName, version, target);
+
             if (cResponse == null) {
 
                 if(deviceInstallAppStatus != null){

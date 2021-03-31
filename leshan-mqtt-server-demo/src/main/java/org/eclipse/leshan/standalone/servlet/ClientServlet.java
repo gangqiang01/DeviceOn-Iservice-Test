@@ -3555,7 +3555,8 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
             String versionname = workorderItem.getVersionname();
             target = workorderItem.getTarget();
             String address = "";
-            if(target.equals(StatusType.DOCKERCOMPOSE_WD_TARGET)){
+            if(target.equals(StatusType.DOCKERCOMPOSE_WD_TARGET)||
+            target.equals(StatusType.DOCKERSWARM_WD_TARGET)){
                 address = String.format("%s%s",baseUrl, workorderItem.getAddress());
             }else{
                 address = String.format("%s%s/%s",baseUrl, workorderItem.getAddress(), filename );
@@ -3834,7 +3835,8 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                         String versionname = workorderItem.getVersionname();
                         String target = workorderItem.getTarget();
                         String address = "";
-                        if(target.equals(StatusType.DOCKERCOMPOSE_WD_TARGET)){
+                        if(target.equals(StatusType.DOCKERCOMPOSE_WD_TARGET)||
+                                target.equals(StatusType.DOCKERSWARM_WD_TARGET)){
                             address = String.format("%s%s",baseUrl, workorderItem.getAddress());
                         }else{
                             address = String.format("%s%s/%s",baseUrl, workorderItem.getAddress(), filename );
