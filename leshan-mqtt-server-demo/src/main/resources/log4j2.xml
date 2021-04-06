@@ -36,10 +36,10 @@ All < Trace < Debug < Info < Warn < Error < Fatal < OFF
                  <SizeBasedTriggeringPolicy size="10 MB"/>
              </Policies>
 			<DefaultRolloverStrategy>
-				<Delete basePath="./logs" maxDepth="1">
+				<Delete basePath="./logs/$${date:yyyy-MM}/" maxDepth="1">
 					<IfFileName glob="androiddm*.log.gz" />
 					<!--删除7天前的文件-->
-					<IfLastModified age="1d" />
+					<IfLastModified age="7d" />
 				</Delete>
 			</DefaultRolloverStrategy>
 
