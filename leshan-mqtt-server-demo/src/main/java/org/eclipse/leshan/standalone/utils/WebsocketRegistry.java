@@ -1,6 +1,7 @@
 package org.eclipse.leshan.standalone.utils;
 
 import com.advantech.mdm.dbmger.bean.ClientDeviceBean;
+import org.eclipse.jetty.websocket.api.Session;
 import org.eclipse.leshan.standalone.servlet.JettyWebSocket;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,6 +42,29 @@ public class WebsocketRegistry {
                 e.printStackTrace();
                 continue;
             }
+        }
+    }
+
+    public void reportSingleData(String endpoint, String devname, String appName, String funcId, String content, int type, Session session){
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        Long onlinecount = clientDeviceBean.getOnlineClientDeviceCount();
+        Long totalcount = clientDeviceBean.getClientDeviceCount();
+        Long warningcount = clientDeviceBean.getOnlineClientDeviceAbnormalStatusCount(2);
+        Long errorcount = clientDeviceBean.getOnlineClientDeviceAbnormalStatusCount(1);
+        Long normalcount = clientDeviceBean.getOnlineClientDeviceAbnormalStatusCount(0);
+        String num = onlinecount+"/"+(totalcount-onlinecount)+"/"+warningcount+"/"+errorcount+"/"+normalcount;
+        String data = new StringBuffer("{\"ep\":\"").append(endpoint)
+                .append("\",\"devname\":\"").append(devname)
+                .append("\",\"appname\":\"").append(appName)
+                .append("\",\"id\":\"").append(funcId)
+                .append("\",\"content\":\"").append(content)
+                .append("\",\"level\":\"").append(type)
+                .append("\",\"num\":\"").append(num)
+                .append("\"}").toString();
+        try {
+            session.getRemote().sendString(data);
+        } catch (IOException e) {
+            e.printStackTrace();
         }
     }
 

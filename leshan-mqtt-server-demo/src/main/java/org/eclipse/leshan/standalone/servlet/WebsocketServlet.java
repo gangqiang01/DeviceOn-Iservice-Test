@@ -16,7 +16,8 @@ public class WebsocketServlet extends WebSocketServlet {
     public void configure(WebSocketServletFactory factory)
     {
         factory.getPolicy().setIdleTimeout(3*1000*60);
-
+        factory.getPolicy().setMaxTextMessageBufferSize(30*1024*1024);
+        factory.getPolicy().setMaxBinaryMessageBufferSize(30*1024*1024);
         factory.register(JettyWebSocket.class);
     }
 }
