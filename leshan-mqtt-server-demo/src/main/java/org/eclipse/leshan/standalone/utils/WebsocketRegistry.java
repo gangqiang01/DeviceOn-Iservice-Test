@@ -33,15 +33,8 @@ public class WebsocketRegistry {
                 .append("\",\"level\":\"").append(type)
                 .append("\",\"num\":\"").append(num)
                 .append("\"}").toString();
-        LOG.info("listener size:"+listeners.size());
         for(JettyWebSocket item: listeners){
-            LOG.info("websocketRegistry data:"+data);
-            try {
-                item.session.getRemote().sendString(data);
-            } catch (IOException e) {
-                e.printStackTrace();
-                continue;
-            }
+            item.session.getRemote().sendString(data, new WriteCallbackImpl(item.session, data));
         }
     }
 
@@ -70,12 +63,12 @@ public class WebsocketRegistry {
 
     public void addListener(JettyWebSocket listener) {
         listeners.add(listener);
-        LOG.info("add listener:"+listeners.size());
+//        LOG.info("add listener:"+listeners.size());
     }
 
     public void removeListener(JettyWebSocket listener) {
         listeners.remove(listener);
-        LOG.info("remove listener:"+listeners.size());
+//        LOG.info("remove listener:"+listeners.size());
     }
 
     public int getListenerCount(){

@@ -346,7 +346,7 @@ public class RegisterResource extends MQTTResource {
 //                deleteVnctoken(endPoint);
                 exchange.respond(ResponseCode.DELETED);
             } else {
-                LOG.debug("Invalid deregistration");
+                LOG.error("Invalid deregistration");
 //                exchange.respond(ResponseCode.NOT_FOUND);
                 //fix agent register fail bug
                 exchange.respond(ResponseCode.DELETED);
