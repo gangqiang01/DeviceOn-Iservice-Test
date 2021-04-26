@@ -48,7 +48,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     private final List<ClientRegistryListener> listeners = new CopyOnWriteArrayList<>();
     private WebsocketRegistry websocketRegistry = AutoReportResource.getWebsocketRegistry();
 
-    private static int maxAgent = 50;
+    private static int maxAgent = 10;
 
     public static void setMaxAgent(int max){
         maxAgent = max;
