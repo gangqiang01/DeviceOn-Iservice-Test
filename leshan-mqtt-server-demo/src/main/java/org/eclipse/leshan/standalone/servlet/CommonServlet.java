@@ -7,10 +7,12 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
 import com.ibm.mqttv3.binding.ResponseError;
+import org.eclipse.leshan.standalone.utils.AES;
 import  org.eclipse.leshan.standalone.utils.JwtUtil;
 
 
 import java.io.IOException;
+import java.net.URLDecoder;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +21,10 @@ import org.slf4j.LoggerFactory;
 public class CommonServlet extends HttpServlet
 {
     public static final String headerName = "accesstoken";
+    public static final String srpTokenName = "Srptoken";
+    private final String SEPARATOR = "#";
+    public static final String SRPNAME = "apphub";
+    private final long TIMEOUT = 60;//1min
     private static final Logger LOG = LoggerFactory.getLogger(CommonServlet.class);
 
     private boolean isValid(HttpServletRequest httpServletRequest, String token){
@@ -46,72 +52,46 @@ public class CommonServlet extends HttpServlet
         resp.setHeader("Access-Control-Max-Age", "3600");
         resp.setHeader("Access-Control-Allow-Headers", "Content-Type,accesstoken,timeout");
         resp.setHeader("Access-Control-Allow-Credentials", "true");
-        String mothod  =  "OPTIONS";
+        String OPTIONMETHOD  =  "OPTIONS";
         String token = req.getHeader(headerName);
-//        LOG.info("request url"+ req.getRequestURI());
-
-        //extend solution app valid
-//        if(req.getRequestURI().indexOf("/api/solutionApp/") != -1){
-//            if(req.getRequestURI().indexOf(StatusType.EXTEND_GET_TARGET) != -1
-//                    || req.getRequestURI().indexOf(StatusType.EXTEND_PUT_TARGET) != -1
-//                    || req.getMethod().equals("GET")
-//                    ){
-//                super.service(req, resp);
-//                return;
-//            }
-//        }
-
+        String srpToken = req.getHeader(srpTokenName);
         //common valid
-        if(isValid(req, token)
-                || req.getMethod().equals(mothod)
+        if(isValid(req, token)||
+            isSrpToken(srpToken)
+                || req.getMethod().equals(OPTIONMETHOD)
                 ||req.getRequestURI().indexOf("/api/solutionApp/getIconByName") != -1
                 ||req.getRequestURI().indexOf("/api/configmgr/downloadConfigFile") != -1
                 //screen shot
                 ||req.getRequestURI().indexOf("screenshotimg") != -1
-                //for solution apps
-//                || (req.getRequestURI().indexOf("/api/devicemgr") != -1&& req.getMethod().equals("GET"))
-//                || (req.getRequestURI().indexOf("/api/groupmgr") != -1&& req.getMethod().equals("GET"))
-//                || req.getRequestURI().indexOf(StatusType.APP_CANCELKIOSK_TARGET) != -1
-//                || req.getRequestURI().indexOf(StatusType.APP_SETKIOSK_TARGET) != -1
-//                || req.getRequestURI().indexOf(StatusType.APP_START_TARGET) != -1
-//                || req.getRequestURI().indexOf(StatusType.APP_STOP_TARGET) != -1
         ){
-//            // user permission control
-//            String requestUrl = req.getRequestURI();
-//            HttpSession session = req.getSession();
-//            String username = (String)session.getAttribute("username");
-//            UserBean userBean = new UserBean();
-//            User u = userBean.getUserByUserName(username);
-//            int role = u.getRole();
-//            UserRole userRole = UserRole.values()[role];
-//            switch (userRole){
-//                case ADMINISTRATOR:
-//                    break;
-//                case SUPERUSER:
-//                    if(requestUrl.indexOf("/api/usermgr/") != -1){
-//                        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-//                        resp.getWriter().format(ResponseError.genResponseError("The user's permissions error")).flush();
-//                        return;
-//                    }
-//                    break;
-//                case GENERALUSER:
-//                    if(requestUrl.indexOf("/api/usermgr/") != -1){
-//                        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-//                        resp.getWriter().format(ResponseError.genResponseError("The user's permissions error")).flush();
-//                        return;
-//                    }
-//                    break;
-//                default:
-//                    resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-//                    resp.getWriter().format(ResponseError.genResponseError("The user's permissions error")).flush();
-//            }
-
-
             super.service(req, resp);
         }else{
             resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             resp.getWriter().format(ResponseError.genResponseError("illegal user")).flush();
         }
+    }
+
+    private boolean isSrpToken(String srpToken){
+        try{
+            if(srpToken == null)
+                return false;
+            srpToken = URLDecoder.decode(srpToken, "utf-8");
+//            log.info("srptoken:"+srpToken);
+            String result = AES.Decrypt(srpToken);
+            LOG.info("srptoken result:"+result);
+            String[] resArray = result.split(SEPARATOR);
+            long nowTime = System.currentTimeMillis()/1000;
+            long otime = Long.valueOf(resArray[0]).longValue();
+            LOG.info(nowTime+"##"+otime);
+            String srpname = resArray[1];
+
+            if((nowTime-otime) < TIMEOUT && srpname.equals(SRPNAME)){
+                return true;
+            }
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+        return false;
     }
 
 }

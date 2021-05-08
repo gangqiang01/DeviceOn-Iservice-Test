@@ -64,6 +64,7 @@ public class LeshanStandalone {
     private static String licFile = "androidlink.lic";
     private static String licPath = System.getProperty("user.dir")+"/license/" + licFile;
     public static String DEFAULTGROUP = "default";
+    public static final String PORT = "8080";
 /*    
     private static final String enpointID = "10";
     private static final String applicationID = "LeshanServer";
@@ -297,7 +298,7 @@ public class LeshanStandalone {
             webPort = System.getProperty("PORT");
         }
         if (webPort == null || webPort.isEmpty()) {
-            webPort = "8080";
+            webPort = PORT;
         }
 //        String appType = System.getProperty("user.dir") + "/androidDM";
 
