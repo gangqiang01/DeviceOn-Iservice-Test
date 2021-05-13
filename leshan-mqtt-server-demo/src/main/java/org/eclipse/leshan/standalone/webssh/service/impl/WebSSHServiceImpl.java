@@ -1,0 +1,167 @@
+package org.eclipse.leshan.standalone.webssh.service.impl;
+
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jcraft.jsch.Channel;
+import com.jcraft.jsch.JSch;
+import com.jcraft.jsch.JSchException;
+import com.jcraft.jsch.Session;
+import org.eclipse.leshan.standalone.webssh.constant.ConstantPool;
+import org.eclipse.leshan.standalone.webssh.pojo.SSHConnectInfo;
+import org.eclipse.leshan.standalone.webssh.pojo.WebSSHData;
+import org.eclipse.leshan.standalone.webssh.service.WebSSHService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.Arrays;
+import java.util.Map;
+import java.util.Properties;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+
+/**
+* @Description: WebSSH业务逻辑实现
+* @Author: NoCortY
+* @Date: 2020/3/8
+*/
+
+public class WebSSHServiceImpl implements WebSSHService {
+    //存放ssh连接信息的map
+    private static Map<String, Object> sshMap = new ConcurrentHashMap<>();
+    private String uuid = "";
+
+    private Logger logger = LoggerFactory.getLogger(WebSSHServiceImpl.class);
+    //线程池
+    private ExecutorService executorService = Executors.newCachedThreadPool();
+
+    @Override
+    public void initConnection(org.eclipse.jetty.websocket.api.Session session) {
+        JSch jSch = new JSch();
+        SSHConnectInfo sshConnectInfo = new SSHConnectInfo();
+        sshConnectInfo.setjSch(jSch);
+        sshConnectInfo.setWebSocketSession(session);
+        uuid = UUID.randomUUID().toString();
+        //将这个ssh连接信息放入map中
+        sshMap.put(uuid, sshConnectInfo);
+    }
+
+
+    @Override
+    public void recvHandle(String buffer, final org.eclipse.jetty.websocket.api.Session session) {
+        ObjectMapper objectMapper = new ObjectMapper();
+        WebSSHData webSSHData = null;
+        try {
+            webSSHData = objectMapper.readValue(buffer, WebSSHData.class);
+        } catch (IOException e) {
+            logger.error("Json转换异常");
+            logger.error("异常信息:{}", e.getMessage());
+            return;
+        }
+        String userId = uuid;
+        if (ConstantPool.WEBSSH_OPERATE_CONNECT.equals(webSSHData.getOperate())) {
+            //找到刚才存储的ssh连接对象
+            final SSHConnectInfo sshConnectInfo = (SSHConnectInfo) sshMap.get(userId);
+            //启动线程异步处理
+            final WebSSHData finalWebSSHData = webSSHData;
+            executorService.execute(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        connectToSSH(sshConnectInfo, finalWebSSHData, session);
+                    } catch (JSchException | IOException e) {
+                        logger.error("webssh连接异常");
+                        logger.error("异常信息:{}", e.getMessage());
+                        close(session);
+                    }
+                }
+            });
+        } else if (ConstantPool.WEBSSH_OPERATE_COMMAND.equals(webSSHData.getOperate())) {
+            String command = webSSHData.getCommand();
+            SSHConnectInfo sshConnectInfo = (SSHConnectInfo) sshMap.get(userId);
+            if (sshConnectInfo != null) {
+                try {
+                    transToSSH(sshConnectInfo.getChannel(), command);
+                } catch (IOException e) {
+                    logger.error("webssh连接异常");
+                    logger.error("异常信息:{}", e.getMessage());
+                    close(session);
+                }
+            }
+        } else {
+            logger.error("不支持的操作");
+            close(session);
+        }
+    }
+
+    @Override
+    public void sendMessage(org.eclipse.jetty.websocket.api.Session session, String  msg) throws IOException {
+        session.getRemote().sendString(msg);
+    }
+
+    @Override
+    public void close(org.eclipse.jetty.websocket.api.Session session) {
+        String userId = uuid;
+        SSHConnectInfo sshConnectInfo = (SSHConnectInfo) sshMap.get(userId);
+        if (sshConnectInfo != null) {
+            //断开连接
+            if (sshConnectInfo.getChannel() != null) sshConnectInfo.getChannel().disconnect();
+            //map中移除
+            sshMap.remove(userId);
+        }
+    }
+
+
+    private void connectToSSH(SSHConnectInfo sshConnectInfo, WebSSHData webSSHData, org.eclipse.jetty.websocket.api.Session webSocketSession) throws JSchException, IOException {
+        Session session = null;
+        Properties config = new Properties();
+        config.put("StrictHostKeyChecking", "no");
+        //获取jsch的会话
+        session = sshConnectInfo.getjSch().getSession(webSSHData.getUsername(), webSSHData.getHost(), webSSHData.getPort());
+        session.setConfig(config);
+        //设置密码
+        session.setPassword(webSSHData.getPassword());
+
+        session.connect(30000);
+
+        Channel channel = session.openChannel("shell");
+
+        channel.connect(3000);
+
+        sshConnectInfo.setChannel(channel);
+
+        transToSSH(channel, "\r");
+
+        InputStream inputStream = channel.getInputStream();
+        try {
+            //循环读取
+            byte[] buffer = new byte[1024];
+            int i = 0;
+            while ((i = inputStream.read(buffer)) != -1) {
+                sendMessage(webSocketSession, new String(Arrays.copyOfRange(buffer, 0, i)));
+            }
+
+        } finally {
+            session.disconnect();
+            channel.disconnect();
+            if (inputStream != null) {
+                inputStream.close();
+            }
+        }
+
+    }
+
+
+    private void transToSSH(Channel channel, String command) throws IOException {
+        if (channel != null) {
+            OutputStream outputStream = channel.getOutputStream();
+            outputStream.write(command.getBytes());
+            outputStream.flush();
+        }
+    }
+}

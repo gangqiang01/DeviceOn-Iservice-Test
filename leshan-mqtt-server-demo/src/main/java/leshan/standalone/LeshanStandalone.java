@@ -402,6 +402,9 @@ public class LeshanStandalone {
         //for websocket
         ServletHolder websocketServletHolder = new ServletHolder(new WebsocketServlet());
         root.addServlet(websocketServletHolder, "/api/socket/*");
+        //for ssh
+        ServletHolder sshWebsocketServletHolder = new ServletHolder(new SSHWebsocketServlet());
+        root.addServlet(sshWebsocketServletHolder, "/api/ssh/*");
 
         // for test
         //ServletHolder helloServletHolder = new ServletHolder(new HelloSessionServlet());
