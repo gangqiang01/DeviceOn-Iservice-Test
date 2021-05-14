@@ -21,14 +21,14 @@ public class SSHWebSocket extends WebSocketAdapter {
     public void onWebSocketConnect(Session session)
     {
         this.session = session;
-        LOG.info(session.getLocalAddress()+"##"+session.getRemoteAddress());
+//        LOG.info(session.getLocalAddress()+"##"+session.getRemoteAddress());
         webSSHService.initConnection(session);
     }
 
     @Override
     public void onWebSocketText(String message)
     {
-        LOG.info("msg:"+message);
+//        LOG.info("msg:"+message);
         webSSHService.recvHandle( message, session);
     }
 
