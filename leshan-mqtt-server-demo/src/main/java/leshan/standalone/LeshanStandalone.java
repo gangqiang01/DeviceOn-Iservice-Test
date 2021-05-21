@@ -41,8 +41,9 @@ import org.eclipse.jetty.webapp.WebAppContext;
 import org.eclipse.leshan.standalone.servlet.*;
 import org.eclipse.leshan.standalone.truelicense.VerifyLicense;
 import org.eclipse.leshan.standalone.utils.VerifyWpLicense;
+import org.eclipse.leshan.util.StringUtils;
 import org.slf4j.Logger;
-    import org.slf4j.LoggerFactory;
+import org.slf4j.LoggerFactory;
 
 import leshan.server.mqtt.LeshanServer;
 
@@ -64,7 +65,7 @@ public class LeshanStandalone {
     private static String licFile = "androidlink.lic";
     private static String licPath = System.getProperty("user.dir")+"/license/" + licFile;
     public static String DEFAULTGROUP = "default";
-    public static final String PORT = "8080";
+    public static String PORT = "8080";
 /*    
     private static final String enpointID = "10";
     private static final String applicationID = "LeshanServer";
@@ -98,7 +99,7 @@ public class LeshanStandalone {
     
     public void startMQTTServer() {
     	Properties properties = new Properties();
-		String endpointID = "56783";
+		String endpointID = "56781";
 		String applicationID = "ei-server";
 		InetSocketAddress mqttBrokerAddress = new InetSocketAddress("localhost", 1883);
         FileInputStream in = null;
@@ -294,12 +295,10 @@ public class LeshanStandalone {
     private void startJettyServer() {
     	// now prepare and start jetty
         String webPort = System.getenv("PORT");
-        if (webPort == null || webPort.isEmpty()) {
-            webPort = System.getProperty("PORT");
+        if (!StringUtils.isEmpty(webPort)) {
+            PORT = webPort;
         }
-        if (webPort == null || webPort.isEmpty()) {
-            webPort = PORT;
-        }
+
 //        String appType = System.getProperty("user.dir") + "/androidDM";
 
         // Setup Threadpool
@@ -314,7 +313,7 @@ public class LeshanStandalone {
         http_config.setOutputBufferSize(32768);
         ServerConnector http = new ServerConnector(server,
                 new HttpConnectionFactory(http_config));
-        http.setPort(Integer.parseInt(webPort));
+        http.setPort(Integer.parseInt(PORT));
         http.setIdleTimeout(30000);
         server.setConnectors(new Connector[] { http });
 

@@ -63,6 +63,7 @@ public class CommonServlet extends HttpServlet
                 ||req.getRequestURI().indexOf("/api/configmgr/downloadConfigFile") != -1
                 //screen shot
                 ||req.getRequestURI().indexOf("screenshotimg") != -1
+                ||req.getRequestURI().indexOf("/api/configmgr/time") > -1
         ){
             super.service(req, resp);
         }else{
@@ -76,9 +77,9 @@ public class CommonServlet extends HttpServlet
             if(srpToken == null)
                 return false;
             srpToken = URLDecoder.decode(srpToken, "utf-8");
-//            log.info("srptoken:"+srpToken);
+//            LOG.info("srptoken:"+srpToken);
             String result = AES.Decrypt(srpToken);
-            LOG.info("srptoken result:"+result);
+//            LOG.info("srptoken result:"+result);
             String[] resArray = result.split(SEPARATOR);
             long nowTime = System.currentTimeMillis()/1000;
             long otime = Long.valueOf(resArray[0]).longValue();

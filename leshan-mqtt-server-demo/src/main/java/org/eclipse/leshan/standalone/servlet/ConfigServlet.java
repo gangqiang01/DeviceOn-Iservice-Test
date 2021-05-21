@@ -310,6 +310,13 @@ public class ConfigServlet extends CommonServlet {
 
     }
 
+    private void get_1_time(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        long time = System.currentTimeMillis();
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(String.valueOf(time).getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+    }
+
     private void get_1_menu(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         String username = parseRequestBody.getReqBodyValue("username");
         IUserBean userServer = new UserBean();
@@ -347,6 +354,8 @@ public class ConfigServlet extends CommonServlet {
                     get_1_menu(req, resp, parseRequestBody);
                 }else if(path[0].equals("v1.0")){
                     get_1_properties(req, resp);
+                }else if(path[0].equals("time")){
+                    get_1_time(req, resp);
                 }
                 break;
             default:
