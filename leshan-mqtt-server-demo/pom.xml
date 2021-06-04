@@ -152,6 +152,12 @@ Contributors:
             <version>9.4.8.v20171121</version>
         </dependency>
 
+        <dependency>
+            <groupId>com.jcraft</groupId>
+            <artifactId>jsch</artifactId>
+            <version>0.1.54</version>
+        </dependency>
+
     </dependencies>
     <build>
         <plugins>

@@ -96,6 +96,9 @@ public class ConfigServlet extends CommonServlet {
         LOG.info("ip:"+serverHost);
         mqttJson.put("name","mqtt");
         mqttJson.put("ip", serverHost);
+        mqttJson.put("port", LeshanStandalone.PORT);
+        mqttJson.put("srpname", CommonServlet.SRPNAME);
+        mqttJson.put("path", "/api/configmgr/v1.0");
         mqttJson.put("uid", adminUser);
         mqttJson.put("sid", serverId);
         configurationJsonArray.add(mqttJson);
@@ -166,6 +169,9 @@ public class ConfigServlet extends CommonServlet {
         LOG.info("ip:"+serverHost);
         mqttJson.put("name","mqtt");
         mqttJson.put("ip", serverHost);
+        mqttJson.put("port", LeshanStandalone.PORT);
+        mqttJson.put("srpname", CommonServlet.SRPNAME);
+        mqttJson.put("path", "/api/configmgr/v1.0");
 	    mqttJson.put("uid", adminUser);
         mqttJson.put("sid", serverId);
         configurationJsonArray.add(mqttJson);
@@ -262,6 +268,48 @@ public class ConfigServlet extends CommonServlet {
 
     }
 
+    private void get_1_properties(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        Properties properties = new Properties();
+        FileInputStream stream = null;
+        try {
+            stream = new FileInputStream("server.conf");
+            properties.load(stream);
+            String serverId = properties.getProperty("SERVER_ID").trim();
+            String hostname = properties.getProperty("MQTT_SERVER").trim();
+            String username = properties.getProperty("MQTT_USERNAME").trim();
+            String passwd = properties.getProperty("MQTT_PWD").trim();
+            String orgid = properties.getProperty("ORGID").trim();
+            int portNumber = Integer.parseInt(properties.getProperty("MQTT_PORT").trim());
+            JSONObject toJson = new JSONObject();
+            toJson.put("serverId", serverId);
+            toJson.put("username", username);
+            toJson.put("hostname", hostname);
+            toJson.put("passwd", passwd);
+            toJson.put("port", portNumber);
+            toJson.put("orgid", orgid);
+
+            resp.setContentType("application/json");
+            resp.getOutputStream().write(toJson.toString().getBytes("UTF-8"));
+            resp.setStatus(HttpServletResponse.SC_OK);
+            return;
+        } catch (IOException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if(null != stream) {
+                    stream.close();
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+
+        resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        resp.getWriter().format(ResponseError.genResponseError("Server error")).flush();
+        return;
+
+    }
+
     private void get_1_menu(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         String username = parseRequestBody.getReqBodyValue("username");
         IUserBean userServer = new UserBean();
@@ -297,6 +345,8 @@ public class ConfigServlet extends CommonServlet {
                     get_1_serverId(req, resp);
                 }else if(path[0].equals("getMenuByUsername")){
                     get_1_menu(req, resp, parseRequestBody);
+                }else if(path[0].equals("v1.0")){
+                    get_1_properties(req, resp);
                 }
                 break;
             default:

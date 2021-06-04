@@ -65,6 +65,7 @@ public class LeshanStandalone {
     private static String licFile = "androidlink.lic";
     private static String licPath = System.getProperty("user.dir")+"/license/" + licFile;
     public static String DEFAULTGROUP = "default";
+    public static  String PORT = "8080";
 /*    
     private static final String enpointID = "10";
     private static final String applicationID = "LeshanServer";
@@ -296,7 +297,7 @@ public class LeshanStandalone {
     private void startJettyServer() {
     	// now prepare and start jetty
         // now prepare and start jetty
-        String webPort ="8080";
+
 //        if (!StringUtils.isEmpty(webPort)) {
 //            PORT = webPort;
 //        }
@@ -306,7 +307,7 @@ public class LeshanStandalone {
             in = new FileInputStream("server.conf");
             //properties.load(Thread.currentThread().getContextClassLoader().getResourceAsStream("server.conf"));
             properties.load(in);
-            webPort = properties.getProperty("SERVER_PORT").trim();
+            PORT = properties.getProperty("SERVER_PORT").trim();
         } catch (IOException e) {
             e.printStackTrace();
         } finally {
@@ -332,7 +333,7 @@ public class LeshanStandalone {
         http_config.setOutputBufferSize(32768);
         ServerConnector http = new ServerConnector(server,
                 new HttpConnectionFactory(http_config));
-        http.setPort(Integer.parseInt(webPort));
+        http.setPort(Integer.parseInt(PORT));
         http.setIdleTimeout(30000);
         server.setConnectors(new Connector[] { http });
 
@@ -420,6 +421,9 @@ public class LeshanStandalone {
         //for websocket
         ServletHolder websocketServletHolder = new ServletHolder(new WebsocketServlet());
         root.addServlet(websocketServletHolder, "/api/socket/*");
+        //for ssh
+        ServletHolder sshWebsocketServletHolder = new ServletHolder(new SSHWebsocketServlet());
+        root.addServlet(sshWebsocketServletHolder, "/api/ssh/*");
 
         // for test
         //ServletHolder helloServletHolder = new ServletHolder(new HelloSessionServlet());
