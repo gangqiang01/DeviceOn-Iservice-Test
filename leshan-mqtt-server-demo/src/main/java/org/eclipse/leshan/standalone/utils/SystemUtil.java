@@ -163,4 +163,14 @@ public class SystemUtil {
         }
         return hostname;
     }
+
+    public static String getMac(){
+        String name = selectNetName();
+        if(name == null){
+            System.out.println("Get network error");
+            return null;
+        }
+        String mac = getMACAddressFromSys(name);
+        return mac;
+    }
 }
