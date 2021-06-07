@@ -4,9 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.*;
-import java.net.InetAddress;
-import java.net.NetworkInterface;
-import java.net.SocketException;
+import java.net.*;
 import java.util.Collections;
 import java.util.Enumeration;
 
@@ -162,5 +160,17 @@ public class SystemUtil {
             }
         }
         return hostname;
+    }
+
+    public static boolean isPortUsing(String host,int port) throws UnknownHostException {
+        boolean flag = false;
+        InetAddress Address = InetAddress.getByName(host);
+        try {
+            Socket socket = new Socket(Address,port);  //建立一个Socket连接
+            flag = true;
+        } catch (IOException e) {
+
+        }
+        return flag;
     }
 }

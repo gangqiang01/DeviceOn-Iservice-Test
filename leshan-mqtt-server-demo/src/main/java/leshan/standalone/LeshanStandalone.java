@@ -294,9 +294,27 @@ public class LeshanStandalone {
     
     private void startJettyServer() {
     	// now prepare and start jetty
-        String webPort = System.getenv("PORT");
-        if (!StringUtils.isEmpty(webPort)) {
-            PORT = webPort;
+//        String webPort = System.getenv("APPHUB_PORT");
+//        if (!StringUtils.isEmpty(webPort)) {
+//            PORT = webPort;
+//        }
+        Properties properties = new Properties();
+        FileInputStream in = null;
+        try {
+            in = new FileInputStream("server.conf");
+            //properties.load(Thread.currentThread().getContextClassLoader().getResourceAsStream("server.conf"));
+            properties.load(in);
+            PORT = properties.getProperty("SERVER_PORT").trim();
+        } catch (IOException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if(null != in) {
+                    in.close();
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
         }
 
 //        String appType = System.getProperty("user.dir") + "/androidDM";

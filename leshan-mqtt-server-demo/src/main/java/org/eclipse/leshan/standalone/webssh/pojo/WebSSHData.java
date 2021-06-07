@@ -14,6 +14,7 @@ public class WebSSHData {
     private String username;
     private String password;
     private String command = "";
+    private String endpoint = "";
 
     public String getOperate() {
         return operate;
@@ -61,5 +62,13 @@ public class WebSSHData {
 
     public void setCommand(String command) {
         this.command = command;
+    }
+
+    public String getEndpoint() {
+        return endpoint;
+    }
+
+    public void setEndpoint(String endpoint) {
+        this.endpoint = endpoint;
     }
 }

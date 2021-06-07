@@ -12,6 +12,7 @@ import org.eclipse.leshan.standalone.webssh.pojo.WebSSHData;
 import org.eclipse.leshan.standalone.webssh.service.WebSSHService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import sun.rmi.runtime.Log;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -32,11 +33,13 @@ import java.util.concurrent.Executors;
 */
 
 public class WebSSHServiceImpl implements WebSSHService {
+    private static final Logger LOG = LoggerFactory.getLogger(WebSSHServiceImpl.class);
     //存放ssh连接信息的map
     private static Map<String, Object> sshMap = new ConcurrentHashMap<>();
+    public static Map<String, String> portMap = new ConcurrentHashMap<>();
+    public static Map<String, String> ipMap = new ConcurrentHashMap<>();
     private String uuid = "";
-
-    private Logger logger = LoggerFactory.getLogger(WebSSHServiceImpl.class);
+    
     //线程池
     private ExecutorService executorService = Executors.newCachedThreadPool();
 
@@ -59,8 +62,8 @@ public class WebSSHServiceImpl implements WebSSHService {
         try {
             webSSHData = objectMapper.readValue(buffer, WebSSHData.class);
         } catch (IOException e) {
-            logger.error("Json转换异常");
-            logger.error("异常信息:{}", e.getMessage());
+            LOG.error("Json转换异常");
+            LOG.error("异常信息:{}", e.getMessage());
             return;
         }
         String userId = uuid;
@@ -75,8 +78,8 @@ public class WebSSHServiceImpl implements WebSSHService {
                     try {
                         connectToSSH(sshConnectInfo, finalWebSSHData, session);
                     } catch (JSchException | IOException e) {
-                        logger.error("webssh连接异常");
-                        logger.error("异常信息:{}", e.getMessage());
+                        LOG.error("webssh连接异常");
+                        LOG.error("异常信息:{}", e.getMessage());
                         close(session);
                     }
                 }
@@ -88,13 +91,13 @@ public class WebSSHServiceImpl implements WebSSHService {
                 try {
                     transToSSH(sshConnectInfo.getChannel(), command);
                 } catch (IOException e) {
-                    logger.error("webssh连接异常");
-                    logger.error("异常信息:{}", e.getMessage());
+                    LOG.error("webssh连接异常");
+                    LOG.error("异常信息:{}", e.getMessage());
                     close(session);
                 }
             }
         } else {
-            logger.error("不支持的操作");
+            LOG.error("不支持的操作");
             close(session);
         }
     }
@@ -121,8 +124,12 @@ public class WebSSHServiceImpl implements WebSSHService {
         Session session = null;
         Properties config = new Properties();
         config.put("StrictHostKeyChecking", "no");
+        String endpoint = webSSHData.getEndpoint();
+        String host = WebSSHServiceImpl.ipMap.get(endpoint);
+        int port = Integer.valueOf(WebSSHServiceImpl.portMap.get(endpoint));
+        LOG.info("ip:"+host+"##port:"+port+"##username:"+webSSHData.getUsername()+"#pwd:"+webSSHData.getPassword());
         //获取jsch的会话
-        session = sshConnectInfo.getjSch().getSession(webSSHData.getUsername(), webSSHData.getHost(), webSSHData.getPort());
+        session = sshConnectInfo.getjSch().getSession(webSSHData.getUsername(), host, port);
         session.setConfig(config);
         //设置密码
         session.setPassword(webSSHData.getPassword());
