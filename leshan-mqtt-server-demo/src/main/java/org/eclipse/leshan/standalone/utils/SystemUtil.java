@@ -162,15 +162,25 @@ public class SystemUtil {
         return hostname;
     }
 
+
     public static boolean isPortUsing(String host,int port) throws UnknownHostException {
         boolean flag = false;
         InetAddress Address = InetAddress.getByName(host);
         try {
-            Socket socket = new Socket(Address,port);  //建立一个Socket连接
+            Socket socket = new Socket(Address, port);  //建立一个Socket连接
             flag = true;
         } catch (IOException e) {
 
         }
         return flag;
+    }
+    public static String getMac(){
+        String name = selectNetName();
+        if(name == null){
+            System.out.println("Get network error");
+            return null;
+        }
+        String mac = getMACAddressFromSys(name);
+        return mac;
     }
 }
