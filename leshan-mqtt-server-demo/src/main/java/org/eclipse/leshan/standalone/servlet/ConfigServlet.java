@@ -268,6 +268,42 @@ public class ConfigServlet extends CommonServlet {
 
     }
 
+    private void get_1_serverInfo(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String serverHost =  req.getServerName();
+        String uname = adminUser;
+        if(uname == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Session error")).flush();
+            return;
+        }
+
+        IUserBean userBean = new UserBean();
+        User user = userBean.getUserByUserName(uname);
+        if(user == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("User not exist")).flush();
+            return;
+        }
+
+        int isVpn = user.getIsvpn();
+        if(isVpn == 1 || serverHost.indexOf("127.0.0.1") > -1 || serverHost.indexOf("localhost") > -1){
+            if(user.getrepoIp() != null && !user.getrepoIp().equals("")){
+                serverHost = user.getrepoIp();
+            }
+        }
+
+
+        JSONObject toJson = new JSONObject();
+        toJson.put("serverHost",serverHost);
+        toJson.put("serverPort",  LeshanStandalone.PORT);
+
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(toJson.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
+
+
     private void get_1_properties(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Properties properties = new Properties();
         FileInputStream stream = null;
@@ -344,20 +380,29 @@ public class ConfigServlet extends CommonServlet {
             case 1:
                 if(path[0].equals("byusername")){
                     get_1_getConfigurationByUsername(req, resp, parseRequestBody);
+                    break;
                 }else if(path[0].equals("getqrcodedata")){
                     get_1_getQRCodeData(req, resp);
+                    break;
                 }else if(path[0].equals("downloadConfigFile")){
                     get_1_downloadConfigFile(req, resp);
+                    break;
                 }else if(path[0].equals("serverId")){
                     get_1_serverId(req, resp);
+                    break;
+                }else if(path[0].equals("serverInfo")){
+                    get_1_serverInfo(req, resp);
+                    break;
                 }else if(path[0].equals("getMenuByUsername")){
                     get_1_menu(req, resp, parseRequestBody);
+                    break;
                 }else if(path[0].equals("v1.0")){
                     get_1_properties(req, resp);
+                    break;
                 }else if(path[0].equals("time")){
                     get_1_time(req, resp);
+                    break;
                 }
-                break;
             default:
                 resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path");
                 return;
@@ -500,7 +545,6 @@ public class ConfigServlet extends CommonServlet {
                     post_1_setApplicationIcon(req, resp);
                     break;
                 }
-                break;
             default:
                 resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path");
                 break;

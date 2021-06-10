@@ -140,7 +140,7 @@ public class MQTTWrapper {
 		try {
 			MqttMessage message = new MqttMessage(encryptedStr.getBytes());
             message.setQos(QOS);
-            if(topic.indexOf("LWM/R/eclipse") == -1){
+            if(topic.indexOf(Request.RESPONSE_TOPIC_STARTER) == -1){
 				LOG.info("publish :: {"+topic+" ["+content+" ]}");
 			}
 			mqttClient.publish(topic, message);

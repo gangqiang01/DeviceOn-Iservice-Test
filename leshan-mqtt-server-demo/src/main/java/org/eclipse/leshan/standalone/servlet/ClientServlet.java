@@ -63,6 +63,8 @@ import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.standalone.servlet.json.*;
 import org.eclipse.leshan.standalone.servlet.log.MqttMessageTracer;
 import org.eclipse.leshan.standalone.utils.*;
+import org.eclipse.leshan.standalone.webssh.service.WebSSHService;
+import org.eclipse.leshan.standalone.webssh.service.impl.WebSSHServiceImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -91,6 +93,7 @@ public class ClientServlet extends CommonServlet {
     private final Gson gson;
 
     private String screenShotDir = System.getProperty("user.dir") + "/screenShot";
+    private String agentLogDir = System.getProperty("user.dir")+"/agentLog";
 
     private static final MetricRegistry metrics = new MetricRegistry();
     final Slf4jReporter reporter = Slf4jReporter.forRegistry(metrics)
@@ -728,6 +731,45 @@ public class ClientServlet extends CommonServlet {
         resp.getWriter().format(ResponseError.genResponseError("Get icon error")).flush();
         return;
     }
+
+    private void get_1_agentLog(HttpServletRequest req, HttpServletResponse resp, String endpoint)  throws ServletException, IOException {
+
+        if(endpoint == null || endpoint.equals("")){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        String ep = endpoint.replaceAll(":", "");
+        FileInputStream fileInputStream = null;
+        String filename = ep+".log";
+
+
+        try{
+            fileInputStream = new FileInputStream(agentLogDir+"/"+ filename.toLowerCase());
+            int i = fileInputStream.available();
+            byte data[]=new byte[i];
+            fileInputStream.read(data);
+            resp.setHeader("content-type", "application/octet-stream");
+            resp.setContentType("application/x-download");
+            resp.setHeader("Content-Disposition", "attachment;filename="+filename);
+            resp.getOutputStream().write(data);
+            resp.setStatus(HttpServletResponse.SC_OK);
+            return;
+        }catch(IOException ex){
+            ex.printStackTrace();
+        }catch (Exception e){
+            e.printStackTrace();
+        }finally {
+            if(fileInputStream != null){
+                fileInputStream.close();
+            }
+        }
+
+        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        resp.getWriter().format(ResponseError.genResponseError("Get icon error")).flush();
+        return;
+    }
+
     //get devices by os
     private void get_1_classifyDeviceByStatusAndOsInGroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
         IClientDeviceBean deviceServer = new ClientDeviceBean();
@@ -946,7 +988,7 @@ public class ClientServlet extends CommonServlet {
 
     }
 
-private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body)  throws ServletException, IOException {
+    private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body)  throws ServletException, IOException {
         IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
         JSONObject result1 = new JSONObject();
         JSONObject result2 = new JSONObject();
@@ -1104,6 +1146,9 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                 if(path[0].equals("screenshotimg")){
                     String endpoint = path[1];
                     get_1_screenshotimg(req, resp, endpoint);
+                }else if(path[0].equals("agentLog")){
+                    String endpoint = path[1];
+                    get_1_agentLog(req, resp, endpoint);
                 }
                 break;
             case 4:
@@ -1341,6 +1386,122 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
     /**
      * {@inheritDoc}
      */
+
+    private void put_1_terminal(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+        String terminalIp = body.getReqBodyValue("ip");
+        String endpoint = body.getReqBodyValue("endpoint");
+        String target = body.getReqBodyValue("target");
+        if(StringUtils.isBlank(endpoint)|| StringUtils.isBlank(terminalIp)){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        while(!WebSSHServiceImpl.portMap.containsKey(endpoint)){
+            Random random = new Random();
+            int tport = (int) (random.nextDouble() * 10000) + 10000;
+            if(!SystemUtil.isPortUsing(terminalIp, tport)){
+                WebSSHServiceImpl.portMap.put(endpoint, String.valueOf(tport));
+                WebSSHServiceImpl.ipMap.put(endpoint, terminalIp);
+            }
+
+
+        }
+        JSONObject tJson = new JSONObject();
+        tJson.put("port", WebSSHServiceImpl.portMap.get(endpoint));
+
+        tJson.put("ip", terminalIp);
+        try {
+            Client client = server.getClientRegistry().get(endpoint);
+            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+            LwM2mResponse cResponse = server.send(client, new WriteRequest(target,
+                    new LwM2mResource(rscId, Value.newStringValue(tJson.toString())), null, true));
+            String response = null;
+            if (cResponse == null) {
+                response = ResponseError.genResponseError("Mqtt request timeout");
+                resp.setContentType("application/json");
+                resp.getOutputStream().write(response.getBytes("UTF-8"));
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                return;
+            } else {
+                if(cResponse.getCode().equals(ResponseCode.CHANGED)){
+                    response = this.gson.toJson(cResponse);
+                    resp.setContentType("application/json");
+                    resp.getOutputStream().write(response.getBytes("UTF-8"));
+                    resp.setStatus(HttpServletResponse.SC_OK);
+                    return;
+                }else if(cResponse.getCode().equals(ResponseCode.NOT_FOUND)){
+                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                    resp.getWriter().format(ResponseError.genResponseError("The current version of the client does not support this function")).flush();
+                    return;
+                }else{
+                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                    resp.getWriter().format(ResponseError.genResponseError("Start npc error")).flush();
+                    return;
+                }
+            }
+
+        } catch (IllegalArgumentException e) {
+            LOG.warn("Invalid request", e);
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().append(ResponseError.genResponseError(e.getMessage())).flush();
+        } catch (ResourceAccessException e) {
+            LOG.warn(String.format("Error accessing resource %s%s.", req.getServletPath(), req.getPathInfo()), e);
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().append(e.getMessage()).flush();
+        }
+    }
+
+    private void put_1_removeTerminal(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+        String endpoint = body.getReqBodyValue("endpoint");
+        String target = body.getReqBodyValue("target");
+        if(StringUtils.isBlank(endpoint)||StringUtils.isBlank(target)){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        WebSSHServiceImpl.portMap.remove(endpoint);
+        try {
+            Client client = server.getClientRegistry().get(endpoint);
+            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+            LwM2mResponse cResponse = server.send(client, new WriteRequest(target,
+                    new LwM2mResource(rscId, Value.newStringValue("")), null, true));
+            String response = null;
+            if (cResponse == null) {
+                response = ResponseError.genResponseError("Mqtt request timeout");
+                resp.setContentType("application/json");
+                resp.getOutputStream().write(response.getBytes("UTF-8"));
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                return;
+            } else {
+                if(cResponse.getCode().equals(ResponseCode.CHANGED)){
+                    response = this.gson.toJson(cResponse);
+                    resp.setContentType("application/json");
+                    resp.getOutputStream().write(response.getBytes("UTF-8"));
+                    resp.setStatus(HttpServletResponse.SC_OK);
+                    return;
+                }else if(cResponse.getCode().equals(ResponseCode.NOT_FOUND)){
+                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                    resp.getWriter().format(ResponseError.genResponseError("The current version of the client does not support this function")).flush();
+                    return;
+                }else{
+                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                    resp.getWriter().format(ResponseError.genResponseError("Stop npc error")).flush();
+                    return;
+                }
+
+            }
+
+        } catch (IllegalArgumentException e) {
+            LOG.warn("Invalid request", e);
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().append(ResponseError.genResponseError(e.getMessage())).flush();
+        } catch (ResourceAccessException e) {
+            LOG.warn(String.format("Error accessing resource %s%s.", req.getServletPath(), req.getPathInfo()), e);
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().append(e.getMessage()).flush();
+        }
+    }
+
     @Override
     protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -1363,6 +1524,10 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                 // eg: /savecomment --  save comment
                 else if(path[0].equals("savecomment")){
                     put_1_savecomment(req, resp, parseRequestBody);
+                }else if(path[0].equals("startTerminal")){
+                    put_1_terminal(req, resp, parseRequestBody);
+                }else if(path[0].equals("stopTerminal")){
+                    put_1_removeTerminal(req, resp, parseRequestBody);
                 }
                 break;
             case 2:
@@ -3987,6 +4152,62 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
         return;
     }
 
+
+    private void post_1_agentLog(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        DiskFileItemFactory factoy=new DiskFileItemFactory();
+        ServletFileUpload sfu=new ServletFileUpload(factoy);
+        OutputStream out = null;
+        InputStream filecontent = null;
+        //解析request
+        try {
+            List<FileItem> list=sfu.parseRequest(req);
+            for (FileItem fileItem : list) {
+                String ofilename = fileItem.getName().toLowerCase();
+                String saveAddress = agentLogDir + "/"+ofilename;
+
+                try {
+                    File sf = new File(agentLogDir);
+                    if(!sf.exists()){
+                        sf.mkdirs();
+                    }
+                    out = new FileOutputStream(new File(saveAddress));
+                    filecontent = fileItem.getInputStream();
+                    int read = 0;
+                    final byte[] bytes = new byte[1024];
+
+                    while ((read = filecontent.read(bytes)) != -1) {
+                        out.write(bytes, 0, read);
+                    }
+                    LOG.info("upload agent log success, path:"+ saveAddress);
+                    JSONObject result = new JSONObject();
+                    result.put("status", ResponseCode.CHANGED.toString());
+                    resp.setStatus(HttpServletResponse.SC_OK);
+                    resp.getWriter().println(result);
+                    return;
+
+                } catch (FileNotFoundException fne) {
+                    fne.printStackTrace();
+                } catch (Exception ex){
+                    ex.printStackTrace();
+                }finally {
+                    if (out != null) {
+                        out.close();
+                    }
+                    if (filecontent != null) {
+                        filecontent.close();
+                    }
+                }
+            }
+
+        } catch (FileUploadException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+        }
+        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        resp.getWriter().format(ResponseError.genResponseError("Server error")).flush();
+        return;
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -4360,6 +4581,8 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
 
         return;
     }
+
+
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -4382,6 +4605,8 @@ private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse r
                     post_1_redeploy_wd(req, resp, parseRequestBody, true);
                 }else if(path[0].equals("screenshotimg")){
                     post_1_screenshotimg(req, resp, parseRequestBody);
+                }else if(path[0].equals("agentLog")){
+                    post_1_agentLog(req, resp);
                 }else {
                     resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path or parameter");
                 }

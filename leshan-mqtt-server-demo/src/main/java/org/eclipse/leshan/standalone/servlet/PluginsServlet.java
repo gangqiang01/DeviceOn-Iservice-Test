@@ -588,26 +588,26 @@ public class PluginsServlet extends CommonServlet {
                         isChecked = false;
                         errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
                     }
-                    if (isChecked) {
-                        PluginsStatus pluginsStatus = new PluginsStatus();
-                        if(actions.contains("reboot")){
-                            if (actions.contains("true")){
-                                final String function = "Reboot Schedule";
-                                pluginsStatus.setFunction(function);
-                            } else {
-                                final String function = "Cancel Reboot Schedule";
-                                pluginsStatus.setFunction(function);
-                            }
-                        } else if (actions.contains("shutdown")){
-                            if (actions.contains("true")){
-                                final String function = "Shutdown Schedule";
-                                pluginsStatus.setFunction(function);
-                            } else {
-                                final String function = "Cancel Shutdown Schedule";
-                                pluginsStatus.setFunction(function);
-                            }
-
+                    PluginsStatus pluginsStatus = new PluginsStatus();
+                    if(actions.contains("reboot")){
+                        if (actions.contains("true")){
+                            final String function = "Reboot Schedule";
+                            pluginsStatus.setFunction(function);
+                        } else {
+                            final String function = "Cancel Reboot Schedule";
+                            pluginsStatus.setFunction(function);
                         }
+                    } else if (actions.contains("shutdown")){
+                        if (actions.contains("true")){
+                            final String function = "Shutdown Schedule";
+                            pluginsStatus.setFunction(function);
+                        } else {
+                            final String function = "Cancel Shutdown Schedule";
+                            pluginsStatus.setFunction(function);
+                        }
+
+                    }
+                    if (isChecked) {
                         pluginsStatus.setDevname(devname);
                         pluginsStatus.setCycle(cycle);
                         pluginsStatus.setDatetime(datetime);
@@ -625,25 +625,6 @@ public class PluginsServlet extends CommonServlet {
                             LOG.error("batchsystem_setup error: insert success status to db failed, devId=" + clientEndpoint);
                         }
                     } else {
-                        PluginsStatus pluginsStatus = new PluginsStatus();
-                        if(actions.contains("reboot")){
-                            if (actions.contains("true")){
-                                final String function = "Reboot Schedule";
-                                pluginsStatus.setFunction(function);
-                            } else {
-                                final String function = "Cancel Reboot Schedule";
-                                pluginsStatus.setFunction(function);
-                            }
-                        } else if (actions.contains("shutdown")){
-                            if (actions.contains("true")){
-                                final String function = "Shutdown Schedule";
-                                pluginsStatus.setFunction(function);
-                            } else {
-                                final String function = "Cancel Shutdown Schedule";
-                                pluginsStatus.setFunction(function);
-                            }
-
-                        }
                         pluginsStatus.setDevname(devname);
                         pluginsStatus.setCycle(cycle);
                         pluginsStatus.setDatetime(datetime);
@@ -748,22 +729,28 @@ public class PluginsServlet extends CommonServlet {
                         isChecked = false;
                         errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
                     }
+                    PluginsStatus pluginsStatus = new PluginsStatus();
+                    if(actions.contains("reboot")){
+                        String function = "Reboot Now";
+                        pluginsStatus.setFunction(function);
+                    } else if (actions.contains("shutdown")){
+                        String function = "Shutdown Now";
+                        pluginsStatus.setFunction(function);
+                    } else if (actions.contains("brightness")){
+                        String function = "Set Brightness";
+                        pluginsStatus.setFunction(function);
+                    } else if (actions.contains("audio")){
+                        String function = "Set Audio";
+                        pluginsStatus.setFunction(function);
+                    }else if(actions.contains("lockScreen")&& actions.contains("pwd")){
+                        String function = "Lock Screen";
+                        pluginsStatus.setFunction(function);
+                    }else if(actions.contains("unlockScreen")){
+                        String function = "Unlock Screen";
+                        pluginsStatus.setFunction(function);
+                    }
                     if (isChecked) {
-                        PluginsStatus pluginsStatus = new PluginsStatus();
-                        if(actions.contains("reboot")){
-                            final String function = "Reboot Now";
-                            pluginsStatus.setFunction(function);
 
-                        } else if (actions.contains("shutdown")){
-                            final String function = "Shutdown Now";
-                            pluginsStatus.setFunction(function);
-                        } else if (actions.contains("brightness")){
-                            final String function = "Set Brightness";
-                            pluginsStatus.setFunction(function);
-                        } else if (actions.contains("audio")){
-                            final String function = "Set Audio";
-                            pluginsStatus.setFunction(function);
-                        }
                         pluginsStatus.setDevname(devname);
                         pluginsStatus.setEndpoint(clientEndpoint);
                         pluginsStatus.setErrorcode(errorCode);
@@ -779,21 +766,6 @@ public class PluginsServlet extends CommonServlet {
                             LOG.error("batchsystem_setup error: insert success status to db failed, devId=" + clientEndpoint);
                         }
                     } else {
-                        PluginsStatus pluginsStatus = new PluginsStatus();
-                        if(actions.contains("reboot")){
-                            final String function = "Reboot Now";
-                            pluginsStatus.setFunction(function);
-
-                        } else if (actions.contains("shutdown")){
-                            final String function = "Shutdown Now";
-                            pluginsStatus.setFunction(function);
-                        } else if (actions.contains("brightness")){
-                            final String function = "Set Brightness";
-                            pluginsStatus.setFunction(function);
-                        } else if (actions.contains("audio")){
-                            final String function = "Set Audio";
-                            pluginsStatus.setFunction(function);
-                        }
                         pluginsStatus.setDevname(devname);
                         pluginsStatus.setEndpoint(clientEndpoint);
                         pluginsStatus.setErrorcode(errorCode);
