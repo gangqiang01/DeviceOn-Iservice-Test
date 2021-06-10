@@ -1387,10 +1387,33 @@ public class ClientServlet extends CommonServlet {
      * {@inheritDoc}
      */
 
-    private void put_1_terminal(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
-        String terminalIp = body.getReqBodyValue("ip");
+
+    private void put_1_startNpc(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+
+        String uname = "admin";
+
+        IUserBean userBean = new UserBean();
+        User user = userBean.getUserByUserName(uname);
+        if(user == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("User not exist")).flush();
+            return;
+        }
+
+        int isVpn = user.getIsvpn();
+        String serverHost =  req.getServerName();
+        if(isVpn == 1 || serverHost.indexOf("127.0.0.1") > -1 || serverHost.indexOf("localhost") > -1){
+            if(user.getrepoIp() != null && !user.getrepoIp().equals("")){
+                serverHost = user.getrepoIp();
+            }
+        }
+        String terminalIp = serverHost;
         String endpoint = body.getReqBodyValue("endpoint");
         String target = body.getReqBodyValue("target");
+        String protocol = body.getReqBodyValue("protocol");
+        String sshIp = body.getReqBodyValue("sshIp");
+        String sshPort = body.getReqBodyValue("sshPort");
+
         if(StringUtils.isBlank(endpoint)|| StringUtils.isBlank(terminalIp)){
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
@@ -1410,6 +1433,9 @@ public class ClientServlet extends CommonServlet {
         tJson.put("port", WebSSHServiceImpl.portMap.get(endpoint));
 
         tJson.put("ip", terminalIp);
+        tJson.put("sshIp", sshIp);
+        tJson.put("sshPort", sshPort);
+        tJson.put("protocol", protocol);
         try {
             Client client = server.getClientRegistry().get(endpoint);
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
@@ -1451,7 +1477,8 @@ public class ClientServlet extends CommonServlet {
         }
     }
 
-    private void put_1_removeTerminal(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+
+    private void put_1_stopNpc(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
         String endpoint = body.getReqBodyValue("endpoint");
         String target = body.getReqBodyValue("target");
         if(StringUtils.isBlank(endpoint)||StringUtils.isBlank(target)){
@@ -1473,7 +1500,11 @@ public class ClientServlet extends CommonServlet {
                 resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 return;
             } else {
-                if(cResponse.getCode().equals(ResponseCode.CHANGED)){
+
+                if(cResponse.getCode().equals(ResponseCode.CHANGED)
+                        ||cResponse.getCode().equals(ResponseCode.CONTENT)
+                        ||cResponse.getCode().equals(ResponseCode.CREATED)
+                        ||cResponse.getCode().equals(ResponseCode.DELETED)){
                     response = this.gson.toJson(cResponse);
                     resp.setContentType("application/json");
                     resp.getOutputStream().write(response.getBytes("UTF-8"));
@@ -1524,10 +1555,11 @@ public class ClientServlet extends CommonServlet {
                 // eg: /savecomment --  save comment
                 else if(path[0].equals("savecomment")){
                     put_1_savecomment(req, resp, parseRequestBody);
-                }else if(path[0].equals("startTerminal")){
-                    put_1_terminal(req, resp, parseRequestBody);
-                }else if(path[0].equals("stopTerminal")){
-                    put_1_removeTerminal(req, resp, parseRequestBody);
+
+                }else if(path[0].equals("startNpc")){
+                    put_1_startNpc(req, resp, parseRequestBody);
+                }else if(path[0].equals("stopNpc")){
+                    put_1_stopNpc(req, resp, parseRequestBody);
                 }
                 break;
             case 2:

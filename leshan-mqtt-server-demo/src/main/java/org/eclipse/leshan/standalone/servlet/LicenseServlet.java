@@ -279,6 +279,26 @@ public class LicenseServlet extends HttpServlet {
         return;
     }
 
+    private void get_1_licenseId(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+
+        JSONObject repResult = new JSONObject();
+        JSONObject result = new JSONObject();
+        VerifyEnsaasLicense verifyEnsaasLicense = VerifyEnsaasLicense.getInstance();
+        String licenseId = verifyEnsaasLicense.getLicenseID();
+        verifyEnsaasLicense.verifyWithActiveInfo();
+        int maxAgent = ClientRegistryAdvImpl.getMaxAgent();
+
+        String mac = SystemUtil.getMac();
+        result.put("licenseId", licenseId);
+        result.put("mac", mac);
+        result.put("maxAgent", maxAgent);
+        repResult.put("status", ResponseCode.CONTENT);
+        repResult.put("data", result);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+        return;
+    }
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         //Timer.Context context = requests.time();
@@ -292,10 +312,15 @@ public class LicenseServlet extends HttpServlet {
         switch (length) {
             case 1:
                 // get devices by groupname
+                //get self license info
                 if(path[0].equals("licinfo")){
                     get_1_hardwareinfo(req, resp, parseRequestBody);
                 } else if (path[0].equals("qrcodedata")) {
                     get_1_licenseQRcodeData(req, resp, parseRequestBody);
+                }
+                // ensaas license
+                else if(path[0].equals("licenseId")){
+                    get_1_licenseId(req, resp);
                 }
 
                 break;

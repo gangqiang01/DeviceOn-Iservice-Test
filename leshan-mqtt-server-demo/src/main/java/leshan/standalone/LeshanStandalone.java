@@ -40,6 +40,7 @@ import org.eclipse.jetty.servlet.ServletHolder;
 import org.eclipse.jetty.webapp.WebAppContext;
 import org.eclipse.leshan.standalone.servlet.*;
 import org.eclipse.leshan.standalone.truelicense.VerifyLicense;
+import org.eclipse.leshan.standalone.utils.VerifyEnsaasLicense;
 import org.eclipse.leshan.standalone.utils.VerifyWpLicense;
 import org.eclipse.leshan.util.StringUtils;
 import org.slf4j.Logger;
@@ -130,7 +131,8 @@ public class LeshanStandalone {
         // init db
         initDB(username, passwd);
     	//verify wp license
-    	boolean res = verifyLicense(username);
+        VerifyEnsaasLicense verifyEnsaasLicense = new VerifyEnsaasLicense();
+    	boolean res = verifyEnsaasLicense.verifyWithActiveInfo();
     	if(res == false){
     	    LOG.info("authcode verify fail!");
     	    //verify local license
@@ -147,6 +149,7 @@ public class LeshanStandalone {
                 LOG.info("no license found!");
             }
         }else{
+    	    verifyEnsaasLicense.timerVerifyLicense();
             LOG.error("authcode verify success!");
         }
     	lwServer = new LeshanServer(mqttBrokerAddress, endpointID, applicationID);
@@ -294,9 +297,28 @@ public class LeshanStandalone {
     
     private void startJettyServer() {
     	// now prepare and start jetty
-        String webPort = System.getenv("PORT");
-        if (!StringUtils.isEmpty(webPort)) {
-            PORT = webPort;
+//        String webPort = System.getenv("APPHUB_PORT");
+
+//        if (!StringUtils.isEmpty(webPort)) {
+//            PORT = webPort;
+//        }
+        Properties properties = new Properties();
+        FileInputStream in = null;
+        try {
+            in = new FileInputStream("server.conf");
+            //properties.load(Thread.currentThread().getContextClassLoader().getResourceAsStream("server.conf"));
+            properties.load(in);
+            PORT = properties.getProperty("SERVER_PORT").trim();
+        } catch (IOException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if(null != in) {
+                    in.close();
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
         }
 
 //        String appType = System.getProperty("user.dir") + "/androidDM";

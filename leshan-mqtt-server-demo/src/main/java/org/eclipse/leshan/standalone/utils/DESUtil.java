@@ -14,7 +14,7 @@ public class DESUtil {
     private static final String KEY_ALGORITHM = "DES";
     private static final String DEFAULT_CIPHER_ALGORITHM = "DES/ECB/PKCS5Padding";
     private static String secretKey = "ahc*5f/8";
-    public static String licenseKey = "jinxin13";
+    public static String licenseKey = "apphub13";
     /**
      * encrypt
      * @param data
