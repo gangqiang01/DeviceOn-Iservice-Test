@@ -1419,15 +1419,30 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
-        while(!WebSSHServiceImpl.portMap.containsKey(endpoint)){
+
+        int i = 0;
+        while(i<5&& !WebSSHServiceImpl.portMap.containsKey(endpoint)){
             Random random = new Random();
-            int tport = (int) (random.nextDouble() * 10000) + 10000;
-            if(!SystemUtil.isPortUsing(terminalIp, tport)){
+            int tport = (int) (random.nextDouble() * 500) + 50000;
+            boolean flag = false;
+            for(String key : WebSSHServiceImpl.portMap.keySet()){
+                if(Integer.valueOf(WebSSHServiceImpl.portMap.get(key)) == tport){
+                    flag = true;
+                }
+            }
+            if(!SystemUtil.isPortUsing("127.0.0.1", tport)&& !flag){
                 WebSSHServiceImpl.portMap.put(endpoint, String.valueOf(tport));
                 WebSSHServiceImpl.ipMap.put(endpoint, terminalIp);
+            }else{
+                i++;
             }
+        }
 
-
+        if(!WebSSHServiceImpl.portMap.containsKey(endpoint)){
+            String response = ResponseError.genResponseError("Not create terminal port");
+            resp.setContentType("application/json");
+            resp.getOutputStream().write(response.getBytes("UTF-8"));
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         }
         JSONObject tJson = new JSONObject();
         tJson.put("port", WebSSHServiceImpl.portMap.get(endpoint));
@@ -1481,17 +1496,27 @@ public class ClientServlet extends CommonServlet {
     private void put_1_stopNpc(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
         String endpoint = body.getReqBodyValue("endpoint");
         String target = body.getReqBodyValue("target");
+        String protocol = body.getReqBodyValue("protocol");
         if(StringUtils.isBlank(endpoint)||StringUtils.isBlank(target)){
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
+        String port = WebSSHServiceImpl.portMap.get(endpoint);
+        JSONObject json = new JSONObject();
+        json.put("port", port);
+        json.put("protocol", protocol);
         WebSSHServiceImpl.portMap.remove(endpoint);
         try {
             Client client = server.getClientRegistry().get(endpoint);
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+            if(StringUtils.isBlank(port)){
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("Agent npc server not start")).flush();
+                return;
+            }
             LwM2mResponse cResponse = server.send(client, new WriteRequest(target,
-                    new LwM2mResource(rscId, Value.newStringValue("")), null, true));
+                    new LwM2mResource(rscId, Value.newStringValue(json.toString())), null, true));
             String response = null;
             if (cResponse == null) {
                 response = ResponseError.genResponseError("Mqtt request timeout");

@@ -33,7 +33,7 @@ public class CommonServlet extends HttpServlet
             HttpSession session = httpServletRequest.getSession();
             String username = JwtUtil.getSubject(httpServletRequest, token);
             uname = (String)session.getAttribute("username");
-            if(username == null || !uname.equals(username)){
+            if(username == null){
                 return false;
             }
         }catch(Exception e){

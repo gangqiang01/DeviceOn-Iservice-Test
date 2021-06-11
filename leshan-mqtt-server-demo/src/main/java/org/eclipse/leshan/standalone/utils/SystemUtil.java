@@ -172,7 +172,7 @@ public class SystemUtil {
             Socket socket = new Socket(Address, port);  //建立一个Socket连接
             flag = true;
         } catch (IOException e) {
-
+            LOG.error("isPortUsing:"+e.getMessage());
         }
         return flag;
     }
