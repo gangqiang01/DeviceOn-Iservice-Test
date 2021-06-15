@@ -1414,43 +1414,79 @@ public class ClientServlet extends CommonServlet {
         String sshIp = body.getReqBodyValue("sshIp");
         String sshPort = body.getReqBodyValue("sshPort");
 
-        if(StringUtils.isBlank(endpoint)|| StringUtils.isBlank(terminalIp)){
+        if(StringUtils.isBlank(endpoint)|| StringUtils.isBlank(terminalIp)||StringUtils.isBlank(protocol)){
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
 
-        int i = 0;
-        while(i<5&& !WebSSHServiceImpl.portMap.containsKey(endpoint)){
-            Random random = new Random();
-            int tport = (int) (random.nextDouble() * 500) + 50000;
-            boolean flag = false;
-            for(String key : WebSSHServiceImpl.portMap.keySet()){
-                if(Integer.valueOf(WebSSHServiceImpl.portMap.get(key)) == tport){
-                    flag = true;
+        String proxyPort = "";
+        //tcp port: 50000-50500  http port: 40000-40500
+        if(protocol.equals("tcp")){
+            int i = 0;
+            while(i<5&& !WebSSHServiceImpl.portMap.containsKey(endpoint)){
+                Random random = new Random();
+
+                int tport = (int) (random.nextDouble() * 500) + 50000;
+                boolean flag = false;
+                for(String key : WebSSHServiceImpl.portMap.keySet()){
+                    if(Integer.valueOf(WebSSHServiceImpl.portMap.get(key)) == tport){
+                        flag = true;
+                    }
+                }
+                if(!SystemUtil.isPortUsing("127.0.0.1", tport)&& !flag){
+                    WebSSHServiceImpl.portMap.put(endpoint, String.valueOf(tport));
+                    WebSSHServiceImpl.ipMap.put(endpoint, terminalIp);
+                }else{
+                    i++;
                 }
             }
-            if(!SystemUtil.isPortUsing("127.0.0.1", tport)&& !flag){
-                WebSSHServiceImpl.portMap.put(endpoint, String.valueOf(tport));
-                WebSSHServiceImpl.ipMap.put(endpoint, terminalIp);
-            }else{
-                i++;
+
+            if(!WebSSHServiceImpl.portMap.containsKey(endpoint)){
+                String response = ResponseError.genResponseError("Not create terminal port");
+                resp.setContentType("application/json");
+                resp.getOutputStream().write(response.getBytes("UTF-8"));
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                return;
             }
+
+            proxyPort = WebSSHServiceImpl.portMap.get(endpoint);
+        }else{
+            int i = 0;
+            while(i<5&& !WebSSHServiceImpl.httpPortMap.containsKey(endpoint)){
+                Random random = new Random();
+
+                int tport = (int) (random.nextDouble() * 500) + 50500;
+                boolean flag = false;
+                for(String key : WebSSHServiceImpl.httpPortMap.keySet()){
+                    if(Integer.valueOf(WebSSHServiceImpl.httpPortMap.get(key)) == tport){
+                        flag = true;
+                    }
+                }
+                if(!SystemUtil.isPortUsing("127.0.0.1", tport)&& !flag){
+                    WebSSHServiceImpl.httpPortMap.put(endpoint, String.valueOf(tport));
+                    WebSSHServiceImpl.ipMap.put(endpoint, terminalIp);
+                }else{
+                    i++;
+                }
+            }
+
+            if(!WebSSHServiceImpl.httpPortMap.containsKey(endpoint)){
+                String response = ResponseError.genResponseError("Not create terminal port");
+                resp.setContentType("application/json");
+                resp.getOutputStream().write(response.getBytes("UTF-8"));
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                return;
+            }
+            proxyPort = WebSSHServiceImpl.httpPortMap.get(endpoint);
         }
 
-        if(!WebSSHServiceImpl.portMap.containsKey(endpoint)){
-            String response = ResponseError.genResponseError("Not create terminal port");
-            resp.setContentType("application/json");
-            resp.getOutputStream().write(response.getBytes("UTF-8"));
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        }
         JSONObject tJson = new JSONObject();
-        tJson.put("port", WebSSHServiceImpl.portMap.get(endpoint));
-
+        tJson.put("port", proxyPort);
         tJson.put("ip", terminalIp);
         tJson.put("sshIp", sshIp);
         tJson.put("sshPort", sshPort);
-        tJson.put("protocol", protocol);
+        tJson.put("protocol", "tcp");
         try {
             Client client = server.getClientRegistry().get(endpoint);
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
@@ -1464,10 +1500,17 @@ public class ClientServlet extends CommonServlet {
                 resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 return;
             } else {
-                if(cResponse.getCode().equals(ResponseCode.CHANGED)){
+                if(cResponse.getCode().equals(ResponseCode.CHANGED)
+                        ||cResponse.getCode().equals(ResponseCode.CONTENT)
+                        ||cResponse.getCode().equals(ResponseCode.CREATED)
+                        ||cResponse.getCode().equals(ResponseCode.DELETED)){
                     response = this.gson.toJson(cResponse);
                     resp.setContentType("application/json");
-                    resp.getOutputStream().write(response.getBytes("UTF-8"));
+                    JSONObject result = new JSONObject();
+                    result.put("status", ResponseCode.CHANGED.toString());
+                    result.put("proxyPort", proxyPort );
+                    result.put("proxyIp", terminalIp);
+                    resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
                     resp.setStatus(HttpServletResponse.SC_OK);
                     return;
                 }else if(cResponse.getCode().equals(ResponseCode.NOT_FOUND)){
@@ -1822,7 +1865,6 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
-
 
         //set type
         type = StatusType.WIN_PKG_BATCH;

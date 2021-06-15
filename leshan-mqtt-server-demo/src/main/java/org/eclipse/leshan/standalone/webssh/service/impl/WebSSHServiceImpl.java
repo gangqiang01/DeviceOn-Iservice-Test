@@ -37,6 +37,7 @@ public class WebSSHServiceImpl implements WebSSHService {
     //存放ssh连接信息的map
     private static Map<String, Object> sshMap = new ConcurrentHashMap<>();
     public static Map<String, String> portMap = new ConcurrentHashMap<>();
+    public static Map<String, String> httpPortMap = new ConcurrentHashMap<>();
     public static Map<String, String> ipMap = new ConcurrentHashMap<>();
     private String uuid = "";
     
