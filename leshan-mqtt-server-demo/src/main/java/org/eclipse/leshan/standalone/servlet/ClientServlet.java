@@ -20,6 +20,7 @@ import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 
+import javax.management.StringValueExp;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
@@ -1419,67 +1420,85 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
-
         String proxyPort = "";
-        //tcp port: 50000-50500  http port: 40000-40500
-        if(protocol.equals("tcp")){
-            int i = 0;
-            while(i<5&& !WebSSHServiceImpl.portMap.containsKey(endpoint)){
-                Random random = new Random();
+        synchronized (LockObject.class){
+            //tcp port: 50000-50500  http port: 50500-51000
+            if(protocol.equals("tcp")){
+                if(WebSSHServiceImpl.portMap.containsKey(endpoint)){
+                    String count =  WebSSHServiceImpl.portCount.get(endpoint);
+                    int num = Integer.valueOf(count);
+                    num++;
+                    WebSSHServiceImpl.portCount.put(endpoint, String.valueOf(num));
+                }else{
+                    int i = 0;
+                    while(i<5){
+                        Random random = new Random();
 
-                int tport = (int) (random.nextDouble() * 500) + 50000;
-                boolean flag = false;
-                for(String key : WebSSHServiceImpl.portMap.keySet()){
-                    if(Integer.valueOf(WebSSHServiceImpl.portMap.get(key)) == tport){
-                        flag = true;
+                        int tport = (int) (random.nextDouble() * 500) + 50000;
+                        boolean flag = false;
+                        for(String key : WebSSHServiceImpl.portMap.keySet()){
+                            if(Integer.valueOf(WebSSHServiceImpl.portMap.get(key)) == tport){
+                                flag = true;
+                            }
+                        }
+                        if(!SystemUtil.isPortUsing("127.0.0.1", tport)&& !flag){
+                            WebSSHServiceImpl.portMap.put(endpoint, String.valueOf(tport));
+                            WebSSHServiceImpl.ipMap.put(endpoint, terminalIp);
+                            WebSSHServiceImpl.portCount.put(endpoint, String.valueOf(0));
+                        }else{
+                            i++;
+                        }
                     }
                 }
-                if(!SystemUtil.isPortUsing("127.0.0.1", tport)&& !flag){
-                    WebSSHServiceImpl.portMap.put(endpoint, String.valueOf(tport));
-                    WebSSHServiceImpl.ipMap.put(endpoint, terminalIp);
-                }else{
-                    i++;
+
+                if(!WebSSHServiceImpl.portMap.containsKey(endpoint)){
+                    String response = ResponseError.genResponseError("Not create terminal port");
+                    resp.setContentType("application/json");
+                    resp.getOutputStream().write(response.getBytes("UTF-8"));
+                    resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                    return;
                 }
-            }
 
-            if(!WebSSHServiceImpl.portMap.containsKey(endpoint)){
-                String response = ResponseError.genResponseError("Not create terminal port");
-                resp.setContentType("application/json");
-                resp.getOutputStream().write(response.getBytes("UTF-8"));
-                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                return;
-            }
+                proxyPort = WebSSHServiceImpl.portMap.get(endpoint);
+            }else{
+                if(WebSSHServiceImpl.httpPortMap.containsKey(endpoint)){
+                    String count =  WebSSHServiceImpl.httpPortCount.get(endpoint);
+                    int num = Integer.valueOf(count);
+                    num++;
+                    WebSSHServiceImpl.httpPortCount.put(endpoint, String.valueOf(num));
+                }else {
+                    int i = 0;
+                    while (i < 5 && !WebSSHServiceImpl.httpPortMap.containsKey(endpoint)) {
+                        Random random = new Random();
 
-            proxyPort = WebSSHServiceImpl.portMap.get(endpoint);
-        }else{
-            int i = 0;
-            while(i<5&& !WebSSHServiceImpl.httpPortMap.containsKey(endpoint)){
-                Random random = new Random();
-
-                int tport = (int) (random.nextDouble() * 500) + 50500;
-                boolean flag = false;
-                for(String key : WebSSHServiceImpl.httpPortMap.keySet()){
-                    if(Integer.valueOf(WebSSHServiceImpl.httpPortMap.get(key)) == tport){
-                        flag = true;
+                        int tport = (int) (random.nextDouble() * 500) + 50500;
+                        boolean flag = false;
+                        for (String key : WebSSHServiceImpl.httpPortMap.keySet()) {
+                            if (Integer.valueOf(WebSSHServiceImpl.httpPortMap.get(key)) == tport) {
+                                flag = true;
+                            }
+                        }
+                        if (!SystemUtil.isPortUsing("127.0.0.1", tport) && !flag) {
+                            WebSSHServiceImpl.httpPortMap.put(endpoint, String.valueOf(tport));
+                            WebSSHServiceImpl.ipMap.put(endpoint, terminalIp);
+                            WebSSHServiceImpl.httpPortCount.put(endpoint, String.valueOf(0));
+                        } else {
+                            i++;
+                        }
                     }
                 }
-                if(!SystemUtil.isPortUsing("127.0.0.1", tport)&& !flag){
-                    WebSSHServiceImpl.httpPortMap.put(endpoint, String.valueOf(tport));
-                    WebSSHServiceImpl.ipMap.put(endpoint, terminalIp);
-                }else{
-                    i++;
-                }
-            }
 
-            if(!WebSSHServiceImpl.httpPortMap.containsKey(endpoint)){
-                String response = ResponseError.genResponseError("Not create terminal port");
-                resp.setContentType("application/json");
-                resp.getOutputStream().write(response.getBytes("UTF-8"));
-                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                return;
+                if(!WebSSHServiceImpl.httpPortMap.containsKey(endpoint)){
+                    String response = ResponseError.genResponseError("Not create terminal port");
+                    resp.setContentType("application/json");
+                    resp.getOutputStream().write(response.getBytes("UTF-8"));
+                    resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                    return;
+                }
+                proxyPort = WebSSHServiceImpl.httpPortMap.get(endpoint);
             }
-            proxyPort = WebSSHServiceImpl.httpPortMap.get(endpoint);
         }
+
 
         JSONObject tJson = new JSONObject();
         tJson.put("port", proxyPort);
@@ -1545,22 +1564,64 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
-        String port = WebSSHServiceImpl.portMap.get(endpoint);
-        JSONObject json = new JSONObject();
-        json.put("port", port);
-        json.put("protocol", protocol);
-        WebSSHServiceImpl.portMap.remove(endpoint);
+        String port = "";
         try {
             Client client = server.getClientRegistry().get(endpoint);
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
-            if(StringUtils.isBlank(port)){
-                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                resp.getWriter().format(ResponseError.genResponseError("Agent npc server not start")).flush();
-                return;
+            synchronized (LockObject.class){
+                if(protocol.equals("tcp"))
+                    port = WebSSHServiceImpl.portMap.get(endpoint);
+                else
+                    port = WebSSHServiceImpl.httpPortMap.get(endpoint);
+
+                if(StringUtils.isBlank(port)){
+                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                    resp.getWriter().format(ResponseError.genResponseError("Agent npc server not start")).flush();
+                    return;
+                }
+
+                if(protocol.equals("tcp")){
+                    String count = WebSSHServiceImpl.portCount.get(endpoint);
+                    int num = Integer.valueOf(count);
+                    if(num == 0){
+                        WebSSHServiceImpl.portMap.remove(endpoint);
+                        WebSSHServiceImpl.portCount.remove(endpoint);
+                    }else{
+                        num--;
+                        WebSSHServiceImpl.portCount.put(endpoint,String.valueOf(num));
+                        resp.setContentType("application/json");
+                        JSONObject result = new JSONObject();
+                        result.put("status", ResponseCode.CHANGED.toString());
+                        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+                        resp.setStatus(HttpServletResponse.SC_OK);
+                        return;
+                    }
+
+                }else{
+                    String count = WebSSHServiceImpl.httpPortCount.get(endpoint);
+                    int num = Integer.valueOf(count);
+                    if(num == 0){
+                        WebSSHServiceImpl.httpPortMap.remove(endpoint);
+                        WebSSHServiceImpl.httpPortCount.remove(endpoint);
+                    }else{
+                        num--;
+                        WebSSHServiceImpl.httpPortCount.put(endpoint,String.valueOf(num));
+                        resp.setContentType("application/json");
+                        JSONObject result = new JSONObject();
+                        result.put("status", ResponseCode.CHANGED.toString());
+                        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+                        resp.setStatus(HttpServletResponse.SC_OK);
+                        return;
+                    }
+                }
             }
+            JSONObject json = new JSONObject();
+            json.put("port", port);
+            json.put("protocol", "tcp");
             LwM2mResponse cResponse = server.send(client, new WriteRequest(target,
                     new LwM2mResource(rscId, Value.newStringValue(json.toString())), null, true));
             String response = null;
+
             if (cResponse == null) {
                 response = ResponseError.genResponseError("Mqtt request timeout");
                 resp.setContentType("application/json");
@@ -1568,7 +1629,6 @@ public class ClientServlet extends CommonServlet {
                 resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 return;
             } else {
-
                 if(cResponse.getCode().equals(ResponseCode.CHANGED)
                         ||cResponse.getCode().equals(ResponseCode.CONTENT)
                         ||cResponse.getCode().equals(ResponseCode.CREATED)
@@ -2571,8 +2631,6 @@ public class ClientServlet extends CommonServlet {
                     }
 
                     String fullUrl = null;
-
-
                     ExecContext execContext = new ExecContext(value);
                     execContext.setEndpoint(clientEndpoint);
                     execContext.setTaskName(taskname);
