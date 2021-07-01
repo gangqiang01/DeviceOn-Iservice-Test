@@ -17,4 +17,5 @@ bin/
 leshan-core/ddffiles
 vnctoken/
 leshan-mqtt-server-demo/src/main/resources/m2mlink/
-androidDM
+androidDM/
+logs/
