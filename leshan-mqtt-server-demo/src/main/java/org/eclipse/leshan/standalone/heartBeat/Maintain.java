@@ -68,7 +68,7 @@ public class Maintain implements Runnable {
                     Long timeout = timeStamp - Long.valueOf(saveTimeStamp);
                     if(timeout > HEARTBEAT_TIMEOUT){
                         maintainMap.remove(endpoint);
-                        LOG.info("[maintain heartbeat]set offline, endpointId = " + endpoint);
+//                        LOG.info("[maintain heartbeat]set offline, endpointId = " + endpoint);
                         clientRegistry.deregisterClientByEp(endpoint);
                     }
                 }

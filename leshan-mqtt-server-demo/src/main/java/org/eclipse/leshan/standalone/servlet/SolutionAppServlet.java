@@ -218,7 +218,6 @@ public class SolutionAppServlet extends CommonServlet {
                 fileInputStream.close();
             }
         }
-
         resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         resp.getWriter().format(ResponseError.genResponseError("Get icon error")).flush();
         return;

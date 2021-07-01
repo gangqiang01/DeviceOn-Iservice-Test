@@ -29,6 +29,9 @@ public class CommonServlet extends HttpServlet
 
     private boolean isValid(HttpServletRequest httpServletRequest, String token){
         try{
+            if(token == null|| token.equals("")){
+                return false;
+            }
             String uname;
             HttpSession session = httpServletRequest.getSession();
             String username = JwtUtil.getSubject(httpServletRequest, token);

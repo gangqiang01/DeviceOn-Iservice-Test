@@ -120,7 +120,7 @@ public class EventServlet extends HttpServlet {
         public void cancelled(Observation observation) {
             String data = new StringBuffer("{\"ep\":\"").append(observation.getClient().getEndpoint())
                     .append("\",\"res\":\"").append(observation.getPath().toString()).append("}").toString();
-            LOG.info("delObservation: " + data);
+//            LOG.info("delObservation: " + data);
             sendEvent(EVENT_DELOBSERVE, data, observation.getClient().getEndpoint());
         }
 
@@ -141,7 +141,7 @@ public class EventServlet extends HttpServlet {
         public void newObservation(Observation observation) {
             String data = new StringBuffer("{\"ep\":\"").append(observation.getClient().getEndpoint())
                     .append("\",\"res\":\"").append(observation.getPath().toString()).append("}").toString();
-            LOG.info("addObservation: " + data);
+//            LOG.info("addObservation: " + data);
             sendEvent(EVENT_ADDOBSERVE, data, observation.getClient().getEndpoint());
         }
     };

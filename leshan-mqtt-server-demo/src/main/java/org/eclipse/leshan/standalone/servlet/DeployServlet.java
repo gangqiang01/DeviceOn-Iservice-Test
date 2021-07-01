@@ -383,7 +383,7 @@ public class DeployServlet extends CommonServlet {
         sb.append(boardname.toLowerCase());
         sb.append("/images.xml");
         String configUrl = sb.toString();
-        LOG.info("config url : " + configUrl);
+//        LOG.info("config url : " + configUrl);
         JSONObject configJson = new JSONObject();
         JSONObject xmlData = ParseOtaxml.parseUrl(configUrl);
         resp.setContentType("application/json");

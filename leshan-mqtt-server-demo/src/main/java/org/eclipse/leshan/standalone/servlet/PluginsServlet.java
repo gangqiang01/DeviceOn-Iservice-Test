@@ -1149,7 +1149,7 @@ public class PluginsServlet extends CommonServlet {
                 ||"application/x-www-form-urlencoded".equals(contentType)) {
 //            String content = IOUtils.toString(req.getInputStream(), parameters.get("charset"));
             String content = parseRequestBody.getReqJsonContent();
-            LOG.info("content="+content);
+//            LOG.info("content="+content);
             HttpSession session = req.getSession();
             // hook end
             LwM2mNode node = null;

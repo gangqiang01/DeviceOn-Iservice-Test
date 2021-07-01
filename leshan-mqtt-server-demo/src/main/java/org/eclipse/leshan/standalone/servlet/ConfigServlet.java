@@ -439,7 +439,7 @@ public class ConfigServlet extends CommonServlet {
                             ||fileItem.getName().lastIndexOf("jpg")>-1
                     ||fileItem.getName().lastIndexOf("jpeg")>-1
                     ||fileItem.getName().lastIndexOf("svg")>-1){
-                        LOG.info("fieldName:"+fileItem.getFieldName());
+//                        LOG.info("fieldName:"+fileItem.getFieldName());
                         if(fileItem.getFieldName().equals("leftIcon")){
                             iconAddress = leftIconAddress;
                         }else if(fileItem.getFieldName().equals("rightIcon")){
@@ -456,7 +456,7 @@ public class ConfigServlet extends CommonServlet {
                         leftFile.renameTo(new File(iconAddress+".bk"));
                         OutputStream out = null, loginout = null;
                         InputStream filecontent = null;
-                        LOG.info("iconAddress:"+iconAddress);
+//                        LOG.info("iconAddress:"+iconAddress);
                         try {
                             File iconFile = new File(iconAddress);
                             out = new FileOutputStream(iconFile);

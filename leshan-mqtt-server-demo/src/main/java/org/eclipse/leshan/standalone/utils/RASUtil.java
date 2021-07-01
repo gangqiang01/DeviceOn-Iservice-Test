@@ -24,7 +24,7 @@ public class RASUtil {
     //公钥加密
     public static String encrypt(String json, String pubKey){
         try{
-            LOG.info("encryotJson:"+json);
+//            LOG.info("encryotJson:"+json);
             byte[] rsaPublicKey = Base64.decodeBase64(pubKey);
             X509EncodedKeySpec x509EncodedKeySpec =new X509EncodedKeySpec(rsaPublicKey);
             KeyFactory keyFactory=KeyFactory.getInstance("RSA");
