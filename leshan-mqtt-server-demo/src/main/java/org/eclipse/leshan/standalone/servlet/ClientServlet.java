@@ -729,7 +729,7 @@ public class ClientServlet extends CommonServlet {
         }
 
         resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        resp.getWriter().format(ResponseError.genResponseError("Get icon error")).flush();
+        resp.getWriter().format(ResponseError.genResponseError("Get log file error")).flush();
         return;
     }
 
@@ -1422,7 +1422,7 @@ public class ClientServlet extends CommonServlet {
         }
         String proxyPort = "";
         synchronized (LockObject.class){
-            //tcp port: 50000-50500  http port: 50500-51000
+            //tcp port: 50500-50600  http port: 50600-50700
             if(protocol.equals("tcp")){
                 if(WebSSHServiceImpl.portMap.containsKey(endpoint)){
                     String count =  WebSSHServiceImpl.portCount.get(endpoint);
@@ -1434,7 +1434,7 @@ public class ClientServlet extends CommonServlet {
                     while(i<5){
                         Random random = new Random();
 
-                        int tport = (int) (random.nextDouble() * 500) + 50000;
+                        int tport = (int) (random.nextDouble() * 100) + 50500;
                         boolean flag = false;
                         for(String key : WebSSHServiceImpl.portMap.keySet()){
                             if(Integer.valueOf(WebSSHServiceImpl.portMap.get(key)) == tport){
@@ -1445,6 +1445,7 @@ public class ClientServlet extends CommonServlet {
                             WebSSHServiceImpl.portMap.put(endpoint, String.valueOf(tport));
                             WebSSHServiceImpl.ipMap.put(endpoint, terminalIp);
                             WebSSHServiceImpl.portCount.put(endpoint, String.valueOf(0));
+                            break;
                         }else{
                             i++;
                         }
@@ -1468,10 +1469,10 @@ public class ClientServlet extends CommonServlet {
                     WebSSHServiceImpl.httpPortCount.put(endpoint, String.valueOf(num));
                 }else {
                     int i = 0;
-                    while (i < 5 && !WebSSHServiceImpl.httpPortMap.containsKey(endpoint)) {
+                    while (i < 5 ) {
                         Random random = new Random();
 
-                        int tport = (int) (random.nextDouble() * 500) + 50500;
+                        int tport = (int) (random.nextDouble() * 100) + 50600;
                         boolean flag = false;
                         for (String key : WebSSHServiceImpl.httpPortMap.keySet()) {
                             if (Integer.valueOf(WebSSHServiceImpl.httpPortMap.get(key)) == tport) {
@@ -1482,6 +1483,7 @@ public class ClientServlet extends CommonServlet {
                             WebSSHServiceImpl.httpPortMap.put(endpoint, String.valueOf(tport));
                             WebSSHServiceImpl.ipMap.put(endpoint, terminalIp);
                             WebSSHServiceImpl.httpPortCount.put(endpoint, String.valueOf(0));
+                            break;
                         } else {
                             i++;
                         }

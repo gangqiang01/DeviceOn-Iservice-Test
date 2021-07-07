@@ -22,6 +22,8 @@ public class DeviceGroupBean implements IDeviceGroupBean{
 		Transaction tx = session.beginTransaction();
 		if(null == group) return false;
 		try{
+			Date dt = new Date();
+			group.setTs(dt.getTime());
 	        session.save(group);
 	        tx.commit();
 	        session.close();

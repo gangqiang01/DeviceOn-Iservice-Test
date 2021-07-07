@@ -14,6 +14,7 @@ public class DeviceGroup implements java.io.Serializable {
 	private String description;
 	private String type;
 	private User user;
+	private long ts;
 
 	private long online;
 	private long total;
@@ -63,7 +64,15 @@ public class DeviceGroup implements java.io.Serializable {
 		this.gid = gid;
 	}
 
-	
+	@Column(name = "ts")
+	public Long getTs() {
+		return this.ts;
+	}
+
+	public void setTs(Long ts) {
+		this.ts = ts;
+	}
+
 	@Column(name = "name", unique = true, length = 256)
 	public String getName() {
 		return this.name;
