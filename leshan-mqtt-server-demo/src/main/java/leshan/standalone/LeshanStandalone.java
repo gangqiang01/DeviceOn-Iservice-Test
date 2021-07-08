@@ -189,6 +189,8 @@ public class LeshanStandalone {
         // add default user and devicegroup
         user = new User(defName, encodePwd);
         user.setRole(0);
+        user.setIsvpn(0);
+        user.setIsShow(0);
         group = new DeviceGroup(DEFAULTGROUP);
         group.setType("mix");
         group.setDescription("default group in server");

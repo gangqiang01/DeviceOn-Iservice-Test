@@ -124,7 +124,6 @@ public class User implements java.io.Serializable {
 	public void setVncPort(String vncPort){
 		this.vncPort = vncPort;
 	}
-
 	public int getIsvpn(){
 		return this.isvpn;
 	}
@@ -146,7 +145,7 @@ public class User implements java.io.Serializable {
 	public void setMenu(String menu) {
 		this.menu = menu;
 	}
-//0: false, 1:true
+	//0: show, 1:not show
 	public int getIsShow(){
 		return this.isShow;
 	}
