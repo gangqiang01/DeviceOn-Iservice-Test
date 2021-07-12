@@ -299,11 +299,6 @@ public class LeshanStandalone {
     
     private void startJettyServer() {
     	// now prepare and start jetty
-//        String webPort = System.getenv("APPHUB_PORT");
-
-//        if (!StringUtils.isEmpty(webPort)) {
-//            PORT = webPort;
-//        }
         Properties properties = new Properties();
         FileInputStream in = null;
         try {

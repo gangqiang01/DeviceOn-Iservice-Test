@@ -163,6 +163,21 @@ public class UserBean implements IUserBean{
 	}
 
 	@Override
+	public List<User> getUserByRole(int role) {
+		List<User> list = new ArrayList<User>();
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			list = (List<User>)session.createQuery("select d from User d where d.role=?").setInteger(0, role).list();
+		}catch(Exception ex){
+			System.out.println("[UserBean][getUserByRole] exception" + ex.toString());
+			return null;
+		}
+		session.close();
+		return list;
+	}
+
+	@Override
 	public User[] getUserAllByPage(int currentPage, int limit) {
 		List<User> list = new ArrayList<User>();
 		User[] userArray = null;
@@ -178,6 +193,7 @@ public class UserBean implements IUserBean{
 		}catch(Exception ex){
 			System.out.println("[UserBean][getUserAllByPage] exception" + ex.toString());
 		}
+		session.close();
 		return userArray;
 	}
 
@@ -191,6 +207,7 @@ public class UserBean implements IUserBean{
 		}catch(Exception ex){
 			System.out.println("[UserBean][getUserAllByPage] exception" + ex.toString());
 		}
+		session.close();
 		return res;
 	}
 
@@ -232,6 +249,7 @@ public class UserBean implements IUserBean{
 		}catch(Exception ex){
 			System.out.println("[UserBean][getUserByPageAndKeywords] exception" + ex.toString());
 		}
+		session.close();
 		return userArray;
 	}
 
@@ -252,6 +270,7 @@ public class UserBean implements IUserBean{
 		}catch(Exception ex){
 			System.out.println("[UserBean][getUserCountByKeywords] exception" + ex.toString());
 		}
+		session.close();
 		return res;
 	}
 }

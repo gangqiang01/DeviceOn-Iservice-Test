@@ -44,4 +44,44 @@ public class AES {
 		byte[] result = cipher.doFinal(Base64.decodeBase64(sSrc));
 		return new String(result);
 	}
+
+
+
+	public static String Encrypt(String sSrc, String skey) throws Exception {
+
+		if (skey == null) {
+			System.out.println("key is null");
+			return null;
+		}
+		// check key size
+		if (skey.length() < 24) {
+			System.out.println(" key size must be length greater then 24");
+			return null;
+		}
+		byte[] raw = skey.getBytes();
+		SecretKeySpec skeySpec = new SecretKeySpec(raw, "AES");
+		Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5Padding");
+		cipher.init(Cipher.ENCRYPT_MODE, skeySpec);
+		byte[] result = cipher.doFinal(sSrc.getBytes());
+		return Base64.encodeBase64String(result);
+	}
+
+	public static String Decrypt(String sSrc, String skey) throws Exception {
+
+		if (skey == null) {
+			System.out.println("key is null");
+			return null;
+		}
+		// check key size
+		if (skey.length() < 24) {
+			System.out.println(" key size must be length greater then 24");
+			return null;
+		}
+		byte[] raw = skey.getBytes();
+		SecretKeySpec skeySpec = new SecretKeySpec(raw, "AES");
+		Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5Padding");
+		cipher.init(Cipher.DECRYPT_MODE, skeySpec);
+		byte[] result = cipher.doFinal(Base64.decodeBase64(sSrc));
+		return new String(result);
+	}
 }

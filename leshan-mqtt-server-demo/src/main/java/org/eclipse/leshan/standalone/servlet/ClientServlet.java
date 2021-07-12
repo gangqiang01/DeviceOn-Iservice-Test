@@ -77,6 +77,7 @@ import com.codahale.metrics.Slf4jReporter;
 import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Timer;
 import static com.codahale.metrics.MetricRegistry.name;
+import static leshan.server.mqtt.LeshanServer.getBlobInfo;
 
 /**
  * Service HTTP REST API calls.
@@ -1746,7 +1747,6 @@ public class ClientServlet extends CommonServlet {
         final String pkgName = parseRequestBody.getReqBodyValue("pkgname");
         final String versioncode = parseRequestBody.getReqBodyValue("versioncode");
         final String versionname = parseRequestBody.getReqBodyValue("version");
-        final String downloadUrl = parseRequestBody.getReqBodyValue("downloadurl");
         final String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
 
         // check Parameter
@@ -1856,16 +1856,7 @@ public class ClientServlet extends CommonServlet {
                         continue;
                     }
 
-                    String fullUrl = null;
-                    if(downloadPath != null){
-                        if(downloadPath.indexOf("http://") >-1){
-                            fullUrl = downloadPath;
-                        }else{
-                            fullUrl = String.format("%s%s", downloadUrl, downloadPath);
-                        }
-                    }
-
-                    InstallApkContext installApkContext = new InstallApkContext(fullUrl);
+                    InstallApkContext installApkContext = new InstallApkContext(String.format("%s/%s", downloadPath, filename));
                     installApkContext.setEndpoint(clientEndpoint);
                     installApkContext.setTaskName(taskname);
                     installApkContext.setVersionCode(versioncode);
@@ -1915,7 +1906,6 @@ public class ClientServlet extends CommonServlet {
         final String projectName = parseRequestBody.getReqBodyValue("projectname");
         final String version = parseRequestBody.getReqBodyValue("version");
         final String tool = parseRequestBody.getReqBodyValue("tool");
-        final String downloadUrl = parseRequestBody.getReqBodyValue("downloadurl");
         final String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
 
         // check Parameter
@@ -1927,6 +1917,7 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
+
 
         //set type
         type = StatusType.WIN_PKG_BATCH;
@@ -2013,16 +2004,7 @@ public class ClientServlet extends CommonServlet {
                         continue;
                     }
 
-                    String fullUrl = null;
-                    if(downloadPath != null){
-                        if(downloadPath.indexOf("http://") >-1){
-                            fullUrl = downloadPath;
-                        }else{
-                            fullUrl = String.format("%s%s", downloadUrl, downloadPath);
-                        }
-                    }
-
-                    InstallApkContext installApkContext = new InstallApkContext(fullUrl);
+                    InstallApkContext installApkContext = new InstallApkContext(downloadPath);
                     installApkContext.setEndpoint(clientEndpoint);
                     installApkContext.setTaskName(taskname);
                     installApkContext.setTarget(target);
@@ -2071,7 +2053,6 @@ public class ClientServlet extends CommonServlet {
         final String taskname = parseRequestBody.getReqBodyValue("taskname");
         final String projectName = parseRequestBody.getReqBodyValue("projectname");
         final String version = parseRequestBody.getReqBodyValue("version");
-        final String downloadUrl = parseRequestBody.getReqBodyValue("downloadurl");
         final String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
 
         // check Parameter
@@ -2185,16 +2166,7 @@ public class ClientServlet extends CommonServlet {
                         continue;
                     }
 
-                    String fullUrl = null;
-                    if(downloadPath != null){
-                        if(downloadPath.indexOf("http://") >-1){
-                            fullUrl = downloadPath;
-                        }else{
-                            fullUrl = String.format("%s%s", downloadUrl, downloadPath);
-                        }
-                    }
-
-                    InstallApkContext installApkContext = new InstallApkContext(fullUrl);
+                    InstallApkContext installApkContext = new InstallApkContext(downloadPath);
                     installApkContext.setEndpoint(clientEndpoint);
                     installApkContext.setTaskName(taskname);
                     installApkContext.setTarget(target);
@@ -2241,7 +2213,6 @@ public class ClientServlet extends CommonServlet {
         final String taskname = parseRequestBody.getReqBodyValue("taskname");
         final String productName = parseRequestBody.getReqBodyValue("productname");
         final String version = parseRequestBody.getReqBodyValue("version");
-        final String downloadUrl = parseRequestBody.getReqBodyValue("downloadurl");
         final String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
         final String type = parseRequestBody.getReqBodyValue("type");
 
@@ -2335,16 +2306,7 @@ public class ClientServlet extends CommonServlet {
                         continue;
                     }
 
-                    String fullUrl = null;
-                    if(downloadPath != null){
-                        if(downloadPath.indexOf("http://") >-1){
-                            fullUrl = downloadPath;
-                        }else{
-                            fullUrl = String.format("%s%s", downloadUrl, downloadPath);
-                        }
-                    }
-
-                    InstallApkContext installApkContext = new InstallApkContext(fullUrl);
+                    InstallApkContext installApkContext = new InstallApkContext(downloadPath);
                     installApkContext.setEndpoint(clientEndpoint);
                     installApkContext.setTaskName(taskname);
                     installApkContext.setTarget(target);
@@ -2391,7 +2353,6 @@ public class ClientServlet extends CommonServlet {
         final String taskname = parseRequestBody.getReqBodyValue("taskname");
         final String filename = parseRequestBody.getReqBodyValue("filename");
         final String savePath = parseRequestBody.getReqBodyValue("savepath");
-        final String downloadUrl = parseRequestBody.getReqBodyValue("downloadurl");
         final String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
 
         // check Parameter
@@ -2399,7 +2360,6 @@ public class ClientServlet extends CommonServlet {
                 || taskname == null|| taskname.equals("")
                 || filename == null|| filename.equals("")
                 || savePath == null|| savePath.equals("")
-                || downloadUrl == null|| downloadUrl.equals("")
                 || downloadPath == null|| downloadPath.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
@@ -2484,16 +2444,7 @@ public class ClientServlet extends CommonServlet {
                         continue;
                     }
 
-                    String fullUrl = null;
-                    if(downloadPath != null){
-                        if(downloadPath.indexOf("http://") >-1){
-                            fullUrl = downloadPath;
-                        }else{
-                            fullUrl = String.format("%s%s", downloadUrl, downloadPath);
-                        }
-                    }
-
-                    DeployFileContext deployFileContext = new DeployFileContext(clientEndpoint, filename, taskname, fullUrl, target);
+                    DeployFileContext deployFileContext = new DeployFileContext(clientEndpoint, filename, taskname, downloadPath, target);
                     deployFileContext.setSavepath(savePath);
 
                     if (server instanceof LeshanServer) {
@@ -2633,6 +2584,8 @@ public class ClientServlet extends CommonServlet {
                     }
 
                     String fullUrl = null;
+
+
                     ExecContext execContext = new ExecContext(value);
                     execContext.setEndpoint(clientEndpoint);
                     execContext.setTaskName(taskname);
@@ -2679,7 +2632,6 @@ public class ClientServlet extends CommonServlet {
         final String tpcomment = parseRequestBody.getReqBodyValue("dpcomment");
         final String tpversion = parseRequestBody.getReqBodyValue("version");
         final String boardname = parseRequestBody.getReqBodyValue("boardName");
-        final String tpbspimageurl = parseRequestBody.getReqBodyValue("bspimageurl");
         final String tpbspimagepath = parseRequestBody.getReqBodyValue("bspimagepath");
 
         // check Parameter
@@ -2687,7 +2639,6 @@ public class ClientServlet extends CommonServlet {
                 || tpdpname == null|| tpdpname.equals("")
                 || tpcomment == null|| tpcomment.equals("")
                 || tpversion == null|| tpversion.equals("")
-                || tpbspimageurl == null|| tpbspimageurl.equals("")
                 || tpbspimagepath == null|| tpbspimagepath.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
@@ -2768,14 +2719,7 @@ public class ClientServlet extends CommonServlet {
                         continue;
                     }
 
-                    // push to queue, must success
-                    String fullUrl = null;
-                    if(tpbspimagepath.indexOf("http://") >-1){
-                        fullUrl = tpbspimagepath;
-                    }else{
-                        fullUrl = String.format("%s%s", tpbspimageurl, tpbspimagepath);
-                    }
-                    DeployContext dpContext = new DeployContext(tpdpname, BSP_DEPLOY_NAME, tpcomment, tpversion, fullUrl, boardname);
+                    DeployContext dpContext = new DeployContext(tpdpname, BSP_DEPLOY_NAME, tpcomment, tpversion, tpbspimagepath, boardname);
                     dpContext.setEndpoint(clientEndpoint);
                     dpContext.setTarget(target);
                     if (server instanceof LeshanServer) {
@@ -2829,7 +2773,6 @@ public class ClientServlet extends CommonServlet {
         String projectName = parseRequestBody.getReqBodyValue("projectname");
         String tool = parseRequestBody.getReqBodyValue("tool");
         String version = parseRequestBody.getReqBodyValue("version");
-        String downloadUrl = parseRequestBody.getReqBodyValue("downloadurl");
         String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
         // check Parameter
         if (clientEndpoint== null|| clientEndpoint.equals("")
@@ -2902,16 +2845,8 @@ public class ClientServlet extends CommonServlet {
         if (!ret) {
             LOG.error("reinstall win pkg error: insert install win pkg status to db failed, devId=" + clientEndpoint);
         }
-        String fullUrl = null;
-        if(downloadPath != null){
-            if(downloadPath.indexOf("http://") >-1){
-                fullUrl = downloadPath;
-            }else{
-                fullUrl = String.format("%s%s", downloadUrl, downloadPath);
-            }
-        }
 
-        InstallApkContext installApkContext = new InstallApkContext(fullUrl);
+        InstallApkContext installApkContext = new InstallApkContext(downloadPath);
         installApkContext.setEndpoint(clientEndpoint);
         installApkContext.setTaskName(taskname);
         installApkContext.setTarget(target);
@@ -2953,7 +2888,6 @@ public class ClientServlet extends CommonServlet {
         String taskname = parseRequestBody.getReqBodyValue("taskname");
         String projectName = parseRequestBody.getReqBodyValue("projectname");
         String version = parseRequestBody.getReqBodyValue("version");
-        String downloadUrl = parseRequestBody.getReqBodyValue("downloadurl");
         String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
         // check Parameter
         if (clientEndpoint== null|| clientEndpoint.equals("")
@@ -3046,16 +2980,9 @@ public class ClientServlet extends CommonServlet {
         if (!ret) {
             LOG.error("reinstallapp error: insert installapp status to db failed, devId=" + clientEndpoint);
         }
-        String fullUrl = null;
-        if(downloadPath != null){
-            if(downloadPath.indexOf("http://") >-1||StringUtils.isBlank(downloadUrl)){
-                fullUrl = downloadPath;
-            }else{
-                fullUrl = String.format("%s%s", downloadUrl, downloadPath);
-            }
-        }
 
-        InstallApkContext installApkContext = new InstallApkContext(fullUrl);
+
+        InstallApkContext installApkContext = new InstallApkContext(downloadPath);
         installApkContext.setEndpoint(clientEndpoint);
         installApkContext.setTaskName(taskname);
         installApkContext.setTarget(target);
@@ -3097,7 +3024,6 @@ public class ClientServlet extends CommonServlet {
         String taskname = parseRequestBody.getReqBodyValue("taskname");
         String productName = parseRequestBody.getReqBodyValue("productname");
         String version = parseRequestBody.getReqBodyValue("version");
-        String downloadUrl = parseRequestBody.getReqBodyValue("downloadurl");
         String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
         // check Parameter
         if (clientEndpoint== null|| clientEndpoint.equals("")
@@ -3167,16 +3093,8 @@ public class ClientServlet extends CommonServlet {
         if (!ret) {
             LOG.error("reinstallapp error: insert installapp status to db failed, devId=" + clientEndpoint);
         }
-        String fullUrl = null;
-        if(downloadPath != null){
-            if(downloadPath.indexOf("http://") >-1){
-                fullUrl = downloadPath;
-            }else{
-                fullUrl = String.format("%s%s", downloadUrl, downloadPath);
-            }
-        }
 
-        InstallApkContext installApkContext = new InstallApkContext(fullUrl);
+        InstallApkContext installApkContext = new InstallApkContext(downloadPath);
         installApkContext.setEndpoint(clientEndpoint);
         installApkContext.setTaskName(taskname);
         installApkContext.setTarget(target);
@@ -3218,7 +3136,6 @@ public class ClientServlet extends CommonServlet {
         String pkgName = parseRequestBody.getReqBodyValue("pkgname");
         String versionname = parseRequestBody.getReqBodyValue("version");
         String versioncode = parseRequestBody.getReqBodyValue("versioncode");
-        String downloadUrl = parseRequestBody.getReqBodyValue("downloadurl");
         String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
         // check Parameter
         if (clientEndpoint== null|| clientEndpoint.equals("")
@@ -3291,16 +3208,10 @@ public class ClientServlet extends CommonServlet {
         if (!ret) {
             LOG.error("reinstallapp error: insert installapp status to db failed, devId=" + clientEndpoint);
         }
-        String fullUrl = null;
-        if(downloadPath != null){
-            if(downloadPath.indexOf("http://") >-1){
-                fullUrl = downloadPath;
-            }else{
-                fullUrl = String.format("%s%s", downloadUrl, downloadPath);
-            }
-        }
 
-        InstallApkContext installApkContext = new InstallApkContext(fullUrl);
+
+
+        InstallApkContext installApkContext = new InstallApkContext(String.format("%s/%s", downloadPath, filename));
         installApkContext.setEndpoint(clientEndpoint);
         installApkContext.setVersionCode(versioncode);
         installApkContext.setTaskName(taskname);
@@ -3342,14 +3253,12 @@ public class ClientServlet extends CommonServlet {
         String taskname = parseRequestBody.getReqBodyValue("taskname");
         String filename = parseRequestBody.getReqBodyValue("filename");
         String savePath = parseRequestBody.getReqBodyValue("savepath");
-        String downloadUrl = parseRequestBody.getReqBodyValue("downloadurl");
         String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
         // check Parameter
         if (clientEndpoint== null|| clientEndpoint.equals("")
                 || taskname == null|| taskname.equals("")
                 || filename == null|| filename.equals("")
                 || savePath == null|| savePath.equals("")
-                || downloadUrl == null|| downloadUrl.equals("")
                 || downloadPath == null|| downloadPath.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
@@ -3413,16 +3322,8 @@ public class ClientServlet extends CommonServlet {
         if (!ret) {
             LOG.error("single filedeploy error: insert installapp status to db failed, devId=" + clientEndpoint);
         }
-        String fullUrl = null;
-        if(downloadPath != null){
-            if(downloadPath.indexOf("http://") >-1){
-                fullUrl = downloadPath;
-            }else{
-                fullUrl = String.format("%s%s", downloadUrl, downloadPath);
-            }
-        }
 
-        DeployFileContext deployFileContext = new DeployFileContext(clientEndpoint, filename, taskname, fullUrl, target);
+        DeployFileContext deployFileContext = new DeployFileContext(clientEndpoint, filename, taskname, downloadPath, target);
         deployFileContext.setSavepath(savePath);
         if (server instanceof LeshanServer) {
             boolean fileRet = ((LeshanServer) server).getDeployFileQueue().offer(deployFileContext);
@@ -3550,7 +3451,7 @@ public class ClientServlet extends CommonServlet {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
         String clientEndpoint = null;
         String target = null;
-        String dpname = null, version = null, bspimageurl, bspimagepath, comment = "", boardname;
+        String dpname = null, version = null, bspimagepath, comment = "", boardname;
         if(isReAction){
             clientEndpoint = parseRequestBody.getReqBodyValue("endpoint");
             target = StringUtils.removeStart(req.getPathInfo(),  "/redeploy");
@@ -3565,13 +3466,11 @@ public class ClientServlet extends CommonServlet {
         comment = parseRequestBody.getReqBodyValue("dpcomment");
         version = parseRequestBody.getReqBodyValue("version");
         boardname = parseRequestBody.getReqBodyValue("boardName");
-        bspimageurl = parseRequestBody.getReqBodyValue("bspimageurl");
         bspimagepath = parseRequestBody.getReqBodyValue("bspimagepath");
         // check Parameter
         if (dpname== null|| dpname.equals("")
                 || comment == null|| comment.equals("")
                 || version == null|| version.equals("")
-                || bspimageurl == null|| bspimageurl.equals("")
                 || bspimagepath == null|| bspimagepath.equals("")
                 || clientEndpoint == null || clientEndpoint.equals("")){
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -3798,7 +3697,6 @@ public class ClientServlet extends CommonServlet {
         String wdname = parseRequestBody.getReqBodyValue("wdname");
         String taskname = parseRequestBody.getReqBodyValue("taskname");
         clientEndpoint = parseRequestBody.getReqBodyValue("endpoint");
-        String baseUrl = parseRequestBody.getReqBodyValue("baseurl");
         String stime = parseRequestBody.getReqBodyValue("time");
         if (wdname == null || wdname.equals("") || taskname == null || taskname.equals("") || clientEndpoint == null || clientEndpoint.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -3877,15 +3775,13 @@ public class ClientServlet extends CommonServlet {
             String filename = workorderItem.getFilename();
             String pkgName = workorderItem.getPkgname();
             String versionname = workorderItem.getVersionname();
-            target = workorderItem.getTarget();
-            String address = "";
-            if(target.equals(StatusType.DOCKERCOMPOSE_WD_TARGET)||
-            target.equals(StatusType.DOCKERSWARM_WD_TARGET)){
-                address = String.format("%s%s",baseUrl, workorderItem.getAddress());
-            }else{
-                address = String.format("%s%s/%s",baseUrl, workorderItem.getAddress(), filename );
+            String address = String.format("%s/%s", workorderItem.getAddress(), filename );
+            if(workorderItem.getTarget().equals(StatusType.DOCKERCOMPOSE_WD_TARGET)
+            ||workorderItem.getTarget().equals(StatusType.DOCKERSWARM_WD_TARGET)){
+                address =  workorderItem.getAddress();
             }
 
+            target = workorderItem.getTarget();
             String versioncode = workorderItem.getVersioncode();
 
             // save to db
@@ -4058,7 +3954,6 @@ public class ClientServlet extends CommonServlet {
         final String wdname = parseRequestBody.getReqBodyValue("wdname");
         final String taskname = parseRequestBody.getReqBodyValue("taskname");
         final String gname = parseRequestBody.getReqBodyValue("groupname");
-        final String baseUrl = parseRequestBody.getReqBodyValue("baseurl");
         final String stime = parseRequestBody.getReqBodyValue("time");
         final String isSupOffline = parseRequestBody.getReqBodyValue("isSupportOffline");
 
@@ -4157,17 +4052,13 @@ public class ClientServlet extends CommonServlet {
                         String filename = workorderItem.getFilename();
                         String pkgName = workorderItem.getPkgname();
                         String versionname = workorderItem.getVersionname();
-                        String target = workorderItem.getTarget();
-                        String address = "";
-                        if(target.equals(StatusType.DOCKERCOMPOSE_WD_TARGET)||
-                                target.equals(StatusType.DOCKERSWARM_WD_TARGET)){
-                            address = String.format("%s%s",baseUrl, workorderItem.getAddress());
-                        }else{
-                            address = String.format("%s%s/%s",baseUrl, workorderItem.getAddress(), filename );
+                        String address = String.format("%s/%s", workorderItem.getAddress(), filename);
+                        if(workorderItem.getTarget().equals(StatusType.DOCKERCOMPOSE_WD_TARGET)
+                                ||workorderItem.getTarget().equals(StatusType.DOCKERSWARM_WD_TARGET)){
+                            address =  workorderItem.getAddress();
                         }
-//                        String address = String.format("%s%s/%s",baseUrl, workorderItem.getAddress(), filename );
                         String versioncode = workorderItem.getVersioncode();
-
+                        String target = workorderItem.getTarget();
                         // save to db and when check fail continue
                         if (isChecked) {
                             WorkorderStatus workorderStatus = new WorkorderStatus(taskname, address, pkgName, filename, versionname);
@@ -4740,8 +4631,6 @@ public class ClientServlet extends CommonServlet {
 
         return;
     }
-
-
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -5112,18 +5001,17 @@ public class ClientServlet extends CommonServlet {
                 String bspimageurl = parseRequestBody.getReqBodyValue("bspimageurl");
                 String bspimagepath = parseRequestBody.getReqBodyValue("bspimagepath");
                 String boardname = parseRequestBody.getReqBodyValue("boardName");
-                String fullUrl = null;
-                if(bspimagepath.indexOf("http://") >-1){
-                    fullUrl = bspimagepath;
-                }else{
-                    fullUrl = String.format("%s%s", bspimageurl, bspimagepath);
-                }
+
+
                 JSONObject jsonObj = new JSONObject();
                 jsonObj.put("dpname", dpname);
                 jsonObj.put("dpcomment", comment);
                 jsonObj.put("version", version);
-                jsonObj.put("bspimageurl", fullUrl);
+                jsonObj.put("bspimageurl", bspimagepath);
                 jsonObj.put("productname", boardname);
+                if(bspimagepath.startsWith("s3")){
+                    jsonObj.put(LeshanServer.MSGBODYITEM, getBlobInfo());
+                }
                 content = jsonObj.toString();
                 int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
                 return server.send(client, new WriteRequest(target,

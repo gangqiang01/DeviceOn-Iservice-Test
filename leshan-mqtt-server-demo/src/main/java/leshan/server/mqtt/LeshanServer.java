@@ -47,7 +47,7 @@ import com.advantech.mdm.dbmger.intf.IDeviceExecStatusBean;
 import com.advantech.mdm.dbmger.intf.IPluginsStatusBean;
 import com.advantech.mdm.dbmger.intf.ISolutionAppStatusBean;
 import leshan.server.mqtt.impl.*;
-
+import com.advantech.mdm.dbmger.intf.*;
 import org.eclipse.leshan.ResponseCode;
 import org.eclipse.leshan.core.node.LwM2mResource;
 import org.eclipse.leshan.core.node.Value;
@@ -66,6 +66,7 @@ import org.eclipse.leshan.server.security.SecurityRegistry;
 import org.eclipse.leshan.standalone.heartBeat.Maintain;
 import org.eclipse.leshan.standalone.servlet.*;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
+import org.eclipse.leshan.standalone.servlet.constant.UserRole;
 import org.eclipse.leshan.standalone.utils.*;
 import org.eclipse.leshan.util.Validate;
 import org.eclipse.leshan.server.client.ClientRegistry;
@@ -90,7 +91,7 @@ public class LeshanServer implements LwM2mServer {
     /** Default MQTT port is 1883 but I am using 1885 as 1883 has something else running*/
     public static final int PORT = 1885;
 
-	private static final int QOS = 2;
+	private static final int QOS = 1;
 
 	private static final Logger LOG = LoggerFactory.getLogger(LeshanServer.class);
 
@@ -138,6 +139,8 @@ public class LeshanServer implements LwM2mServer {
     private ArrayBlockingQueue<PluginsBatchScheduleContext>  pluginsbatchScheduleQueue =null;
     private ExecutorService pluginsExecutor = null;
     private Semaphore pluginsSemaphore = null;
+
+    public static final String  MSGBODYITEM = "parameters";
 
     public ArrayBlockingQueue<PluginsBatchScheduleContext> getPluginsbatchScheduleQueue(){
         return pluginsbatchScheduleQueue;
@@ -516,7 +519,39 @@ public class LeshanServer implements LwM2mServer {
         });
         t.start();
     }
+    public static  String getBlobInfo(){
+        IUserBean userServer = new UserBean();
+        List<User> users = userServer.getUserByRole(UserRole.ADMINISTRATOR.ordinal());
+        if(users ==null){
+            LOG.error("Admin user is empty");
+            return null;
+        }
+        User u = users.get(0);
+        if(u == null){
+            LOG.error("User is illegal");
+            return null;
+        }
 
+        RepoRestfulManager repoRestfulManager = new RepoRestfulManager();
+        String resp = repoRestfulManager.doGet("/configMap");
+        if(resp == null){
+            LOG.error("Get Blob info null from repo");
+            return null;
+        }
+        JSONObject responce = JSONObject.fromObject(resp);
+        JSONObject blobData = new JSONObject();
+        LOG.info("responce:"+responce);
+        if(responce.getString("status").equals("success")){
+            String blobInfo = responce.getString("data");
+            JSONObject blobJson = JSONObject.fromObject(blobInfo);
+            blobData.put("endpoint", blobJson.getString("endpoint"));
+            blobData.put("bucket", blobJson.getString("bucket"));
+            blobData.put("accesskey", blobJson.getString("accesskey"));
+            blobData.put("secretkey", blobJson.getString("secretkey"));
+            return blobData.toString();
+        }
+        return null;
+    }
 
     protected  void doWorkorder(List<WorkorderContext> workorderContextList) {
         Date bdt = new Date();
@@ -533,9 +568,9 @@ public class LeshanServer implements LwM2mServer {
             LOG.info("workorder context=" + workorderContext.toString());
             String target = workorderContext.getTarget();
             String downloadUrl = workorderContext.getDownloadUrl();
-            if(downloadUrl != null){
-                downloadUrl = downloadUrl.replaceAll(" ","%20");
-            }
+//            if(downloadUrl != null){
+//                downloadUrl = downloadUrl.replaceAll(" ","%20");
+//            }
             String clientEndpoint = workorderContext.getEndpoint();
             String dpName = workorderContext.getTaskName();
             String version = workorderContext.getVersionName();
@@ -554,6 +589,11 @@ public class LeshanServer implements LwM2mServer {
                 jsonObj.put("downloadurl", downloadUrl);
                 jsonObj.put("target", target);
                 jsonObj.put("stime", stime);
+                //blob
+                if(downloadUrl != null&& downloadUrl.startsWith("s3")){
+                    jsonObj.put(MSGBODYITEM, getBlobInfo());
+                }
+
                 if(target.equals(StatusType.WEXE_WD_TARGET)){
                     jsonObj.put("tool", versioncode);
                 }
@@ -709,12 +749,12 @@ public class LeshanServer implements LwM2mServer {
             e.printStackTrace();
             return;
         }
-        LOG.info("installApk() context="+ deployFileContext.toString());
+        LOG.info("doDeployFile() context="+ deployFileContext.toString());
         String target = deployFileContext.getTarget();
         String downloadUrl = deployFileContext.getDownloadurl();
-        if(downloadUrl != null){
-            downloadUrl = downloadUrl.replaceAll(" ","%20");
-        }
+//        if(downloadUrl != null){
+//            downloadUrl = downloadUrl.replaceAll(" ","%20");
+//        }
         String clientEndpoint = deployFileContext.getEndpoint();
         String dpName = deployFileContext.getDpname();
         String savepath = deployFileContext.getSavepath();
@@ -729,6 +769,10 @@ public class LeshanServer implements LwM2mServer {
             jsonObj.put("target", target);
             jsonObj.put("filename", filename);
             jsonObj.put("savepath", savepath);
+            //blob
+            if(downloadUrl != null&& downloadUrl.startsWith("s3")){
+                jsonObj.put(MSGBODYITEM, getBlobInfo());
+            }
 
             String content = jsonObj.toString();
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
@@ -841,9 +885,9 @@ public class LeshanServer implements LwM2mServer {
         LOG.info("installApk() context="+ installApkContext.toString());
         String target = installApkContext.getTarget();
         String downloadUrl = installApkContext.getDownloadUrl();
-        if(downloadUrl != null){
-            downloadUrl = downloadUrl.replaceAll(" ","%20");
-        }
+//        if(downloadUrl != null){
+//            downloadUrl = downloadUrl.replaceAll(" ","%20");
+//        }
         String clientEndpoint = installApkContext.getEndpoint();
         String dpName = installApkContext.getTaskName();
         String version = installApkContext.getVersionName();
@@ -868,14 +912,20 @@ public class LeshanServer implements LwM2mServer {
             jsonObj.put("downloadurl", downloadUrl);
             jsonObj.put("target", target);
 
+            //blob
+            if(downloadUrl != null&& downloadUrl.startsWith("s3")){
+                jsonObj.put(MSGBODYITEM, getBlobInfo());
+            }
+
+            String content = jsonObj.toString();
+            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+
+
             DeviceInstallAppStatusBean deviceInstallApkStatusBean = new DeviceInstallAppStatusBean();
             DeviceInstallAppStatus deviceInstallAppStatus = deviceInstallApkStatusBean.getStatus(clientEndpoint, dpName, pkgName, version, target);
             Date bt = new Date();
             deviceInstallAppStatus.setTsBegin(bt.getTime());
             deviceInstallApkStatusBean.updateStatus(deviceInstallAppStatus);
-
-            String content = jsonObj.toString();
-            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
             //sync
             if(target.equals(StatusType.APP_UNINSTALL_TARGET)||
                     target.equals(StatusType.APP_START_TARGET)||
@@ -992,6 +1042,8 @@ public class LeshanServer implements LwM2mServer {
                 }
             }
 
+        }else{
+            LOG.error("Client null");
         }
         installSemaphore.release();
 
@@ -1285,7 +1337,10 @@ public class LeshanServer implements LwM2mServer {
             jsonObj.put("version", version);
             jsonObj.put("bspimageurl", bspUrl);
             jsonObj.put("productname", boardname);
-
+            //blob
+            if(bspUrl != null&&bspUrl.startsWith("s3")){
+                jsonObj.put(MSGBODYITEM, getBlobInfo());
+            }
             String content = jsonObj.toString();
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
             cResponse =  this.send(client, new WriteRequest(target,
