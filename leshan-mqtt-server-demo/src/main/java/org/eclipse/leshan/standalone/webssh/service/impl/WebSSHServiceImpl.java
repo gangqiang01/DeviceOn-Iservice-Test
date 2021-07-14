@@ -40,7 +40,6 @@ public class WebSSHServiceImpl implements WebSSHService {
     public static Map<String, String> portCount = new ConcurrentHashMap<>();
     public static Map<String, String> httpPortMap = new ConcurrentHashMap<>();
     public static Map<String, String> httpPortCount = new ConcurrentHashMap<>();
-    public static Map<String, String> ipMap = new ConcurrentHashMap<>();
     private String uuid = "";
     
     //线程池
@@ -128,11 +127,10 @@ public class WebSSHServiceImpl implements WebSSHService {
         Properties config = new Properties();
         config.put("StrictHostKeyChecking", "no");
         String endpoint = webSSHData.getEndpoint();
-        String host = WebSSHServiceImpl.ipMap.get(endpoint);
         int port = Integer.valueOf(WebSSHServiceImpl.portMap.get(endpoint));
-        LOG.info("ip:"+host+"##port:"+port+"##username:"+webSSHData.getUsername()+"#pwd:"+webSSHData.getPassword());
+        LOG.info("ip:"+webSSHData.getHost()+"##port:"+port+"##username:"+webSSHData.getUsername()+"#pwd:"+webSSHData.getPassword());
         //获取jsch的会话
-        session = sshConnectInfo.getjSch().getSession(webSSHData.getUsername(), host, port);
+        session = sshConnectInfo.getjSch().getSession(webSSHData.getUsername(), webSSHData.getHost(), port);
         session.setConfig(config);
         //设置密码
         session.setPassword(webSSHData.getPassword());

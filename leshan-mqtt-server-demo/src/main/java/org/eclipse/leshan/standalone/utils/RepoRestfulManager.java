@@ -37,7 +37,6 @@ public class RepoRestfulManager {
                 repoIp = ip;
             }
         }
-
     }
     public String doGet (String path){
         String url =  PROTOCOL+ repoIp+ ":"+ repoPort+  path;

@@ -1444,7 +1444,6 @@ public class ClientServlet extends CommonServlet {
                         }
                         if(!SystemUtil.isPortUsing("127.0.0.1", tport)&& !flag){
                             WebSSHServiceImpl.portMap.put(endpoint, String.valueOf(tport));
-                            WebSSHServiceImpl.ipMap.put(endpoint, terminalIp);
                             WebSSHServiceImpl.portCount.put(endpoint, String.valueOf(0));
                             break;
                         }else{
@@ -1482,7 +1481,6 @@ public class ClientServlet extends CommonServlet {
                         }
                         if (!SystemUtil.isPortUsing("127.0.0.1", tport) && !flag) {
                             WebSSHServiceImpl.httpPortMap.put(endpoint, String.valueOf(tport));
-                            WebSSHServiceImpl.ipMap.put(endpoint, terminalIp);
                             WebSSHServiceImpl.httpPortCount.put(endpoint, String.valueOf(0));
                             break;
                         } else {
@@ -1521,7 +1519,7 @@ public class ClientServlet extends CommonServlet {
                 resp.getOutputStream().write(response.getBytes("UTF-8"));
                 resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 return;
-            } else {
+            }else {
                 if(cResponse.getCode().equals(ResponseCode.CHANGED)
                         ||cResponse.getCode().equals(ResponseCode.CONTENT)
                         ||cResponse.getCode().equals(ResponseCode.CREATED)
