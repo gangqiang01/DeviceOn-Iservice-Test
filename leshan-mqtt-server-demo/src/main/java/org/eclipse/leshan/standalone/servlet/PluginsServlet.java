@@ -748,9 +748,14 @@ public class PluginsServlet extends CommonServlet {
                     }else if(actions.contains("unlockScreen")){
                         String function = "Unlock Screen";
                         pluginsStatus.setFunction(function);
+                    }else if(actions.contains("bindDevice")&& actions.contains("pwd")){
+                        String function = "Bind Device";
+                        pluginsStatus.setFunction(function);
+                    }else if(actions.contains("unbindDevice")){
+                        String function = "Unbind Device";
+                        pluginsStatus.setFunction(function);
                     }
                     if (isChecked) {
-
                         pluginsStatus.setDevname(devname);
                         pluginsStatus.setEndpoint(clientEndpoint);
                         pluginsStatus.setErrorcode(errorCode);
