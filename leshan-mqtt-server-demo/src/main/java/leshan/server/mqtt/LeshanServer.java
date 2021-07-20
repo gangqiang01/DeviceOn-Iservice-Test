@@ -548,6 +548,7 @@ public class LeshanServer implements LwM2mServer {
             blobData.put("bucket", blobJson.getString("bucket"));
             blobData.put("accesskey", blobJson.getString("accesskey"));
             blobData.put("secretkey", blobJson.getString("secretkey"));
+            blobData.put("type", blobJson.getString("type"));
             return blobData.toString();
         }
         return null;
