@@ -754,6 +754,9 @@ public class PluginsServlet extends CommonServlet {
                     }else if(actions.contains("unbindDevice")){
                         String function = "Unbind Device";
                         pluginsStatus.setFunction(function);
+                    }else if(actions.contains("sendMessage")){
+                        String function = "Send Message";
+                        pluginsStatus.setFunction(function);
                     }
                     if (isChecked) {
                         pluginsStatus.setDevname(devname);

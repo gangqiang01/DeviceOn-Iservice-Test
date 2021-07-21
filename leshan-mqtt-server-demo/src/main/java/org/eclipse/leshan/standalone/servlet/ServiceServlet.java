@@ -46,7 +46,7 @@ public class ServiceServlet extends CommonServlet {
         JSONArray statusArray = new JSONArray();
         UserBean userBean = new UserBean();
         User user = userBean.getUserByUserName("admin");
-        String repoIp = user.getrepoIp();
+        String repoIp = user.getRepoIp();
         String vncIp = user.getVncIp();
         String strVncPort = user.getVncPort();
         int vncPort = 9191;

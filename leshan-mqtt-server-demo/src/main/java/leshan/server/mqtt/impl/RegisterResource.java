@@ -123,7 +123,7 @@ public class RegisterResource extends MQTTResource {
         Request request = exchange.getRequest();
         boolean ret = false;
 
-        LOG.debug("POST received : {}", request);
+//        LOG.debug("POST received : {}", request);
 
         String endpoint = null;
         Long lifetime = null;
@@ -312,7 +312,7 @@ public class RegisterResource extends MQTTResource {
 
     @Override
     public void handleDELETE(MQTTExchange exchange) {
-        LOG.info("DELETE received : {}", exchange.getRequest());
+//        LOG.info("DELETE received : {}", exchange.getRequest());
 
         Client unregistered = null;
         String endPoint = exchange.getRequest().getRequestorEndpointID();
@@ -340,13 +340,13 @@ public class RegisterResource extends MQTTResource {
                 Long temp = new Date().getTime();
                 if(hbMaintainMap.containsKey(endPoint)){
                     hbMaintainMap.remove(endPoint);
-                    LOG.info("[unregistered]delete hbMaintainMap endpoint="+endPoint);
+//                    LOG.info("[unregistered]delete hbMaintainMap endpoint="+endPoint);
                 }
 
 //                deleteVnctoken(endPoint);
                 exchange.respond(ResponseCode.DELETED);
             } else {
-                LOG.error("Invalid deregistration");
+                LOG.debug("Invalid deregistration");
 //                exchange.respond(ResponseCode.NOT_FOUND);
                 //fix agent register fail bug
                 exchange.respond(ResponseCode.DELETED);

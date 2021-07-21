@@ -96,10 +96,10 @@ public class User implements java.io.Serializable {
 		this.ts = ts;
 	}
 
-	public String getrepoIp(){
+	public String getRepoIp(){
 		return this.repoIp;
 	}
-	public void setrepoIp(String repoIp){
+	public void setRepoIp(String repoIp){
 		this.repoIp = repoIp;
 	}
 

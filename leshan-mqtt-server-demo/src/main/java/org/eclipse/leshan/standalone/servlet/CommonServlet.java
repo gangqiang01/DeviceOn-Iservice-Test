@@ -40,7 +40,7 @@ public class CommonServlet extends HttpServlet
                 return false;
             }
         }catch(Exception e){
-            LOG.info("jwtError:"+ e);
+            LOG.error("jwtError:"+ e);
             return false;
         }
 

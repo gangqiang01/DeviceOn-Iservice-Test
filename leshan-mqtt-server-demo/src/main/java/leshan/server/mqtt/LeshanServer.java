@@ -564,7 +564,7 @@ public class LeshanServer implements LwM2mServer {
             e.printStackTrace();
             return;
         }
-        LOG.info("wdcontextListLength:" + workorderContextList.size());
+//        LOG.info("wdcontextListLength:" + workorderContextList.size());
         for (WorkorderContext workorderContext : workorderContextList) {
             LOG.info("workorder context=" + workorderContext.toString());
             String target = workorderContext.getTarget();
@@ -1182,7 +1182,7 @@ public class LeshanServer implements LwM2mServer {
                     Date dt = new Date();
                     deviceExecStatus.setTsEnd(dt.getTime());
                     deviceExecStatusBean.updateStatus(deviceExecStatus);
-                    LOG.info("[doexec] is success , devId="+clientEndpoint+","+"taskname="+taskName);
+//                    LOG.info("[doexec] is success , devId="+clientEndpoint+","+"taskname="+taskName);
 
                 }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
 
@@ -1271,7 +1271,7 @@ public class LeshanServer implements LwM2mServer {
                     Date dt = new Date();
                     solutionAppStatus.setTsEnd(dt.getTime());
                     solutionAppSatusBean.updateStatus(solutionAppStatus);
-                    LOG.info("[doSolutionApp] is success , devId="+clientEndpoint+","+"taskname="+taskName);
+//                    LOG.info("[doSolutionApp] is success , devId="+clientEndpoint+","+"taskname="+taskName);
 
                 }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
 
@@ -1661,7 +1661,7 @@ public class LeshanServer implements LwM2mServer {
 
         mqttClient.subscribe(sb.toString(), QOS);
 
-        LOG.info("LW-M2M server started");
+//        LOG.info("LW-M2M server started");
 
         // start client registry
         if (clientRegistry instanceof ClientRegistryAdvImpl) {

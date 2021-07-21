@@ -32,7 +32,7 @@ public class RepoRestfulManager {
         List<User> users = userService.getUserByRole(UserRole.ADMINISTRATOR.ordinal());
         if(users !=null){
             User user = users.get(0);
-            String ip = user.getrepoIp();
+            String ip = user.getRepoIp();
             if(!StringUtils.isEmpty(ip)){
                 repoIp = ip;
             }

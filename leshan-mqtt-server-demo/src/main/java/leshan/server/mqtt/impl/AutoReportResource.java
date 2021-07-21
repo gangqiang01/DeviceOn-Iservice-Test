@@ -45,7 +45,7 @@ public class AutoReportResource  extends MQTTResource {
     public void handlePOST(MQTTExchange exchange){
         Request request = exchange.getRequest();
 
-        LOG.info("AutoReportResource POST received : {}", request);
+//        LOG.info("AutoReportResource POST received : {}", request);
 
         String endpoint = null;
         String appName = null;
@@ -92,7 +92,7 @@ public class AutoReportResource  extends MQTTResource {
                 }
                 boolean res = clientDeviceBean.updateClientDevice(clientDevice);
                 if(!res){
-                    LOG.info("[AutoReportResource]update clientDeviceStatus:"+ res);
+                    LOG.error("[AutoReportResource]update clientDeviceStatus error:"+ res);
                 }
                 long newStatus = clientDevice.getDeviceStatus();
                 if(oldStatus != newStatus){
@@ -119,7 +119,7 @@ public class AutoReportResource  extends MQTTResource {
                     eventMsg.setType(type);
                     boolean res = eventMsgBean.insertEvent(eventMsg);
                     if(!res){
-                        LOG.info("[AutoReportResource]insert eventMsg:"+ res);
+                        LOG.error("[AutoReportResource]insert eventMsg error:"+ res);
                     }
 
                     autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
@@ -153,7 +153,7 @@ public class AutoReportResource  extends MQTTResource {
                     eventMsg.setType(type);
                     boolean res = eventMsgBean.insertEvent(eventMsg);
                     if(!res){
-                        LOG.info("[AutoReportResource]insert eventMsg:"+ res);
+                        LOG.error("[AutoReportResource]insert eventMsg error:"+ res);
                     }
                     autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                     websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
@@ -181,7 +181,7 @@ public class AutoReportResource  extends MQTTResource {
                     eventMsg.setType(EventMsgType.AUTOREPORT.ordinal());
                     boolean res = eventMsgBean.insertEvent(eventMsg);
                     if(!res){
-                        LOG.info("[AutoReportResource]insert eventMsg:"+ res);
+                        LOG.info("[AutoReportResource]insert eventMsg error:"+ res);
                     }
 
                     autoReportRegistry.reportData(endpoint, devname, appName, funcId, content.replace("\"", "\'" ), type);

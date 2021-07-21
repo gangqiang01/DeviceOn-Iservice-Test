@@ -1405,8 +1405,8 @@ public class ClientServlet extends CommonServlet {
         int isVpn = user.getIsvpn();
         String serverHost =  req.getServerName();
         if(isVpn == 1 || serverHost.indexOf("127.0.0.1") > -1 || serverHost.indexOf("localhost") > -1){
-            if(user.getrepoIp() != null && !user.getrepoIp().equals("")){
-                serverHost = user.getrepoIp();
+            if(user.getRepoIp() != null && !user.getRepoIp().equals("")){
+                serverHost = user.getRepoIp();
             }
         }
         String terminalIp = serverHost;
