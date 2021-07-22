@@ -24,6 +24,16 @@ public class User implements java.io.Serializable {
 
 	private String authcode;
 	private String licenseKey;
+	private String email;
+
+	public String getEmail() {
+		return email;
+	}
+
+	public void setEmail(String email) {
+		this.email = email;
+	}
+
 	private Set<DeviceGroup> groups = new HashSet<DeviceGroup>(0);
 	private Set<SolutionApp> solutionApps = new HashSet<SolutionApp>(0);
 

@@ -1,5 +1,6 @@
 package org.eclipse.leshan.standalone.servlet;
 
+import com.advantech.mdm.dbmger.SessionFactoryUtil;
 import com.advantech.mdm.dbmger.bean.UserBean;
 import com.advantech.mdm.dbmger.entity.User;
 import com.advantech.mdm.dbmger.intf.IUserBean;
@@ -10,9 +11,12 @@ import net.sf.json.JSONObject;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang.StringUtils;
 import org.eclipse.leshan.ResponseCode;
-import org.eclipse.leshan.standalone.servlet.json.ConfigSerializer;
 import org.eclipse.leshan.standalone.servlet.json.UserSerializer;
+import org.eclipse.leshan.standalone.utils.EmailUtil;
 import org.eclipse.leshan.standalone.utils.ParseRequestBody;
+import org.hibernate.Session;
+import org.hibernate.SessionFactory;
+import org.hibernate.Transaction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,6 +24,7 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Date;
 
 public class UserServlet extends CommonServlet {
     private static final Logger LOG = LoggerFactory.getLogger(UserServlet.class);
@@ -223,10 +228,11 @@ public class UserServlet extends CommonServlet {
         }
     }
 
-    private void post_0_createUser(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+    private void post_0_createUser(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException{
         String name = parseRequestBody.getReqBodyValue("name");
         String password = parseRequestBody.getReqBodyValue("password");
         String role = parseRequestBody.getReqBodyValue("role");
+        String email = parseRequestBody.getReqBodyValue("email");
         if(name == null || name.equals("") || password == null || password.equals("") || role == null || role.equals("")){
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
@@ -234,22 +240,40 @@ public class UserServlet extends CommonServlet {
         }
         String pwd = DigestUtils.md5Hex(password);
         JSONObject result = new JSONObject();
-        IUserBean userServer = new UserBean();
+        SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+        Session session = sessionFactory.openSession();
+        Transaction tx = session.beginTransaction();
         User u = new User();
          u.setName(name);
          u.setPasswd(pwd);
+         u.setEmail(email);
+         Date dt = new Date();
+         u.setTs(dt.getTime());
          u.setRole(Integer.valueOf(role));
-         boolean isSuccess = userServer.insertUser(u);
-         if(isSuccess){
-             result.put("status", ResponseCode.CHANGED.toString());
-             resp.setStatus(HttpServletResponse.SC_OK);
-             resp.getWriter().println(result);
-             return;
-         }else{
+         try{
+             session.save(u);
+             if(EmailUtil.sendMail(email, name, password)){
+                 tx.commit();
+                 result.put("status", ResponseCode.CHANGED.toString());
+                 resp.setStatus(HttpServletResponse.SC_OK);
+                 resp.getWriter().println(result);
+                 return;
+             }else{
+                 if(tx != null)
+                 tx.rollback();
+                 resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                 resp.getWriter().format(ResponseError.genResponseError("Email Server error")).flush();
+                 return;
+             }
+         }catch (Exception e){
+             e.printStackTrace();
              resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
              resp.getWriter().format(ResponseError.genResponseError("Create user error")).flush();
              return;
+         }finally {
+             session.close();
          }
+
     }
 
     private void post_1_updateUserByName(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {

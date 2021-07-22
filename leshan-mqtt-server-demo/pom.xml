@@ -158,6 +158,24 @@ Contributors:
             <version>0.1.54</version>
         </dependency>
 
+        <dependency>
+            <groupId>javax.mail</groupId>
+            <artifactId>mail</artifactId>
+            <version>1.4.6</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context-support</artifactId>
+            <version>5.1.4.RELEASE</version>
+        </dependency>
+
+        <dependency>
+            <groupId>net.sourceforge.owlapi</groupId>
+            <artifactId>benchmarks</artifactId>
+            <version>4.1.0-RC2</version>
+        </dependency>
+
     </dependencies>
     <build>
         <plugins>
