@@ -24,18 +24,18 @@ public class EmailUtil {
             MimeMessageHelper messageHelper = new MimeMessageHelper(mimeMessage);
             messageHelper.setFrom(myMailAccount);
             messageHelper.setTo(receiveMailAccount);
-            messageHelper.setSubject("AppHub/Repo create user success!");
+            messageHelper.setSubject("WISE-PaaS/AppHub create user success!");
             String html = "<div style=\"margin-top:30px;\">\n" +
                     "            <i>Dear friend,</i>\n" +
-                    "            <p style=\"margin-top:50px; font-size:20px\">Welcome to AppHub/Manager.</p>\n" +
-                    "            <p style=\"margin-top:30px;\">Congratulations on your successful registration of AppHub/Manager. If it is not your request,please ignore this email.</p>\n" +
+                    "            <p style=\"margin-top:50px; font-size:20px\">Welcome to WISE-PaaS/AppHub.</p>\n" +
+                    "            <p style=\"margin-top:30px;\">Congratulations on your successful registration of WISE-PaaS/AppHub. If it is not your request,please ignore this email.</p>\n" +
                     "            <p style=\"margin-top:30px;\">Please remember you username and paassword as below:</p>\n" +
                     "            <span style=\"display: inline-block; margin-top:30px; margin-left:30px\">* Username:</span>" +username+
                     "            <p style=\"margin-top:30px; margin-left:30px\"></p>\n" +
                     "            <span style=\"display: inline-block; margin-top:30px; margin-left:30px\">* Password:</span>" +password+
                     "            <p style=\"margin-top:30px; margin-bottom:50px;\">This is an automatically generated email,please do not reply.</p>\n" +
                     "            <i>Best regards,</i><br>\n" +
-                    "            <i>AppHub/Manager</i>\n" +
+                    "            <i>WISE-PaaS/AppHub</i>\n" +
                     "        </div>";
             messageHelper.setText(html, true);
             mailSender.send(messageHelper.getMimeMessage());
