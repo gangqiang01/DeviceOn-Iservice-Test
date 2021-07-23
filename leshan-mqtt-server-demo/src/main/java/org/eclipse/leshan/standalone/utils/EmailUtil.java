@@ -2,12 +2,14 @@ package org.eclipse.leshan.standalone.utils;
 
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
+
+import javax.mail.internet.InternetAddress;
 import javax.mail.internet.MimeMessage;
 import java.util.Properties;
 
 public class EmailUtil {
     private static  JavaMailSenderImpl mailSender;
-    private static String myMailAccount = "13720555365@163.com";
+
     public static boolean sendMail(String receiveMailAccount, String username, String password){
 
         try{
@@ -22,17 +24,16 @@ public class EmailUtil {
             mailSender.setJavaMailProperties(properties);
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper messageHelper = new MimeMessageHelper(mimeMessage);
-            messageHelper.setFrom(myMailAccount);
+            messageHelper.setFrom(new InternetAddress("13720555365@163.com", "WISE-PaaS/AppHub", "UTF-8"));
             messageHelper.setTo(receiveMailAccount);
             messageHelper.setSubject("WISE-PaaS/AppHub create user success!");
             String html = "<div style=\"margin-top:30px;\">\n" +
                     "            <i>Dear friend,</i>\n" +
                     "            <p style=\"margin-top:50px; font-size:20px\">Welcome to WISE-PaaS/AppHub.</p>\n" +
-                    "            <p style=\"margin-top:30px;\">Congratulations on your successful registration of WISE-PaaS/AppHub. If it is not your request,please ignore this email.</p>\n" +
-                    "            <p style=\"margin-top:30px;\">Please remember you username and paassword as below:</p>\n" +
-                    "            <span style=\"display: inline-block; margin-top:30px; margin-left:30px\">* Username:</span>" +username+
-                    "            <p style=\"margin-top:30px; margin-left:30px\"></p>\n" +
-                    "            <span style=\"display: inline-block; margin-top:30px; margin-left:30px\">* Password:</span>" +password+
+                    "            <p style=\"margin-top:20px;\">Congratulations on your successful registration of WISE-PaaS/AppHub. If it is not your request,please ignore this email.</p>\n" +
+                    "            <p style=\"margin-top:20px;\">Please remember you username and paassword as below:</p>\n" +
+                    "            <p style=\"margin-top:50px; margin-left:20px\"><span style=\"font-weight:600\">*Username: </span>" +" "+ username+"</p>\n"+
+                    "            <p style=\"margin-top:20px; margin-left:20px\"><span style=\"font-weight:600\">*Password: </span>" +" "+ password+ "</p>\n"+
                     "            <p style=\"margin-top:30px; margin-bottom:50px;\">This is an automatically generated email,please do not reply.</p>\n" +
                     "            <i>Best regards,</i><br>\n" +
                     "            <i>WISE-PaaS/AppHub</i>\n" +
