@@ -45,6 +45,15 @@ public class ClientDevice implements java.io.Serializable {
     private long deviceStatus;
     private String os;
 
+    private Boolean isBind=false;
+    @Column(name = "isBind", nullable = true)
+    public boolean getIsBind(){
+        return isBind;
+    }
+    public void setIsBind(boolean isBind){
+        this.isBind = isBind;
+    }
+
     public String getOs() {
         return os;
     }

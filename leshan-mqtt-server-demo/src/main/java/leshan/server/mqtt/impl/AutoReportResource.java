@@ -158,6 +158,17 @@ public class AutoReportResource  extends MQTTResource {
                     autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                     websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                     exchange.respond(ResponseCode.CHANGED);
+                }else if(appName.equals("status")){
+                    if(funcId.equals("isBind")){
+                        IClientDeviceBean deviceBean = new ClientDeviceBean();
+                        ClientDevice clientDevice = deviceBean.getClientDeviceByEp(endpoint);
+                        String devname = clientDevice.getDevName();
+                        if(content.equals("true")){
+                            clientDevice.setIsBind(true);
+                        }else{
+                            clientDevice.setIsBind(false);
+                        }
+                    }
                 }else{
                     ISolutionAppBean solutionAppBean = new SolutionAppBean();
                     boolean isAdd = solutionAppBean.isExistSolutionAppByAppname(appName);

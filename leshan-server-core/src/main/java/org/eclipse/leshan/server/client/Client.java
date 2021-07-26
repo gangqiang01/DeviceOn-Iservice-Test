@@ -76,6 +76,14 @@ public class Client {
     private long devicestatus;
     private long hardwarestatus;
     private long softwarestatus;
+    private boolean isBind;
+
+    public boolean getIsBind(){
+        return this.isBind;
+    }
+    public void setIsBind(boolean isBind){
+        this.isBind = isBind;
+    }
 
     public static String getDefaultLwm2mVersion() {
         return DEFAULT_LWM2M_VERSION;

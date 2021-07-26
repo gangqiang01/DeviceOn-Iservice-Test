@@ -154,6 +154,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         device.setDevName(client.getDevName());
         device.setBoardName(client.getBoardName());
         device.setOs(client.getOs());
+        device.setIsBind(client.getIsBind());
         return device;
     }
 
@@ -297,6 +298,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             Set<DeviceGroup> deviceGroups = deviceUpdate.getDeviceGroups();
             deviceGroups.add(group);
             deviceUpdate.setDeviceGroups(deviceGroups);
+            deviceUpdate.setIsBind(false);
             devBean.insertClientDevice(deviceUpdate);
         }
 

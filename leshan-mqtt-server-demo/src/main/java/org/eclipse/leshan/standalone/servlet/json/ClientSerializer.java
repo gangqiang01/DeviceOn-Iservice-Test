@@ -48,6 +48,7 @@ public class ClientSerializer implements JsonSerializer<Client> {
         element.addProperty("devName", src.getDevName());
         element.addProperty("boardName", src.getBoardName());
         element.add("timestamp", context.serialize(new Date()));
+        element.addProperty("isBind", src.getIsBind());
         // jinxin modify
         /*
         element.add("secure",
