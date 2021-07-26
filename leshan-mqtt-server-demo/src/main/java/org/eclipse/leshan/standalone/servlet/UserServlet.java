@@ -238,6 +238,13 @@ public class UserServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
+        UserBean userBean = new UserBean();
+        User user = userBean.getUserByUserName(name);
+        if(user != null){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("The user already exists")).flush();
+            return;
+        }
         String pwd = DigestUtils.md5Hex(password);
         JSONObject result = new JSONObject();
         SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
