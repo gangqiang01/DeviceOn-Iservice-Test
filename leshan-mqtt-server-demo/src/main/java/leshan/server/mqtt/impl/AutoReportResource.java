@@ -168,6 +168,8 @@ public class AutoReportResource  extends MQTTResource {
                         }else{
                             clientDevice.setIsBind(false);
                         }
+                        deviceBean.updateClientDevice(clientDevice);
+                        autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                     }
                 }else{
                     ISolutionAppBean solutionAppBean = new SolutionAppBean();

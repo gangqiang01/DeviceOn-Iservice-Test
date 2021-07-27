@@ -741,13 +741,15 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
-        String ep = endpoint.replaceAll(":", "");
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        String devicename = clientDeviceBean.getDevnameByDevId(endpoint);
+        String ep = endpoint.replaceAll(":", "").toLowerCase();
         FileInputStream fileInputStream = null;
-        String filename = ep+".log";
-
+        String logPath = agentLogDir+"/"+ ep+".log";
+        String filename = devicename+".log";
 
         try{
-            fileInputStream = new FileInputStream(agentLogDir+"/"+ filename.toLowerCase());
+            fileInputStream = new FileInputStream(logPath);
             int i = fileInputStream.available();
             byte data[]=new byte[i];
             fileInputStream.read(data);

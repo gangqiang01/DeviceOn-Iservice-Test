@@ -156,7 +156,7 @@ public class EventServlet extends HttpServlet {
                     .append("\",\"content\":\"").append(content)
                     .append("\",\"level\":\"").append(type)
                     .append("\"}").toString();
-            if(appName.equals("peripheral") || appName.equals("software") || appName.equals("hardware")){
+            if(appName.equals("peripheral") || appName.equals("software") || appName.equals("hardware")|| appName.equals("status")){
                 sendEvent(EVENT_NOTIFICATION, data, endpoint);
             }else{
                 sendEvent(EVENT_AUTOREPORT, data, endpoint);

@@ -247,6 +247,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             deviceCheck.setHardwarestatus(client.getHardwarestatus());
             deviceCheck.setDeviceStatus(client.getDevicestatus());
             deviceCheck.setSoftwarestatus(client.getSoftwarestatus());
+            deviceCheck.setIsBind(client.getIsBind());
             // should not update: name and endpoint
             // deviceCheck.setDevName(client.getEndpoint());
             devBean.updateClientDevice(deviceCheck);
@@ -298,7 +299,6 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             Set<DeviceGroup> deviceGroups = deviceUpdate.getDeviceGroups();
             deviceGroups.add(group);
             deviceUpdate.setDeviceGroups(deviceGroups);
-            deviceUpdate.setIsBind(false);
             devBean.insertClientDevice(deviceUpdate);
         }
 

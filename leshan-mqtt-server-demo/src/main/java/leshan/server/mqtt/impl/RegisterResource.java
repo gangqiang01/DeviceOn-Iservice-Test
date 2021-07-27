@@ -53,6 +53,7 @@ public class RegisterResource extends MQTTResource {
     private static final String QUERY_PARAM_DEVICENAME = "devnm";
     private static final String QUERY_PARAM_OS = "os";
     private static final String QUERY_PARAM_UID = "uid";
+    private static final String QUERY_PARAM_ISBIND = "isbind";
 
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
 
@@ -137,6 +138,7 @@ public class RegisterResource extends MQTTResource {
         String devname = null;
         String os = null;
         String uid = null;
+        String isbind = null;
         try {
 
             for (String param : getParameters(request)) {
@@ -166,6 +168,8 @@ public class RegisterResource extends MQTTResource {
                     os = param.substring(3);
                 }else if(param.startsWith(QUERY_PARAM_UID)){
                     uid = param.substring(4);
+                }else if(param.startsWith(QUERY_PARAM_ISBIND)){
+                    isbind = param.substring(7);
                 }
             }
 
@@ -196,6 +200,12 @@ public class RegisterResource extends MQTTResource {
                 client.setDevicestatus(0);
                 client.setHardwarestatus(0);
                 client.setSoftwarestatus(0);
+                if(isbind!= null&& isbind.equals("true")){
+                    client.setIsBind(true);
+                }else{
+                    client.setIsBind(false);
+                }
+
                 if(os != null){
                     client.setOs(os);
                 }else{
