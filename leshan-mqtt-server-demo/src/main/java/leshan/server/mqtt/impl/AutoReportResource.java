@@ -171,6 +171,7 @@ public class AutoReportResource  extends MQTTResource {
                         deviceBean.updateClientDevice(clientDevice);
                         autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                     }
+                    exchange.respond(ResponseCode.CHANGED);
                 }else{
                     ISolutionAppBean solutionAppBean = new SolutionAppBean();
                     boolean isAdd = solutionAppBean.isExistSolutionAppByAppname(appName);
