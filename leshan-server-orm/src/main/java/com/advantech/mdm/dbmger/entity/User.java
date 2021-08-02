@@ -15,6 +15,7 @@ public class User implements java.io.Serializable {
 	private String repoIp;
 	private String vncIp;
 	private String vncPort;
+	private String serverIp;
 
 	private int isvpn;
 	private String menu;
@@ -112,13 +113,12 @@ public class User implements java.io.Serializable {
 	public void setRepoIp(String repoIp){
 		this.repoIp = repoIp;
 	}
-
-//	public String getAppDownloadAddress(){
-//		return this.appDownloadAddress;
-//	}
-//	public void setAppDownloadAddress(String appDownloadAddress){
-//		this.appDownloadAddress = appDownloadAddress;
-//	}
+	public String getServerIp(){
+		return this.serverIp;
+	}
+	public void setServerIp(String serverIp){
+		this.serverIp = serverIp;
+	}
 
 	public String getVncIp(){
 		return this.vncIp;

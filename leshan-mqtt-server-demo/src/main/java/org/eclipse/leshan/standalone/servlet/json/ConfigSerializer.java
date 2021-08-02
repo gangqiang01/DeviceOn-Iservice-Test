@@ -15,6 +15,7 @@ public class ConfigSerializer implements JsonSerializer<User> {
 
         element.addProperty("name", src.getName());
         element.addProperty("repoip", src.getRepoIp());
+        element.addProperty("serverIp", src.getServerIp());
         element.addProperty("vncip", src.getVncIp());
         element.addProperty("vncport", src.getVncPort());
         element.addProperty("menu", src.getMenu());
