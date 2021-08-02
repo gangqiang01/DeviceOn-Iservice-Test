@@ -747,7 +747,7 @@ public class ClientServlet extends CommonServlet {
         FileInputStream fileInputStream = null;
         String logPath = agentLogDir+"/"+ ep+".log";
         String filename = devicename+".log";
-
+        String enfilename = new String(filename.getBytes(), "ISO-8859-1");
         try{
             fileInputStream = new FileInputStream(logPath);
             int i = fileInputStream.available();
@@ -755,7 +755,7 @@ public class ClientServlet extends CommonServlet {
             fileInputStream.read(data);
             resp.setHeader("content-type", "application/octet-stream");
             resp.setContentType("application/x-download");
-            resp.setHeader("Content-Disposition", "attachment;filename="+filename);
+            resp.setHeader("Content-Disposition", "attachment;filename="+enfilename);
             resp.getOutputStream().write(data);
             resp.setStatus(HttpServletResponse.SC_OK);
             return;
