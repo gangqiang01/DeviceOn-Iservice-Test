@@ -45,7 +45,7 @@ public class ClientDevice implements java.io.Serializable {
     private long deviceStatus;
     private String os;
 
-    private Boolean isBind=false;
+    private Boolean isBind;
     @Column(name = "isBind", nullable = true)
     public boolean getIsBind(){
         return isBind;

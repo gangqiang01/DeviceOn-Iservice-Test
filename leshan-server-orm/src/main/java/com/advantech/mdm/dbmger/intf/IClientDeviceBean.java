@@ -108,4 +108,13 @@ public interface IClientDeviceBean {
 	public ClientDevice[] getClientDeviceByPageAndSoftwareStatusInGroup(long gid,int currentPage, int limit, List<Long> statusList);
 	public long getClientDeviceCountBySoftwareStatusInGroup(long gid, List<Long> statusList);
 
+	public ClientDevice[] getClientDeviceByPageAndOsAndBindStatusInGroup(long gid, String os, List<Boolean> bindStatusList, int currentPage, int limit);
+	public long getClientDeviceCountByOsAndBindStatusInGroup(long gid, String os, List<Boolean> bindStatusList);
+	public ClientDevice[] getClientDeviceByPageAndOsAndBindStatus(String os, List<Boolean> bindStatusList, int currentPage, int limit);
+	public long getClientDeviceCountByOsAndBindStatus(String os, List<Boolean> bindStatusList);
+	public ClientDevice[] getClientDeviceByPageAndBindStatusInGroup(long gid,int currentPage, int limit, List<Boolean> bindStatusList);
+	public long getClientDeviceCountByBindStatusInGroup(long gid, List<Boolean> bindStatusList);
+	public ClientDevice[] getClientDeviceByPageAndBindStatus(int currentPage, int limit, List<Boolean> bindStatusList);
+	public long getClientDeviceCountByBindStatus(List<Boolean> bindStatusList);
+
 }

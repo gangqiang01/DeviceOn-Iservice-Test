@@ -1102,4 +1102,160 @@ public class ClientDeviceBean implements IClientDeviceBean{
 		session.close();
 		return resCnt;
 	}
+
+	@Override
+	public ClientDevice[] getClientDeviceByPageAndOsAndBindStatusInGroup(long gid, String os, List<Boolean> bindStatusList, int currentPage, int limit) {
+		List<ClientDevice> list = new ArrayList<ClientDevice>();
+		ClientDevice[] devArray = null;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		int offset = limit*(currentPage-1);
+		try{
+			list = (List<ClientDevice>)session.createQuery("select d from ClientDevice d JOIN d.deviceGroups g where g.gid =:gid and d.isBind in (:bindStatusList) and d.os=:os order by d.registrationDate desc")
+					.setParameter("gid", gid)
+					.setParameterList("bindStatusList", bindStatusList)
+					.setParameter("os", os)
+					.setFirstResult(offset)//开始位置
+					.setMaxResults(limit).list();
+			devArray = (ClientDevice[])list.toArray(new ClientDevice[0]);
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceByPageAndOsAndBindStatusInGroup] exception" + ex.toString());
+		}
+		session.close();
+		return devArray;
+	}
+
+	@Override
+	public long getClientDeviceCountByOsAndBindStatusInGroup(long gid, String os, List<Boolean> bindStatusList) {
+		long resCnt = 0;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			String hql="select count(*) from ClientDevice as d JOIN d.deviceGroups g where g.gid =:gid and d.isBind in (:bindStatusList) and d.os=:os";
+			Query query=session.createQuery(hql)
+					.setParameter("gid", gid)
+					.setParameterList("bindStatusList",bindStatusList)
+					.setParameter("os", os);
+			resCnt = (Long) query.uniqueResult();
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceCountByOsAndBindStatusInGroup] exception" + ex.toString());
+		}
+		session.close();
+		return resCnt;
+	}
+
+	@Override
+	public ClientDevice[] getClientDeviceByPageAndOsAndBindStatus(String os, List<Boolean> bindStatusList, int currentPage, int limit) {
+		List<ClientDevice> list = new ArrayList<ClientDevice>();
+		ClientDevice[] devArray = null;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			int offset = limit*(currentPage-1);
+			list = (List<ClientDevice>)session.createQuery("select d from ClientDevice d where d.isBind in (:bindStatusList) and d.os=:os order by d.registrationDate desc")
+					.setParameterList("bindStatusList", bindStatusList)
+					.setParameter("os", os)
+					.setFirstResult(offset)//开始位置
+					.setMaxResults(limit).list();//pagesize.list();
+			devArray = (ClientDevice[])list.toArray(new ClientDevice[0]);
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceByPageAndOsAndBindStatus] exception" + ex.toString());
+		}
+		session.close();
+		return devArray;
+	}
+
+	@Override
+	public long getClientDeviceCountByOsAndBindStatus(String os, List<Boolean> bindStatusList) {
+		long resCnt = 0;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			String hql="select count(*) from ClientDevice as d where d.isOnline in (:statusList) and d.os=:os ";
+			Query query=session.createQuery(hql)
+					.setParameterList("bindStatusList", bindStatusList)
+					.setParameter("os", os);
+			resCnt = (Long) query.uniqueResult();
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceCountByOsAndBindStatus] exception" + ex.toString());
+		}
+		session.close();
+		return resCnt;
+	}
+
+	@Override
+	public ClientDevice[] getClientDeviceByPageAndBindStatusInGroup(long gid, int currentPage, int limit, List<Boolean> bindStatusList) {
+		List<ClientDevice> list = new ArrayList<ClientDevice>();
+		ClientDevice[] devArray = null;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		int offset = limit*(currentPage-1);
+		try{
+			list = (List<ClientDevice>)session.createQuery("select d from ClientDevice d JOIN d.deviceGroups g where g.gid = ? and d.isBind in (:bindStatusList) order by d.registrationDate desc")
+					.setParameter(0, gid)
+					.setParameterList("bindStatusList", bindStatusList)
+					.setFirstResult(offset)//开始位置
+					.setMaxResults(limit).list();
+			devArray = (ClientDevice[])list.toArray(new ClientDevice[0]);
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceByPageAndBindStatusInGroup] exception" + ex.toString());
+		}
+		session.close();
+		return devArray;
+	}
+
+	@Override
+	public long getClientDeviceCountByBindStatusInGroup(long gid, List<Boolean> bindStatusList) {
+		long resCnt = 0;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			String hql="select count(*) from ClientDevice as d JOIN d.deviceGroups g where g.gid = ? and d.isBind in (:bindStatusList)";
+			Query query=session.createQuery(hql)
+					.setParameter(0, gid)
+					.setParameterList("bindStatusList",bindStatusList);
+			resCnt = (Long) query.uniqueResult();
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceCountByBindStatusInGroup] exception" + ex.toString());
+		}
+		session.close();
+		return resCnt;
+	}
+
+
+	@Override
+	public ClientDevice[] getClientDeviceByPageAndBindStatus(int currentPage, int limit, List<Boolean> bindStatusList) {
+		List<ClientDevice> list = new ArrayList<ClientDevice>();
+		ClientDevice[] devArray = null;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			int offset = limit*(currentPage-1);
+			list = (List<ClientDevice>)session.createQuery("select d from ClientDevice d where d.isBind in (:bindStatusList) order by d.registrationDate desc")
+					.setParameterList("bindStatusList", bindStatusList)
+					.setFirstResult(offset)//开始位置
+					.setMaxResults(limit).list();//pagesize.list();
+			devArray = (ClientDevice[])list.toArray(new ClientDevice[0]);
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceByPageAndBindStatus] exception" + ex.toString());
+		}
+		session.close();
+		return devArray;
+	}
+
+	@Override
+	public long getClientDeviceCountByBindStatus(List<Boolean> bindStatusList){
+		long resCnt = 0;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			String hql="select count(*) from ClientDevice as d where d.isBind in (:bindStatusList)";
+			Query query=session.createQuery(hql).setParameterList("bindStatusList", bindStatusList);
+			resCnt = (Long) query.uniqueResult();
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceCountByBindStatus] exception" + ex.toString());
+		}
+		session.close();
+		return resCnt;
+	}
 }

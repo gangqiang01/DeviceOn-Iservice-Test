@@ -700,7 +700,7 @@ public class ClientServlet extends CommonServlet {
         return;
     }
 
- private void get_1_screenshotimg(HttpServletRequest req, HttpServletResponse resp, String endpoint)  throws ServletException, IOException {
+    private void get_1_screenshotimg(HttpServletRequest req, HttpServletResponse resp, String endpoint)  throws ServletException, IOException {
 
         if(endpoint == null || endpoint.equals("")){
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -992,6 +992,165 @@ public class ClientServlet extends CommonServlet {
 
     }
 
+    private void get_1_devicesByPageAndBindStatusAndOs(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+        String currentpage = body.getReqBodyValue("currentpage");
+        String limit = body.getReqBodyValue("limit");
+        String status = body.getReqBodyValue("status");
+        String os = body.getReqBodyValue("os");
+        ClientDevice[] deviceArray = null;
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+
+        if(currentpage == null || currentpage.equals("")
+                ||limit == null || limit.equals("")
+                ||status == null || status.equals("")
+                ||os == null|| os.equals("")){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+
+        List<Boolean> statusList = this.gson.fromJson(status, new TypeToken<List<Boolean>>() {
+        }.getType());
+        deviceArray = clientDeviceBean.getClientDeviceByPageAndOsAndBindStatus(os, statusList, Integer.valueOf(currentpage), Integer.valueOf(limit));
+        long count = clientDeviceBean.getClientDeviceCountByOsAndBindStatus(os, statusList);
+        if (deviceArray == null) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Get client device error")).flush();
+            return;
+        }
+        String json = this.gson.toJson(deviceArray);
+        JSONObject result = new JSONObject();
+        result.put("count",count);
+        result.put("data",json);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+
+    }
+    private void get_1_devicesByPageAndBindStatusAndOsInGroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+        String currentpage = body.getReqBodyValue("currentpage");
+        String limit = body.getReqBodyValue("limit");
+        String status = body.getReqBodyValue("status");
+        String os = body.getReqBodyValue("os");
+        String gname = body.getReqBodyValue("groupname");
+        ClientDevice[] deviceArray = null;
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+
+        if(currentpage == null || currentpage.equals("")
+                ||limit == null || limit.equals("")
+                ||status == null || status.equals("")
+                ||os == null|| os.equals("")){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        DeviceGroupBean deviceGroupBean = new DeviceGroupBean();
+        DeviceGroup deviceGroup = deviceGroupBean.getDeviceGroupByName(gname);
+        if(deviceGroup == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Group name error")).flush();
+            return;
+        }
+        long gid = deviceGroup.getGid();
+        List<Boolean> statusList = this.gson.fromJson(status, new TypeToken<List<Boolean>>() {
+        }.getType());
+        deviceArray = clientDeviceBean.getClientDeviceByPageAndOsAndBindStatusInGroup(gid, os, statusList, Integer.valueOf(currentpage), Integer.valueOf(limit));
+        long count = clientDeviceBean.getClientDeviceCountByOsAndBindStatusInGroup(gid, os, statusList);
+        if (deviceArray == null) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Get client device error")).flush();
+            return;
+        }
+        String json = this.gson.toJson(deviceArray);
+        JSONObject result = new JSONObject();
+        result.put("count",count);
+        result.put("data",json);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+
+    }
+    private void get_1_devicesByPageAndBindStatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+        String currentpage = body.getReqBodyValue("currentpage");
+        String limit = body.getReqBodyValue("limit");
+        String status = body.getReqBodyValue("status");
+        ClientDevice[] deviceArray = null;
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+
+        if(currentpage == null || currentpage.equals("")
+                ||limit == null || limit.equals("")
+                ||status == null || status.equals("")){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+
+        List<Boolean> statusList = this.gson.fromJson(status, new TypeToken<List<Boolean>>() {
+        }.getType());
+        deviceArray = clientDeviceBean.getClientDeviceByPageAndBindStatus(Integer.valueOf(currentpage), Integer.valueOf(limit), statusList);
+        long count = clientDeviceBean.getClientDeviceCountByBindStatus(statusList);
+        if (deviceArray == null) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Get client device error")).flush();
+            return;
+        }
+        String json = this.gson.toJson(deviceArray);
+        JSONObject result = new JSONObject();
+        result.put("count",count);
+        result.put("data",json);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+
+    }
+
+    private void get_1_devicesByPageAndBindStatusInGroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+        String currentpage = body.getReqBodyValue("currentpage");
+        String limit = body.getReqBodyValue("limit");
+        String status = body.getReqBodyValue("status");
+        String gname = body.getReqBodyValue("groupname");
+        ClientDevice[] deviceArray = null;
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+
+        if(gname == null|| gname.equals("")
+                ||currentpage == null || currentpage.equals("")
+                ||limit == null || limit.equals("")){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        List<Boolean> statusList = this.gson.fromJson(status, new TypeToken<List<Boolean>>() {
+        }.getType());
+        DeviceGroupBean deviceGroupBean = new DeviceGroupBean();
+        DeviceGroup deviceGroup = deviceGroupBean.getDeviceGroupByName(gname);
+        if(deviceGroup == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Group name error")).flush();
+            return;
+        }
+        long gid = deviceGroup.getGid();
+
+        deviceArray = clientDeviceBean.getClientDeviceByPageAndBindStatusInGroup(gid, Integer.valueOf(currentpage), Integer.valueOf(limit), statusList);
+        long count = clientDeviceBean.getClientDeviceCountByBindStatusInGroup(gid, statusList);
+
+        if (deviceArray == null) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Get client device error")).flush();
+            return;
+        }
+
+        String json = this.gson.toJson(deviceArray);
+        JSONObject result = new JSONObject();
+        result.put("count",count);
+        result.put("data",json);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
     private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body)  throws ServletException, IOException {
         IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
         JSONObject result1 = new JSONObject();
@@ -1139,6 +1298,14 @@ public class ClientServlet extends CommonServlet {
                     get_1_devicesByPageAndOsInGroup(req, resp, parseRequestBody);
                 }else if(path[0].equals("bypageandstatusandosingroup")){
                     get_1_devicesByPageAndStatusAndOsInGroup(req, resp, parseRequestBody);
+                }else if(path[0].equals("bypageandbindstatusandos")){
+                    get_1_devicesByPageAndBindStatusAndOs(req, resp, parseRequestBody);
+                }else if(path[0].equals("bypageandbindstatusandosingroup")){
+                    get_1_devicesByPageAndBindStatusAndOsInGroup(req, resp, parseRequestBody);
+                }else if(path[0].equals("bypageandbindstatus")){
+                    get_1_devicesByPageAndBindStatus(req, resp, parseRequestBody);
+                }else if(path[0].equals("bypageandbindstatusingroup")){
+                    get_1_devicesByPageAndBindStatusInGroup(req, resp, parseRequestBody);
                 }
                 // get device info by devID
                 else {
