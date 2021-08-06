@@ -314,6 +314,37 @@ public class UserServlet extends CommonServlet {
         }
     }
 
+    private void post_1_updateEmailByName(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        String name = parseRequestBody.getReqBodyValue("name");
+        String email = parseRequestBody.getReqBodyValue("email");
+        if(name == null || name.equals("")  || email == null || email.equals("")){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+
+        JSONObject result = new JSONObject();
+        IUserBean userServer = new UserBean();
+        User u = userServer.getUserByUserName(name);
+        if(u == null){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("User name error")).flush();
+            return;
+        }
+        u.setEmail(email);
+        boolean isSuccess = userServer.updateUser(u);
+        if(isSuccess){
+            result.put("status", ResponseCode.CHANGED.toString());
+            resp.setStatus(HttpServletResponse.SC_OK);
+            resp.getWriter().println(result);
+            return;
+        }else{
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Update user error")).flush();
+            return;
+        }
+    }
+
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -330,6 +361,8 @@ public class UserServlet extends CommonServlet {
             case 1:
                 if(path[0].equals("byname")){
                     post_1_updateUserByName(req, resp, parseRequestBody);
+                }else if(path[0].equals("updateEmail")){
+                    post_1_updateEmailByName(req, resp, parseRequestBody);
                 }
                 break;
             default:
