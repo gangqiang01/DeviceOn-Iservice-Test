@@ -23,7 +23,7 @@ public class MqttV3MessageReceiver implements MqttCallbackExtended {
 
 	private MQTTWrapper mqttClient;
 	public static final String SUBSCRIBE_TOPIC_START = "LWM/+";
-	private static final int QOS = 2;
+	private static final int QOS = 1;
 	private static final Logger LOG = LoggerFactory.getLogger(MqttV3MessageReceiver.class);
 	private static ConcurrentHashMap<Long, AbstractRequestObserver> requestObservers = new ConcurrentHashMap();
 //	private static ScheduledThreadPoolExecutor executor =
@@ -32,11 +32,11 @@ public class MqttV3MessageReceiver implements MqttCallbackExtended {
 //	private static ExecutorService executor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors()*2+1);
 
 	private static ThreadPoolExecutor executor = new ThreadPoolExecutor(
+			Runtime.getRuntime().availableProcessors()+1,
 			Runtime.getRuntime().availableProcessors()*2+1,
-			Runtime.getRuntime().availableProcessors()*3+1,
-			2,
+			60,
 			TimeUnit.SECONDS,
-			new ArrayBlockingQueue<Runnable>(10000),
+			new LinkedBlockingQueue<Runnable>(10000),
 			Executors.defaultThreadFactory(),
 			new ThreadPoolExecutor.DiscardPolicy());
 	public MqttV3MessageReceiver(MQTTWrapper mqttClient) {

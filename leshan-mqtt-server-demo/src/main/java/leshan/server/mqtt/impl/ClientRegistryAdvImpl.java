@@ -42,13 +42,20 @@ import com.google.gson.Gson;
  * In memory client registry
  */
 public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppable {
-    public static ExecutorService fixedThreadPool = Executors.newFixedThreadPool(4);
+    public static ExecutorService threadPool = new ThreadPoolExecutor(
+            1,
+            2,
+            3,
+            TimeUnit.SECONDS,
+            new LinkedBlockingQueue<Runnable>(10000),
+            Executors.defaultThreadFactory(),
+            new ThreadPoolExecutor.DiscardPolicy());
     private static final Logger LOG = LoggerFactory.getLogger(ClientRegistryAdvImpl.class);
 
     private final List<ClientRegistryListener> listeners = new CopyOnWriteArrayList<>();
     private WebsocketRegistry websocketRegistry = AutoReportResource.getWebsocketRegistry();
 
-    private static int maxAgent = 10;
+    private static int maxAgent = 3;
 
     public static void setMaxAgent(int max){
         maxAgent = max;
@@ -252,7 +259,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             // deviceCheck.setDevName(client.getEndpoint());
             devBean.updateClientDevice(deviceCheck);
             //support offline deploy wordorder
-            fixedThreadPool.execute(new Runnable() {
+            threadPool.execute(new Runnable() {
                 @Override
                 public void run() {
                     WorkorderStatusBean workorderStatusBean = new WorkorderStatusBean();
@@ -305,7 +312,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         //add event msg
 
         final Client client1 = client;
-        fixedThreadPool.execute(new Runnable() {
+        threadPool.execute(new Runnable() {
             @Override
             public void run() {
                 EventMsg eventMsg = new EventMsg();

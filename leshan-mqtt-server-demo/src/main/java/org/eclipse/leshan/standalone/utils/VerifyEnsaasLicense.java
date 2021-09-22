@@ -26,7 +26,7 @@ public class VerifyEnsaasLicense {
     //docker-compsoe container name
     private String licenseUrl = "http://127.0.0.1:8081";
     private static VerifyEnsaasLicense instance;
-    private static final Logger LOG = LoggerFactory.getLogger(VerifyWpLicense.class);
+    private static final Logger LOG = LoggerFactory.getLogger(VerifyEnsaasLicense.class);
     private final String ACTIVEINFO = "NvrfcprMnn7rJEemIEfgAZTqKFrvhqVjIsJSvrqlu5g=";
 
 
