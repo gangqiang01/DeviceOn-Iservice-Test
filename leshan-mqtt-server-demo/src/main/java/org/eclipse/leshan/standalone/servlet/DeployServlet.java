@@ -38,7 +38,7 @@ import net.sf.json.JSONObject;
 public class DeployServlet extends CommonServlet {
 
     private static final Logger LOG = LoggerFactory.getLogger(DeployServlet.class);
-    public static final int DEPLOY_TIMEOUT = 60*60*1000;//1 hours = 3600*1000 ms
+    public static final int DEPLOY_TIMEOUT = 300*60*1000;//1 hours = 3600*1000 ms
 	private final String BSP_DEPLOY_NAME = "sysbsp";
 	final int ERROR_NO_ERROR = 0;
 	final int ERROR_TIMEOUT = 7;

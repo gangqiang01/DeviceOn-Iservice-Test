@@ -202,7 +202,6 @@ public class AutoReportResource  extends MQTTResource {
                             eventMsg.setPkgname(appName);
                             eventMsg.setType(EventMsgType.AUTOREPORT.ordinal());
                             boolean res = eventMsgBean.insertEvent(eventMsg);
-                            long time2 = System.currentTimeMillis();
                             if(!res){
                                 LOG.error("[AutoReportResource]insert eventMsg error:"+ res);
                             }
@@ -228,7 +227,6 @@ public class AutoReportResource  extends MQTTResource {
     	 *
     	 */
 //        String[] parameters = content.split(" ", 2);
-
         // solve if has space in parameter error
         return Request.getParameters(content);
     }

@@ -37,7 +37,7 @@ import java.util.Set;
  */
 public class FileStatusServlet extends CommonServlet {
     private static final Logger LOG = LoggerFactory.getLogger(FileStatusServlet.class);
-    public static final int INSTALL_TIMEOUT = 60*60*1000;//1 hours = 3600*1000 ms
+    public static final int INSTALL_TIMEOUT = 120*60*1000;//1 hours = 3600*1000 ms
 
     final int UPDATE_STATUS_INSTALL = 0;
     final int UPDATE_STATUS_FAIL = 1;
