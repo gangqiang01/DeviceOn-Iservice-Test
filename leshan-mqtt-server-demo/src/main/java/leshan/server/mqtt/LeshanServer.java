@@ -108,13 +108,14 @@ public class LeshanServer implements LwM2mServer {
 
 	private MqttV3MessageReceiver callback;
 	private boolean isConnected = false;
-	
-    private ExecutorService threadPoolExecutor = null;
+
 
     private ArrayBlockingQueue<DeployContext> deployQueue = null;
+    private ExecutorService executor = null;
     private Semaphore semaphore = null;
 
     private ArrayBlockingQueue<InstallApkContext> installApkQueue = null;
+    private ExecutorService installExecutor = null;
     private Semaphore installSemaphore = null;
 
 
@@ -124,15 +125,19 @@ public class LeshanServer implements LwM2mServer {
     private Semaphore wdSemaphore = null;
 
     private ArrayBlockingQueue<ExecContext> execQueue = null;
+    private static  ExecutorService execExecutor = null;
     private Semaphore execSemaphore = null;
 
     private ArrayBlockingQueue<DeployFileContext> deployFileQueue = null;
+    private ExecutorService deployFileExecutor = null;
     private Semaphore deployFileSemaphore = null;
 
     private ArrayBlockingQueue<SolutionAppContext> solutionAppQueue = null;
+    private ExecutorService solutionAppExecutor = null;
     private Semaphore solutionAppSemaphore = null;
 
     private ArrayBlockingQueue<PluginsBatchScheduleContext>  pluginsbatchScheduleQueue =null;
+    private ExecutorService pluginsExecutor = null;
     private Semaphore pluginsSemaphore = null;
 
     public static final String  MSGBODYITEM = "parameters";
@@ -259,7 +264,7 @@ public class LeshanServer implements LwM2mServer {
                         if(permits > 0)
                             canWork = true;
                         if (canWork) {
-                            threadPoolExecutor.execute(new Runnable() {
+                            solutionAppExecutor.execute(new Runnable() {
                                 public void run() {// other threads
                                     try {
                                         doSolutionApp(solutionAppContext);
@@ -298,7 +303,7 @@ public class LeshanServer implements LwM2mServer {
                         if(permits > 0)
                             canWork = true;
                         if (canWork) {
-                            threadPoolExecutor.execute(new Runnable() {
+                            deployFileExecutor.execute(new Runnable() {
                                 public void run() {// other threads
                                     try {
                                         doDeployFile(deployFileContext);
@@ -336,7 +341,7 @@ public class LeshanServer implements LwM2mServer {
                         if(permits > 0)
                             canWork = true;
                         if (canWork) {
-                            threadPoolExecutor.execute(new Runnable() {
+                            executor.execute(new Runnable() {
                                 public void run() {// other threads
                                     try {
                                         doDeploy(dpContext);
@@ -374,7 +379,7 @@ public class LeshanServer implements LwM2mServer {
                         if(permits > 0)
                             canWork = true;
                         if (canWork) {
-                            threadPoolExecutor.execute(new Runnable() {
+                            pluginsExecutor.execute(new Runnable() {
                                 public void run() {// other threads
                                     try {
                                         doPluginsScheduleSetup(pluginsBatchScheduleContext);
@@ -412,7 +417,7 @@ public class LeshanServer implements LwM2mServer {
                         if(permits > 0)
                             canWork = true;
                         if (canWork) {
-                            threadPoolExecutor.execute(new Runnable() {
+                            installExecutor.execute(new Runnable() {
                                 public void run() {// other threads
                                 try {
                                     doInstallApk(installApkContext);
@@ -488,7 +493,7 @@ public class LeshanServer implements LwM2mServer {
                         if(permits > 0)
                             canWork = true;
                         if (canWork) {
-                            threadPoolExecutor.execute(new Runnable() {
+                            execExecutor.execute(new Runnable() {
                                 public void run() {// other threads
                                     try {
                                         doExec(execContext);
@@ -1042,7 +1047,6 @@ public class LeshanServer implements LwM2mServer {
             LOG.error("Client null");
         }
         installSemaphore.release();
-
     }
 
     protected  void doPluginsScheduleSetup(PluginsBatchScheduleContext pluginsBatchScheduleContext){
@@ -1563,37 +1567,91 @@ public class LeshanServer implements LwM2mServer {
 
         // init bsp-deploy queue and threads
         deployQueue = new ArrayBlockingQueue<DeployContext>(bspInstQueue);
+        executor =
+                new ThreadPoolExecutor(
+                        bspInstThreads+1,
+                        bspInstThreads+1,
+                        5,
+                        TimeUnit.SECONDS,
+                        new LinkedBlockingQueue<Runnable>(10000),
+                        Executors.defaultThreadFactory(),
+                        new ThreadPoolExecutor.DiscardPolicy());
         semaphore = new Semaphore(bspInstThreads);
 
         // init batch-setup queue and threads
         pluginsbatchScheduleQueue = new ArrayBlockingQueue<PluginsBatchScheduleContext>(pluginsSetupQueue);
+        pluginsExecutor =
+                new ThreadPoolExecutor(
+                        pluginsSetupThreads+1,
+                        pluginsSetupThreads+1,
+                        5,
+                        TimeUnit.SECONDS,
+                        new LinkedBlockingQueue<Runnable>(10000),
+                        Executors.defaultThreadFactory(),
+                        new ThreadPoolExecutor.DiscardPolicy());
         pluginsSemaphore = new Semaphore(pluginsSetupThreads);
 
         // init app-deploy queue and threads
         installApkQueue = new ArrayBlockingQueue<InstallApkContext>(appInstQueue);
+        installExecutor =
+                new ThreadPoolExecutor(
+                        appInstThreads+1,
+                        appInstThreads+1,
+                        5,
+                        TimeUnit.SECONDS,
+                        new LinkedBlockingQueue<Runnable>(10000),
+                        Executors.defaultThreadFactory(),
+                        new ThreadPoolExecutor.DiscardPolicy());
         installSemaphore = new Semaphore(appInstThreads);
         
         workorderQueue = new ArrayBlockingQueue<List<WorkorderContext>>(wdInstQueue);
+        wdExecutor =
+                new ThreadPoolExecutor(
+                        wdInstThreads+1,
+                        wdInstThreads+1,
+                        5,
+                        TimeUnit.SECONDS,
+                        new LinkedBlockingQueue<Runnable>(10000),
+                        Executors.defaultThreadFactory(),
+                        new ThreadPoolExecutor.DiscardPolicy());
         wdSemaphore = new Semaphore(wdInstThreads);
 
         // init exec queue and thread
         execQueue = new ArrayBlockingQueue<ExecContext>(execInstQueue);
+        execExecutor =
+                new ThreadPoolExecutor(
+                        execInstThreads+1,
+                        execInstThreads+1,
+                        5,
+                        TimeUnit.SECONDS,
+                        new LinkedBlockingQueue<Runnable>(10000),
+                        Executors.defaultThreadFactory(),
+                        new ThreadPoolExecutor.DiscardPolicy());
         execSemaphore = new Semaphore(execInstThreads);
 
         deployFileQueue = new ArrayBlockingQueue<DeployFileContext>(fileInstQueue);
+        deployFileExecutor =
+                new ThreadPoolExecutor(
+                        fileInstThreads+1,
+                        fileInstThreads+1,
+                        5,
+                        TimeUnit.SECONDS,
+                        new LinkedBlockingQueue<Runnable>(10000),
+                        Executors.defaultThreadFactory(),
+                        new ThreadPoolExecutor.DiscardPolicy());
         deployFileSemaphore = new Semaphore(fileInstThreads);
 
         solutionAppQueue = new ArrayBlockingQueue<SolutionAppContext>(solutionAppIntQueue);
+        solutionAppExecutor =
+                new ThreadPoolExecutor(
+                        solutionAppThreads+1,
+                        solutionAppThreads+1,
+                        5,
+                        TimeUnit.SECONDS,
+                        new LinkedBlockingQueue<Runnable>(10000),
+                        Executors.defaultThreadFactory(),
+                        new ThreadPoolExecutor.DiscardPolicy());
         solutionAppSemaphore = new Semaphore(solutionAppThreads);
-
-        threadPoolExecutor = new ThreadPoolExecutor(
-                Runtime.getRuntime().availableProcessors()+1,
-                Runtime.getRuntime().availableProcessors()*2+1,
-                8,
-                TimeUnit.SECONDS,
-                new LinkedBlockingQueue<Runnable>(10000),
-                Executors.defaultThreadFactory(),
-                new ThreadPoolExecutor.DiscardPolicy());
     }
 
     /**
