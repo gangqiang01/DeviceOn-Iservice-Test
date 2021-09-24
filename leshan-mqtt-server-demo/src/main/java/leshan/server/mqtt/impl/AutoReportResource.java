@@ -47,7 +47,7 @@ public class AutoReportResource  extends MQTTResource {
     public static ThreadPoolExecutor executor = new ThreadPoolExecutor(
             2,
             3,
-            3,
+            10,
             TimeUnit.SECONDS,
             new LinkedBlockingQueue<Runnable>(10000),
             Executors.defaultThreadFactory(),

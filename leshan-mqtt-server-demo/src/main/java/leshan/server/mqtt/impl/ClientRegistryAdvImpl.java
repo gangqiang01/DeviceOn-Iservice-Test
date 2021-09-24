@@ -45,7 +45,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     public static ExecutorService threadPool = new ThreadPoolExecutor(
             1,
             2,
-            3,
+            10,
             TimeUnit.SECONDS,
             new LinkedBlockingQueue<Runnable>(10000),
             Executors.defaultThreadFactory(),
