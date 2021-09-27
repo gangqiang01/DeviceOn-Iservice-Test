@@ -23,6 +23,7 @@ public interface IDeviceDeployFileStatusBean {
     public boolean isInstallTaskExist(String devID, String taskname);
     public boolean isInstallDevExist(String devID);
     public boolean isInstallDevAndTypeExist(String devID, String type);
+    public boolean isInstallDevAndTypeAndFilenameExist(String devID, String type, String filename);
     public boolean isDeployDevAndTargetExist(String devID, String target);
     public boolean isInstallDevExitAndFail(String devID, String taskname, String filename);
     public List<DeviceDeployFileStatus> getStatusByDevid(String devid, String type);

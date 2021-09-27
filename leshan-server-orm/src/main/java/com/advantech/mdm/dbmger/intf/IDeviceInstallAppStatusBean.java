@@ -27,6 +27,7 @@ public interface IDeviceInstallAppStatusBean {
     public boolean isInstallTaskExist(String devID, String taskname);
     public boolean isInstallDevExist(String devID);
     public boolean isInstallDevAndTypeExist(String devID, String type);
+    public boolean isInstallDevAndTypeAndPkgnameExist(String devID, String type, String pkgName);
     public boolean isInstallDevExitAndFail(String devID, String taskname);
     public boolean isInstallDevExitAndFail(String devID, String taskname, String target);
 

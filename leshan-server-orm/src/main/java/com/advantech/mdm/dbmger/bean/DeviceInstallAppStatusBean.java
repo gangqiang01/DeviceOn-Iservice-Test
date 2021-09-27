@@ -451,6 +451,30 @@ public class DeviceInstallAppStatusBean implements IDeviceInstallAppStatusBean {
     }
 
     @Override
+    public boolean isInstallDevAndTypeAndPkgnameExist(String devID, String type, String pkgName) {
+        boolean nRet = false;
+        if(null == devID || devID.equals("") ) return nRet;
+        SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+        Session session = sessionFactory.openSession();
+        try{
+            String hql="select count(*) from DeviceInstallAppStatus as d where d.deviceId=? and d.type=? and d.pkgname=? and d.status=?";
+            Query query=session.createQuery(hql);
+            query.setParameter(0, devID);
+            query.setParameter(1,type);
+            query.setParameter(2, pkgName);
+            query.setParameter(3, UPGRADE_IS_RUNNING);
+
+            long ret = (Long) query.uniqueResult();
+            if(ret > 0)nRet = true;
+            System.out.println("[DeviceInstallAppStatusBean][isInstallDevAndTypeExist] " + String.valueOf(ret));
+        }catch(Exception ex){
+            System.out.println("[DeviceInstallAppStatusBean][isInstallDevAndTypeExist] exception" + ex.toString());
+        }
+        session.close();
+        return nRet;
+    }
+
+    @Override
     public boolean isInstallDevExitAndFail(String devID, String taskname) {
         boolean nRet = false;
         if(null == devID || devID.equals("")||

@@ -2119,7 +2119,7 @@ public class ClientServlet extends CommonServlet {
                     boolean isChecked = true;
                     int errorCode = OtaCode.NO_ERROR;
                     //prepare check
-                    ret = installbean.isInstallDevAndTypeExist(clientEndpoint,type);
+                    ret = installbean.isInstallDevAndTypeAndPkgnameExist(clientEndpoint, type, projectName);
                     if (ret == true) {
                         isChecked = false;
                         errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
@@ -2283,7 +2283,7 @@ public class ClientServlet extends CommonServlet {
                     boolean isChecked = true;
                     int errorCode = OtaCode.NO_ERROR;
                     //prepare check
-                    ret = installbean.isInstallDevAndTypeExist(clientEndpoint,type);
+                    ret = installbean.isInstallDevAndTypeAndPkgnameExist(clientEndpoint,type, projectName);
                     if (ret == true) {
                         isChecked = false;
                         errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
@@ -2423,7 +2423,7 @@ public class ClientServlet extends CommonServlet {
                     boolean isChecked = true;
                     int errorCode = OtaCode.NO_ERROR;
                     //prepare check
-                    ret = installbean.isInstallDevAndTypeExist(clientEndpoint, type);
+                    ret = installbean.isInstallDevAndTypeAndPkgnameExist(clientEndpoint, type, productName);
                     if (ret == true) {
                         isChecked = false;
                         errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
@@ -2567,7 +2567,7 @@ public class ClientServlet extends CommonServlet {
                     boolean isChecked = true;
                     int errorCode = OtaCode.NO_ERROR;
                     //prepare check
-                    ret = deployFileBean.isDeployDevAndTargetExist(clientEndpoint, target);
+                    ret = deployFileBean.isInstallDevAndTypeAndFilenameExist(clientEndpoint, target, filename);
                     if (ret == true) {
                         isChecked = false;
                         errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
@@ -2707,7 +2707,7 @@ public class ClientServlet extends CommonServlet {
                     boolean isChecked = true;
                     int errorCode = OtaCode.NO_ERROR;
                     //prepare check
-                    ret = execBean.isInstallDevAndTypeExist(clientEndpoint, type);
+                    ret = execBean.isInstallDevAndTypeAndTargetExist(clientEndpoint, type, target);
                     if (ret == true) {
                         isChecked = false;
                         errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
@@ -2968,7 +2968,7 @@ public class ClientServlet extends CommonServlet {
         //get devname
         String devname = clientDevice.getDevName();
 
-        ret = installbean.isInstallDevAndTypeExist(clientEndpoint, type);
+        ret = installbean.isInstallDevAndTypeAndPkgnameExist(clientEndpoint, type, projectName);
         if (ret == true) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("A task is running")).flush();
@@ -3104,7 +3104,7 @@ public class ClientServlet extends CommonServlet {
         //get devname
         String devname = clientDevice.getDevName();
 
-        ret = installbean.isInstallDevAndTypeExist(clientEndpoint, type);
+        ret = installbean.isInstallDevAndTypeAndPkgnameExist(clientEndpoint, type, projectName);
         if (ret == true) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("A task is running")).flush();
@@ -3217,7 +3217,7 @@ public class ClientServlet extends CommonServlet {
         //get devname
         String devname = clientDevice.getDevName();
 
-        ret = installbean.isInstallDevAndTypeExist(clientEndpoint, type);
+        ret = installbean.isInstallDevAndTypeAndPkgnameExist(clientEndpoint, type, productName);
         if (ret == true) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("A task is running")).flush();
@@ -3449,7 +3449,7 @@ public class ClientServlet extends CommonServlet {
         //get devname
         String devname = clientDevice.getDevName();
 
-        ret = deployFileBean.isDeployDevAndTargetExist(clientEndpoint, target);
+        ret = deployFileBean.isInstallDevAndTypeAndFilenameExist(clientEndpoint, target, filename);
         if (ret == true) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("A task is running")).flush();
@@ -3551,7 +3551,7 @@ public class ClientServlet extends CommonServlet {
             return;
         }
         String devname = clientDevice.getDevName();
-        ret = execStatusBean.isInstallDevAndTypeExist(clientEndpoint, type);
+        ret = execStatusBean.isInstallDevAndTypeAndTargetExist(clientEndpoint, type, target);
         if (ret == true) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("A task is running")).flush();

@@ -450,6 +450,30 @@ public class DeviceDeployFileStatusBean implements IDeviceDeployFileStatusBean {
     }
 
     @Override
+    public boolean isInstallDevAndTypeAndFilenameExist(String devID, String type, String filename) {
+        boolean nRet = false;
+        if(null == devID || devID.equals("") ) return nRet;
+        SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+        Session session = sessionFactory.openSession();
+        try{
+            String hql="select count(*) from DeviceDeployFileStatus as d where d.deviceId=? and d.target=? and d.filename=? and d.status=?";
+            Query query=session.createQuery(hql);
+            query.setParameter(0, devID);
+            query.setParameter(1, type);
+            query.setParameter(2, filename);
+            query.setParameter(3, UPGRADE_IS_RUNNING);
+
+            long ret = (Long) query.uniqueResult();
+            if(ret > 0)nRet = true;
+            System.out.println("[DeviceDeployFileStatusBean][isInstallDevAndTypeAndFilenameExist] " + String.valueOf(ret));
+        }catch(Exception ex){
+            System.out.println("[DeviceDeployFileStatusBean][isInstallDevAndTypeAndFilenameExist] exception" + ex.toString());
+        }
+        session.close();
+        return nRet;
+    }
+
+    @Override
     public boolean isDeployDevAndTargetExist(String devID, String target) {
         boolean nRet = false;
         if(null == devID || devID.equals("") ) return nRet;

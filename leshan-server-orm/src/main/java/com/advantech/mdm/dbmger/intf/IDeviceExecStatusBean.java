@@ -23,6 +23,7 @@ public interface IDeviceExecStatusBean {
     public boolean isInstallTaskExist(String devID, String taskname);
     public boolean isInstallDevExist(String devID);
     public boolean isInstallDevAndTypeExist(String devID, String type);
+    public boolean isInstallDevAndTypeAndTargetExist(String devID, String type, String target);
     public boolean isInstallDevExitAndFail(String devID, String taskname);
     public List<DeviceExecStatus> getStatusByDevid(String devid, String type);
     public List<DeviceExecStatus> getStatusInDevIDArray(List<String>devArray, String type);
