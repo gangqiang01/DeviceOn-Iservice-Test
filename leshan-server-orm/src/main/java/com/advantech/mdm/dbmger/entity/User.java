@@ -17,6 +17,9 @@ public class User implements java.io.Serializable {
 	private String vncPort;
 	private String serverIp;
 
+//	repo and manager is separate
+	private String isSep;
+
 	private int isvpn;
 	private String menu;
 	private int role;
@@ -112,6 +115,13 @@ public class User implements java.io.Serializable {
 	}
 	public void setRepoIp(String repoIp){
 		this.repoIp = repoIp;
+	}
+
+	public String getIsSep(){
+		return this.isSep;
+	}
+	public void setIsSep(String isSep){
+		this.isSep = isSep;
 	}
 	public String getServerIp(){
 		return this.serverIp;

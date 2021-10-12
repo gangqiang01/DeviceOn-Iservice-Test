@@ -20,7 +20,8 @@ import java.util.UUID;
  * @description：verify ensaas license
  */
 public class VerifyEnsaasLicense {
-    private String partnumber = "32WSAHUB000101";
+    private String bascpartnumber = "980GWPAHO02";
+    private String addpartnumber = "980GWPAHO03";
     private String appname = "AppHub";
     private String licenseID = "";
     //docker-compsoe container name
@@ -28,6 +29,7 @@ public class VerifyEnsaasLicense {
     private static VerifyEnsaasLicense instance;
     private static final Logger LOG = LoggerFactory.getLogger(VerifyEnsaasLicense.class);
     private final String ACTIVEINFO = "NvrfcprMnn7rJEemIEfgAZTqKFrvhqVjIsJSvrqlu5g=";
+    public static int level = 0;
 
 
 
@@ -70,6 +72,7 @@ public class VerifyEnsaasLicense {
 
                 if(verifyPnWithActiveInfo(pn, authcode, ACTIVEINFO, count, expireTimestamp)){
                     maxCount+=Integer.valueOf(count);
+                    level = 1;
                 }
             }
             if(maxCount != 0){

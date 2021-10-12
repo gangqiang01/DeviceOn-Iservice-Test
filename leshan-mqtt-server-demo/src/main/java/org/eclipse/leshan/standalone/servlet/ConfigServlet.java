@@ -21,6 +21,7 @@ import org.eclipse.leshan.standalone.servlet.constant.UserRole;
 import org.eclipse.leshan.standalone.servlet.json.ConfigSerializer;
 import org.eclipse.leshan.standalone.utils.ParseRequestBody;
 import org.eclipse.leshan.standalone.utils.RASUtil;
+import org.eclipse.leshan.standalone.utils.VerifyEnsaasLicense;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -366,6 +367,15 @@ public class ConfigServlet extends CommonServlet {
         return;
     }
 
+    private void get_1_pnlevel(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("partnumberLevel", VerifyEnsaasLicense.level);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(jsonObject.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -400,6 +410,9 @@ public class ConfigServlet extends CommonServlet {
                     break;
                 }else if(path[0].equals("time")){
                     get_1_time(req, resp);
+                    break;
+                }else if(path[0].equals("partnumberLevel")){
+                    get_1_pnlevel(req, resp);
                     break;
                 }
             default:
@@ -562,6 +575,7 @@ public class ConfigServlet extends CommonServlet {
 
         String username = adminUser;
         String repoip = parseRequestBody.getReqBodyValue("repoip");
+        String isSep = parseRequestBody.getReqBodyValue("isSep");
         String vncip = parseRequestBody.getReqBodyValue("vncip");
         String vncport = parseRequestBody.getReqBodyValue("vncport");
         if(username == null || username.equals("")){
@@ -575,6 +589,12 @@ public class ConfigServlet extends CommonServlet {
         if(u != null){
             if(repoip != null) {
                 u.setRepoIp(repoip);
+            }
+            if(isSep != null){
+                if(!isSep.equals("true")){
+                    u.setRepoIp(u.getServerIp());
+                }
+                u.setIsSep(isSep);
             }
             if(vncip != null){
                 u.setVncIp(vncip);
