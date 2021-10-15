@@ -25,7 +25,6 @@ import java.util.Collection;
  * Created by root on 19-7-22.
  */
 public class LicenseServlet extends HttpServlet {
-    private String licenseDir = System.getProperty("user.dir") + "/license";
     private static final Logger LOG = LoggerFactory.getLogger(LicenseServlet.class);
     private final String BASEURL = "https://wise-paas.advantech.com";
     private final String LOCALE = "en-us";
@@ -59,13 +58,13 @@ public class LicenseServlet extends HttpServlet {
             response.setContentType("text/html;charset=UTF-8");
             // Create path components to save the file
             final Part filePart = request.getPart("filelic");
-            String licFileName = licenseDir + "/androidlink.lic";
+            String licFileName = VerifyLicense.licenseDir + "/"+ VerifyLicense.licFile;
 
             OutputStream out = null;
             InputStream filecontent = null;
 
             try {
-                File licFile = new File(licenseDir);
+                File licFile = new File(VerifyLicense.licenseDir);
                 if(!licFile.exists()){
                     licFile.mkdirs();
                 }
@@ -182,7 +181,7 @@ public class LicenseServlet extends HttpServlet {
 
     private void get_1_hardwareinfo(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         JSONObject repResult = new JSONObject();
-        String licFileName = licenseDir + "/androidlink.lic";
+        String licFileName = VerifyLicense.licenseDir + "/"+ VerifyLicense.licFile;
         String name = null;
         String info = null;
         String encryInfo = null;

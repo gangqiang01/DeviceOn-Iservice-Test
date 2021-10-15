@@ -23,6 +23,7 @@ import leshan.server.mqtt.impl.ClientRegistryAdvImpl;
 import org.eclipse.leshan.standalone.servlet.LicenseServlet;
 import org.eclipse.leshan.standalone.utils.DESUtil;
 import org.eclipse.leshan.standalone.utils.SystemUtil;
+import org.eclipse.leshan.standalone.utils.VerifyEnsaasLicense;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,8 +37,9 @@ public class VerifyLicense {
     private static String PUBLICALIAS = "";
     private static String STOREPWD = "";
     private static String SUBJECT = "";
-    private static String licFile = "androidlink.lic";
-    private static String licPath = System.getProperty("user.dir")+"/license/" + licFile;
+    public static String licFile = "androidlink.lic";
+    public static String licenseDir = "/root/adv/license";
+    public static String licPath = licenseDir+"/" + licFile;
     private static String pubPath = "";
 
     public void setParam(String propertiesPath) {
@@ -161,6 +163,7 @@ public class VerifyLicense {
             LOG.info("maxAgent="+maxAgent);
             result = validateDevice(deviceInfo);
             if(result){
+                VerifyEnsaasLicense.level = 1;
                 ClientRegistryAdvImpl.setMaxAgent(Integer.parseInt(maxAgent));
             }
             return result;
