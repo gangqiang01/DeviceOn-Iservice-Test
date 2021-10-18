@@ -43,7 +43,7 @@ public class VerifyWpLicense implements Serializable {
     public Boolean verify(){
         String macAddress = AliyunUtil.getLicInfo();
 
-        LOG.info("macAddress:"+macAddress);
+//        LOG.info("macAddress:"+macAddress);
  
         String[] authCodeArray = StringUtils.split(this.authCode, "-");
         if(authCodeArray.length != 3){
@@ -53,12 +53,12 @@ public class VerifyWpLicense implements Serializable {
         //解析设备的最大连接数
         maxAgent = ThirtySixToTenUtil.ThirtysixToDeciaml(authCodeArray[2].toUpperCase());
 
-        LOG.info("macAddress="+macAddress+",maxAgent="+maxAgent+",licensekey="+this.licenseKey+",partnumber="+PARTNUMBER);
+//        LOG.info("macAddress="+macAddress+",maxAgent="+maxAgent+",licensekey="+this.licenseKey+",partnumber="+PARTNUMBER);
 
         String verifydata = String.format("%s+%s+%s+%s" ,PARTNUMBER, macAddress, maxAgent, this.licenseKey);
         String md5VerifyData = DigestUtils.md5Hex(verifydata);
-        LOG.info("verifyData="+verifydata);
-        LOG.info("md5Data="+md5VerifyData);
+//        LOG.info("verifyData="+verifydata);
+//        LOG.info("md5Data="+md5VerifyData);
 
         //取出authcode第一部分的值
         String authCode1 = authCodeArray[0].substring(0, authCodeArray[0].length()-1);
@@ -74,11 +74,11 @@ public class VerifyWpLicense implements Serializable {
             String result2 =  md5VerifyData.substring(authCode2In, authCode2In+authCode2.length());
 
             if(authCode1.equalsIgnoreCase(result1) && authCode2.equalsIgnoreCase(result2)){
-                LOG.info("verify authcode success; maxAgent:"+maxAgent);
+//                LOG.info("verify authcode success; maxAgent:"+maxAgent);
                 ClientRegistryAdvImpl.setMaxAgent(maxAgent);
                 return true;
             }else{
-                LOG.info("verify authcode fail");
+                LOG.error("verify authcode fail");
             }
         }
         return false;

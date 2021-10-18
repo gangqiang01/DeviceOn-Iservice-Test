@@ -37,18 +37,13 @@ All < Trace < Debug < Info < Warn < Error < Fatal < OFF
              </Policies>
 			<DefaultRolloverStrategy>
 				<Delete basePath="./logs/$${date:yyyy-MM}/" maxDepth="1">
-					<IfFileName glob="androiddm*.log.gz" />
-					<!--删除7天前的文件-->
-					<IfLastModified age="7d" />
+					<IfFileName glob="*.log" />
+					<!--删除3天前的文件-->
+					<IfLastModified age="3d" />
 				</Delete>
 			</DefaultRolloverStrategy>
 
 		</RollingFile>
-
-		<Syslog name="SYSLOG" host="172.21.73.126" port="514" protocol="UDP" facility="LOCAL3">
-			<ThresholdFilter level="info" onMatch="ACCEPT" onMismatch="DENY"/>
-			<PatternLayout pattern="[%d{HH:mm:ss:SSS}] [%p] - %l - %m%n"/>
-		</Syslog>
 
 	</appenders>  
  	<loggers>  

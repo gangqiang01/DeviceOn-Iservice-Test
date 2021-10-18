@@ -102,7 +102,7 @@ public class VerifyLicense {
 
         } catch (Exception ex) {
             //handle exception
-            LOG.info("[validateMacAddress]get mac address failed");
+            LOG.error("[validateMacAddress]get mac address failed");
             ex.printStackTrace();
             return false;
         }
@@ -141,7 +141,7 @@ public class VerifyLicense {
             LOG.info("install license success!");
         } catch (Exception e) {
             e.printStackTrace();
-            LOG.info("install license fail!");
+            LOG.error("install license fail!");
             return false;
         }
         // 验证证书
@@ -159,8 +159,8 @@ public class VerifyLicense {
             String deviceInfo = content.get("deviceInfo");
             //此处用于存储最大用户数
             String maxAgent = content.get("maxAgent");
-            LOG.info("deviceInfo="+deviceInfo);
-            LOG.info("maxAgent="+maxAgent);
+//            LOG.info("deviceInfo="+deviceInfo);
+//            LOG.info("maxAgent="+maxAgent);
             result = validateDevice(deviceInfo);
             if(result){
                 VerifyEnsaasLicense.level = 1;

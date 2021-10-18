@@ -107,7 +107,6 @@ public class SystemUtil {
     public static String getLocalhostIp() throws SocketException {
         String hostname = null;
         String cardName = getValidNetworkCardNameFromSys();
-        LOG.info("networkCardName:"+cardName);
         Enumeration<NetworkInterface> nets = NetworkInterface.getNetworkInterfaces();
         for (NetworkInterface netint : Collections.list(nets)){
             if(netint.getName().trim().equals(cardName)){

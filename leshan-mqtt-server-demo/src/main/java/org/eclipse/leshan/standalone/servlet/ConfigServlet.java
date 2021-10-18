@@ -163,7 +163,7 @@ public class ConfigServlet extends CommonServlet {
                 e.printStackTrace();
             }
         }
-        LOG.info("ip:"+serverHost);
+//        LOG.info("ip:"+serverHost);
         mqttJson.put("name","mqtt");
         mqttJson.put("ip", serverHost);
         mqttJson.put("port", LeshanStandalone.PORT);
@@ -174,7 +174,7 @@ public class ConfigServlet extends CommonServlet {
         configurationJsonArray.add(mqttJson);
         json.put("services", configurationJsonArray);
         String enJson = RASUtil.encrypt(json.toString(), publicKey);
-        LOG.info("enJson", enJson);
+//        LOG.info("enJson", enJson);
         String filename = "agent.conf";
         resp.setHeader("content-type", "application/octet-stream");
         resp.setContentType("application/x-download");

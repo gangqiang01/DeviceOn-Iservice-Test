@@ -312,7 +312,7 @@ public class ExecStatusServlet extends CommonServlet{
         long execing = execbean.getStatusCountByTasknameAndType(taskname, UPDATE_STATUS_INSTALL, type);
         long success = execbean.getStatusCountByTasknameAndType(taskname, UPDATE_STATUS_SUCCESS, type);
         long fail = execbean.getStatusCountByTasknameAndType(taskname, UPDATE_STATUS_FAIL, type);
-            LOG.info("total:"+total+"execing:"+execing+"success:"+success+"fail:"+fail);
+//            LOG.info("total:"+total+"execing:"+execing+"success:"+success+"fail:"+fail);
         if(total>0&& execing>= 0&& success>= 0&& fail>= 0 ){
             overviewData.put("total", total);
             overviewData.put("execing",execing);

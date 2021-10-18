@@ -146,7 +146,7 @@ public class LeshanStandalone {
                     LOG.info("file license verify success!");
                 }
             } else {
-                LOG.info("no license found!");
+                LOG.error("no license found!");
             }
         }else{
     	    verifyEnsaasLicense.timerVerifyLicense();
@@ -209,9 +209,9 @@ public class LeshanStandalone {
         gitBuildTime = jsonObj.getString("git.build.time");
         gitCommitId = jsonObj.getString("git.commit.id");
         gitBuildVersion = jsonObj.getString("git.build.version");
-        LOG.info("build time: " + gitBuildTime);
-        LOG.info("commit id: " + gitCommitId);
-        LOG.info("build version: " + gitBuildVersion);
+//        LOG.info("build time: " + gitBuildTime);
+//        LOG.info("commit id: " + gitCommitId);
+//        LOG.info("build version: " + gitBuildVersion);
 
     }
     private String versionInformation() {
@@ -254,7 +254,7 @@ public class LeshanStandalone {
         User user = userBean.getUserByUserName(uname);
         String authCode = user.getAuthcode();
         String licenseKey = user.getLicenseKey();
-        LOG.info(String.format("authCode=%s", authCode));
+//        LOG.info(String.format("authCode=%s", authCode));
         if(authCode == null || authCode.equals("")
                 || licenseKey == null||licenseKey.equals("")){
             return false;

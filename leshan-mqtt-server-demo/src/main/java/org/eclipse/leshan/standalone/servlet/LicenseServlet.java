@@ -91,7 +91,7 @@ public class LicenseServlet extends HttpServlet {
                     response.getWriter().format(ResponseError.genResponseError("Verify license fail")).flush();
                 }
             } catch (FileNotFoundException fne) {
-                LOG.info("upload error");
+                LOG.error("upload error");
                 fne.printStackTrace();
                 response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 response.getWriter().format(ResponseError.genResponseError("Upload file error")).flush();
