@@ -59,8 +59,7 @@ public class SystemUtil {
                     continue;
                 if(s.contains("veth"))
                     continue;
-
-                if(s.contains("eth") || s.contains("enp") || s.contains("ens"))
+                if(s.contains("eth") || s.contains("enp") || s.contains("ens")|| s.contains("e"))
                     return s;
             }
             return null;

@@ -37,7 +37,9 @@ public class VerifyEnsaasLicense {
         String mac = SystemUtil.getMac();
         //licenseID=cluster+workspaceid+namespace  上架未指定cluster和namespace则为空
         //workspaceid为下面方法生成的,  需要填写到catalog上进行license激活
-        licenseID = DigestUtils.md5Hex(mac);
+        if(mac != null){
+            licenseID = DigestUtils.md5Hex(mac);
+        }
     }
 
     public String getLicenseID() {
