@@ -63,8 +63,6 @@ public class LeshanStandalone {
 
     private static final Logger LOG = LoggerFactory.getLogger(LeshanStandalone.class);
     private static final String ENVIRONMENT = "MQTT";
-    private static String licFile = "androidlink.lic";
-    private static String licPath = System.getProperty("user.dir")+"/license/" + licFile;
     public static String DEFAULTGROUP = "default";
     public static String PORT = "8080";
 /*    
@@ -137,7 +135,7 @@ public class LeshanStandalone {
     	    LOG.info("authcode verify fail!");
     	    //verify local license
             boolean ret = false;
-            File file = new File(licPath);
+            File file = new File(VerifyLicense.licPath);
             if(file.exists()) {
                 ret = verifyLicense();
                 if (ret == false) {
