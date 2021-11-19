@@ -27,6 +27,10 @@ public class StatusType {
     static public final String DEB_DEPLOY_BATCH = "debbt";
     static public final String SYSTEM_SETUP_BATCH = "ssb";
     static public final String SOFTWARE_MONITOR_BATCH = "smb";
+
+    static public final String CDS_APP_SINGLE = "cdssg";
+    static public final String CDS_APP_BATCH = "cdsbt";
+    //plugin function
     static public final String SETTHRESHOLD = "Set Threshold";
     static public final String SETAPPMONITOR = "Set APP Monitor";
     static public final String SETPROCESSMONITOR = "Set Process Monitor";
@@ -104,5 +108,12 @@ public class StatusType {
     static public final String SWARM_RESTART_TARGET = "/60002/0/1038";
     static public final String SWARM_CONTENT_TARGET = "/60002/0/1035";
 
+    static public final String CDS_START_APP =  "/80001/0/1003";
+    static public final String CDS_STOP_APP =  "/80001/0/1004";
+    static public final String CDS_WARM_APP =  "/80001/0/1005";
+    static public final String CDS_COLD_APP =  "/80001/0/1006";
+    static public final String CDS_ORIGIN_APP =  "/80001/0/1007";
+    static public final String CDS_DEPLOY_APP = "/80001/0/1008";
+    static public final String CDS_RELOAD_APP = "/80001/0/1009";
 
 }
