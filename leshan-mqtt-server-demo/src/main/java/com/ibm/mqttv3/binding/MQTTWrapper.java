@@ -7,6 +7,7 @@ import java.net.InetSocketAddress;
 import java.util.Properties;
 
 import org.eclipse.leshan.standalone.utils.DESUtil;
+import org.eclipse.leshan.util.StringUtils;
 import org.eclipse.paho.client.mqttv3.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,26 +37,32 @@ public class MQTTWrapper {
 	}
 
 	public boolean start() {
-		MemoryPersistence persistence = new MemoryPersistence();
-		Properties properties = new Properties();
-		FileInputStream in = null;
-		try {
-			in = new FileInputStream("server.conf");
-			properties.load(in);
-			userName = properties.getProperty("MQTT_USERNAME").trim();
-			pwd = properties.getProperty("MQTT_PWD").trim();
 
-		} catch (IOException e) {
-			e.printStackTrace();
-		} finally {
+			MemoryPersistence persistence = new MemoryPersistence();
+			Properties properties = new Properties();
+			FileInputStream in = null;
 			try {
-				if(null != in) {
-					in.close();
+				in = new FileInputStream("server.conf");
+				properties.load(in);
+				userName = properties.getProperty("MQTT_USERNAME").trim();
+				if(StringUtils.isEmpty(System.getenv("MQTT_PASSWORD"))){
+					pwd = properties.getProperty("MQTT_PWD").trim();
+				}else{
+					pwd = System.getenv("MQTT_PASSWORD").trim();
 				}
 			} catch (IOException e) {
 				e.printStackTrace();
+			} finally {
+				try {
+					if(null != in) {
+						in.close();
+					}
+				} catch (IOException e) {
+					e.printStackTrace();
+				}
 			}
-		}
+
+
 		try {
 			String serverURI = "tcp://"+brokerAddress.getHostString()+":"+brokerAddress.getPort();
 			mqttClient = new MqttClient(serverURI, endpointID, persistence);
