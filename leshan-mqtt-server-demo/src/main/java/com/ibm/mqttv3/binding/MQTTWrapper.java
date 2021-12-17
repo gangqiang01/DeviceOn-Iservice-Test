@@ -18,7 +18,7 @@ public class MQTTWrapper {
 	private static final Logger LOG = LoggerFactory.getLogger(MQTTWrapper.class);
 	
 	private static int QOS = 2;
-	
+
 	// "tcp://localhost:1800";
     private final InetSocketAddress brokerAddress;
     private final String endpointID;
@@ -30,6 +30,9 @@ public class MQTTWrapper {
 	private MqttCallback callback;
 	private String userName;
 	private String pwd;
+	private String hostname;
+	private int portNumber;
+
 	public MQTTWrapper(InetSocketAddress brokerAddress, String endpointID) {
 		this.brokerAddress = brokerAddress;
 		this.endpointID = endpointID;
@@ -44,11 +47,25 @@ public class MQTTWrapper {
 			try {
 				in = new FileInputStream("server.conf");
 				properties.load(in);
-				userName = properties.getProperty("MQTT_USERNAME").trim();
-				if(StringUtils.isEmpty(System.getenv("MQTT_PASSWORD"))){
-					pwd = properties.getProperty("MQTT_PWD").trim();
-				}else{
+
+				pwd = properties.getProperty("MQTT_PWD").trim();
+				if(!StringUtils.isEmpty(System.getenv("MQTT_PASSWORD"))){
 					pwd = System.getenv("MQTT_PASSWORD").trim();
+				}
+
+				userName = properties.getProperty("MQTT_USERNAME").trim();
+				if(!StringUtils.isEmpty(System.getenv("MQTT_PASSWORD"))){
+					userName = System.getenv("MQTT_USERNAME").trim();
+				}
+
+				hostname = properties.getProperty("MQTT_SERVER").trim();
+				if(!org.apache.commons.lang.StringUtils.isEmpty(System.getenv("MQTT_SERVER"))){
+					hostname = System.getenv("MQTT_SERVER").trim();
+				}
+
+				portNumber = Integer.parseInt(properties.getProperty("MQTT_PORT").trim());
+				if(!org.apache.commons.lang.StringUtils.isEmpty(System.getenv("MQTT_PORT"))){
+					portNumber = Integer.parseInt(System.getenv("MQTT_PORT").trim());
 				}
 			} catch (IOException e) {
 				e.printStackTrace();
@@ -62,9 +79,8 @@ public class MQTTWrapper {
 				}
 			}
 
-
 		try {
-			String serverURI = "tcp://"+brokerAddress.getHostString()+":"+brokerAddress.getPort();
+			String serverURI = "tcp://"+hostname+":"+portNumber;
 			mqttClient = new MqttClient(serverURI, endpointID, persistence);
             MqttConnectOptions connOpts = new MqttConnectOptions();
 
