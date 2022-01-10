@@ -54,7 +54,7 @@ public class MQTTWrapper {
 				}
 
 				userName = properties.getProperty("MQTT_USERNAME").trim();
-				if(!StringUtils.isEmpty(System.getenv("MQTT_PASSWORD"))){
+				if(!StringUtils.isEmpty(System.getenv("MQTT_USERNAME"))){
 					userName = System.getenv("MQTT_USERNAME").trim();
 				}
 
