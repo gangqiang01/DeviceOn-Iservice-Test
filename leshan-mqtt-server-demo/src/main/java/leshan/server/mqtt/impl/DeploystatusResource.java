@@ -189,8 +189,15 @@ public class DeploystatusResource  extends MQTTResource {
                             //deb install
                             target.equals(StatusType.DEB_PKG_INSTALL_TARGET)||
                             target.equals(StatusType.DEB_PKG_UPGRADE_TARGET)||
-                            target.equals(StatusType.DEB_PKG_UNINSTALL_TARGET)
-                            ){
+                            target.equals(StatusType.DEB_PKG_UNINSTALL_TARGET)||
+                            //CDS EXEC
+                            target.equals(StatusType.CDS_START_APP)||
+                            target.equals(StatusType.CDS_STOP_APP)||
+                            target.equals(StatusType.CDS_WARM_APP)||
+                            target.equals(StatusType.CDS_COLD_APP)||
+                            target.equals(StatusType.CDS_ORIGIN_APP)||
+                            target.equals(StatusType.CDS_DEPLOY_APP)||
+                            target.equals(StatusType.CDS_RELOAD_APP)){
                         DeviceInstallAppStatusBean deviceInstallApkStatusBean = new DeviceInstallAppStatusBean();
                         DeviceInstallAppStatus deviceInstallAppStatus = null;
                         //Compatible with older versions of no target

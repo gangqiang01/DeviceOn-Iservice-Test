@@ -80,14 +80,11 @@ Contributors:
             </roles>
         </developer>
     </developers>
-
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <californium.version>1.0.0-M3</californium.version>
-        <log4j.version>[2.0.0, 3)</log4j.version>
         <jetty.version>9.4.8.v20171121</jetty.version>
     </properties>
-    
     <distributionManagement>
         <snapshotRepository>
             <id>ossrh</id>
@@ -355,16 +352,15 @@ Contributors:
                 <scope>test</scope>
             </dependency>
             <dependency>
-                <groupId>org.apache.logging.log4j</groupId>
-                <artifactId>log4j-core</artifactId>
-                <version>${log4j.version}</version>
-                <scope>test</scope>
+                <groupId>ch.qos.logback</groupId>
+                <artifactId>logback-core</artifactId>
+                <version>1.2.10</version>
             </dependency>
+
             <dependency>
-                <groupId>org.apache.logging.log4j</groupId>
-                <artifactId>log4j-slf4j-impl</artifactId>
-                <version>${log4j.version}</version>
-                <scope>test</scope>
+                <groupId>ch.qos.logback</groupId>
+                <artifactId>logback-classic</artifactId>
+                <version>1.2.10</version>
             </dependency>
             <dependency>
                 <groupId>org.mockito</groupId>

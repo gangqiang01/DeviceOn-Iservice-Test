@@ -7,6 +7,7 @@ import java.net.InetSocketAddress;
 import java.util.Properties;
 
 import org.eclipse.leshan.standalone.utils.DESUtil;
+import org.eclipse.leshan.util.StringUtils;
 import org.eclipse.paho.client.mqttv3.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,7 +18,7 @@ public class MQTTWrapper {
 	private static final Logger LOG = LoggerFactory.getLogger(MQTTWrapper.class);
 	
 	private static int QOS = 2;
-	
+
 	// "tcp://localhost:1800";
     private final InetSocketAddress brokerAddress;
     private final String endpointID;
@@ -29,6 +30,9 @@ public class MQTTWrapper {
 	private MqttCallback callback;
 	private String userName;
 	private String pwd;
+	private String hostname;
+	private int portNumber;
+
 	public MQTTWrapper(InetSocketAddress brokerAddress, String endpointID) {
 		this.brokerAddress = brokerAddress;
 		this.endpointID = endpointID;
@@ -36,28 +40,47 @@ public class MQTTWrapper {
 	}
 
 	public boolean start() {
-		MemoryPersistence persistence = new MemoryPersistence();
-		Properties properties = new Properties();
-		FileInputStream in = null;
-		try {
-			in = new FileInputStream("server.conf");
-			properties.load(in);
-			userName = properties.getProperty("MQTT_USERNAME").trim();
-			pwd = properties.getProperty("MQTT_PWD").trim();
 
-		} catch (IOException e) {
-			e.printStackTrace();
-		} finally {
+			MemoryPersistence persistence = new MemoryPersistence();
+			Properties properties = new Properties();
+			FileInputStream in = null;
 			try {
-				if(null != in) {
-					in.close();
+				in = new FileInputStream("server.conf");
+				properties.load(in);
+
+				pwd = properties.getProperty("MQTT_PWD").trim();
+				if(!StringUtils.isEmpty(System.getenv("MQTT_PASSWORD"))){
+					pwd = System.getenv("MQTT_PASSWORD").trim();
+				}
+
+				userName = properties.getProperty("MQTT_USERNAME").trim();
+				if(!StringUtils.isEmpty(System.getenv("MQTT_USERNAME"))){
+					userName = System.getenv("MQTT_USERNAME").trim();
+				}
+
+				hostname = properties.getProperty("MQTT_SERVER").trim();
+				if(!org.apache.commons.lang.StringUtils.isEmpty(System.getenv("MQTT_SERVER"))){
+					hostname = System.getenv("MQTT_SERVER").trim();
+				}
+
+				portNumber = Integer.parseInt(properties.getProperty("MQTT_PORT").trim());
+				if(!org.apache.commons.lang.StringUtils.isEmpty(System.getenv("MQTT_PORT"))){
+					portNumber = Integer.parseInt(System.getenv("MQTT_PORT").trim());
 				}
 			} catch (IOException e) {
 				e.printStackTrace();
+			} finally {
+				try {
+					if(null != in) {
+						in.close();
+					}
+				} catch (IOException e) {
+					e.printStackTrace();
+				}
 			}
-		}
+
 		try {
-			String serverURI = "tcp://"+brokerAddress.getHostString()+":"+brokerAddress.getPort();
+			String serverURI = "tcp://"+hostname+":"+portNumber;
 			mqttClient = new MqttClient(serverURI, endpointID, persistence);
             MqttConnectOptions connOpts = new MqttConnectOptions();
 

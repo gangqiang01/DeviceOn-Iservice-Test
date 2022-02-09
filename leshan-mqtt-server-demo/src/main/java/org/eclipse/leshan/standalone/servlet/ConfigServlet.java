@@ -316,6 +316,18 @@ public class ConfigServlet extends CommonServlet {
             String passwd = properties.getProperty("MQTT_PWD").trim();
             String orgid = properties.getProperty("ORGID").trim();
             int portNumber = Integer.parseInt(properties.getProperty("MQTT_PORT").trim());
+            if(!StringUtils.isEmpty(System.getenv("MQTT_PASSWORD"))){
+                passwd = System.getenv("MQTT_PASSWORD").trim();
+            }
+            if(!StringUtils.isEmpty(System.getenv("MQTT_USERNAME"))){
+                username = System.getenv("MQTT_USERNAME").trim();
+            }
+            if(!StringUtils.isEmpty(System.getenv("MQTT_SERVER"))){
+                hostname = System.getenv("MQTT_SERVER").trim();
+            }
+            if(!StringUtils.isEmpty(System.getenv("MQTT_PORT"))){
+                portNumber = Integer.parseInt(System.getenv("MQTT_PORT").trim());
+            }
             JSONObject toJson = new JSONObject();
             toJson.put("serverId", serverId);
             toJson.put("username", username);

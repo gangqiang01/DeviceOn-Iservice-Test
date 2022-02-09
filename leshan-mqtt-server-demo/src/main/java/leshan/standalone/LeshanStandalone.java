@@ -34,6 +34,7 @@ import java.net.InetSocketAddress;
 import java.util.Properties;
 
 import net.sf.json.JSONObject;
+import org.apache.commons.lang.StringUtils;
 import org.eclipse.jetty.server.*;
 import org.eclipse.jetty.util.thread.QueuedThreadPool;
 import org.eclipse.jetty.servlet.ServletHolder;
@@ -42,7 +43,6 @@ import org.eclipse.leshan.standalone.servlet.*;
 import org.eclipse.leshan.standalone.truelicense.VerifyLicense;
 import org.eclipse.leshan.standalone.utils.VerifyEnsaasLicense;
 import org.eclipse.leshan.standalone.utils.VerifyWpLicense;
-import org.eclipse.leshan.util.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -63,8 +63,6 @@ public class LeshanStandalone {
 
     private static final Logger LOG = LoggerFactory.getLogger(LeshanStandalone.class);
     private static final String ENVIRONMENT = "MQTT";
-    private static String licFile = "androidlink.lic";
-    private static String licPath = System.getProperty("user.dir")+"/license/" + licFile;
     public static String DEFAULTGROUP = "default";
     public static String PORT = "8080";
 /*    
@@ -113,9 +111,15 @@ public class LeshanStandalone {
             endpointID = properties.getProperty("SERVER_ID").trim();
 			applicationID = properties.getProperty("SERVER_APPLICATIONID").trim();
 			String hostname = properties.getProperty("MQTT_SERVER").trim();
+            if(!StringUtils.isEmpty(System.getenv("MQTT_SERVER"))){
+                hostname = System.getenv("MQTT_SERVER").trim();
+            }
 			username = properties.getProperty("SERVER_USERNAME").trim();
 			passwd = properties.getProperty("SERVER_PASSWORD").trim();
 			int portNumber = Integer.parseInt(properties.getProperty("MQTT_PORT").trim());
+            if(!StringUtils.isEmpty(System.getenv("MQTT_PORT"))){
+                portNumber = Integer.parseInt(System.getenv("MQTT_PORT").trim());
+            }
 			mqttBrokerAddress = new InetSocketAddress(hostname, portNumber);
 		} catch (IOException e) {
             e.printStackTrace();
@@ -137,7 +141,7 @@ public class LeshanStandalone {
     	    LOG.info("authcode verify fail!");
     	    //verify local license
             boolean ret = false;
-            File file = new File(licPath);
+            File file = new File(VerifyLicense.licPath);
             if(file.exists()) {
                 ret = verifyLicense();
                 if (ret == false) {

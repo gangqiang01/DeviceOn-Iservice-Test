@@ -605,7 +605,6 @@ public class PluginsServlet extends CommonServlet {
                             final String function = "Cancel Shutdown Schedule";
                             pluginsStatus.setFunction(function);
                         }
-
                     }
                     if (isChecked) {
                         pluginsStatus.setDevname(devname);
@@ -756,6 +755,9 @@ public class PluginsServlet extends CommonServlet {
                         pluginsStatus.setFunction(function);
                     }else if(actions.contains("sendMessage")){
                         String function = "Send Message";
+                        pluginsStatus.setFunction(function);
+                    }else if(actions.contains("commandSent")){
+                        String function = "Command Sent";
                         pluginsStatus.setFunction(function);
                     }
                     if (isChecked) {

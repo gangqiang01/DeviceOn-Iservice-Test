@@ -2226,7 +2226,7 @@ public class ClientServlet extends CommonServlet {
         if (gname== null|| gname.equals("")
                 || taskname == null|| taskname.equals("")
                 || projectName == null|| projectName.equals("")
-                || version == null|| version.equals("")) {
+                || version == null) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
@@ -2239,8 +2239,7 @@ public class ClientServlet extends CommonServlet {
         ||target.equals(StatusType.SWARM_INSTALL_TARGET)
         ||target.equals(StatusType.SWARM_UNINSTALL_TARGET)){
             type = StatusType.DOCKER_DEPLOY_BATCH;
-        }
-        else if(target.equals(StatusType.COMPOSE_RESTART_TARGET)||
+        }else if(target.equals(StatusType.COMPOSE_RESTART_TARGET)||
                 target.equals(StatusType.COMPOSE_START_TARGET)||
                 target.equals(StatusType.COMPOSE_STOP_TARGET)||
                 target.equals(StatusType.SWARM_RESTART_TARGET)||
@@ -2248,6 +2247,14 @@ public class ClientServlet extends CommonServlet {
                 target.equals(StatusType.SWARM_STOP_TARGET)){
 
             type = StatusType.COMPOSE_EXEC_BATCH;
+        }else if(target.equals(StatusType.CDS_START_APP)||
+                target.equals(StatusType.CDS_STOP_APP)||
+                target.equals(StatusType.CDS_WARM_APP)||
+                target.equals(StatusType.CDS_COLD_APP)||
+                target.equals(StatusType.CDS_ORIGIN_APP)||
+                target.equals(StatusType.CDS_DEPLOY_APP)||
+                target.equals(StatusType.CDS_RELOAD_APP)){
+            type = StatusType.CDS_APP_BATCH;
         }else{
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Target not support")).flush();
@@ -3060,7 +3067,7 @@ public class ClientServlet extends CommonServlet {
         if (clientEndpoint== null|| clientEndpoint.equals("")
                 || taskname == null|| taskname.equals("")
                 || projectName == null|| projectName.equals("")
-                || version == null|| version.equals("")) {
+                || version == null) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
@@ -3086,6 +3093,14 @@ public class ClientServlet extends CommonServlet {
                 target.equals(StatusType.SWARM_CONTENT_TARGET)
         ){
             type = StatusType.SERVICE_EXEC_SINGLE;
+        }else if(target.equals(StatusType.CDS_START_APP)||
+                target.equals(StatusType.CDS_STOP_APP)||
+                target.equals(StatusType.CDS_WARM_APP)||
+                target.equals(StatusType.CDS_COLD_APP)||
+                target.equals(StatusType.CDS_ORIGIN_APP)||
+                target.equals(StatusType.CDS_DEPLOY_APP)||
+                target.equals(StatusType.CDS_RELOAD_APP)){
+            type = StatusType.CDS_APP_SINGLE;
         }else{
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Target not support")).flush();
@@ -4508,8 +4523,15 @@ public class ClientServlet extends CommonServlet {
 
         for(JSONObject content: contentlist){
 //            JSONObject content = JSONObject.fromObject(contentString);
-            String containerId = content.getString("containerId");
-            String containerName = content.getString("name");
+            String containerId = "", containerName = "";
+            if(content.has("containerId")){
+                containerId = content.getString("containerId");
+            }
+
+            if(content.has("name")){
+                containerName = content.getString("name");
+            }
+
             DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus();
             installStatus.setDeviceId(clientEndpoint);
             installStatus.setPkgname(containerName);
@@ -4674,8 +4696,13 @@ public class ClientServlet extends CommonServlet {
                 target.equals(StatusType.CONTAINER_REMOVE_TARGET)||
                 target.equals(StatusType.CONTAINER_RESUME_TARGET)){
             type = StatusType.CONTAINER_EXEC_BATCH;
-        }else{
+        }else if(target.equals(StatusType.IMAGE_FREMOVE_TARGET)||
+                target.equals(StatusType.IMAGE_REMOVE_TARGET)){
             type = StatusType.IMAGE_EXEC_BATCH;
+        }else{
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Target not support")).flush();
+            return;
         }
 
         final List<JSONObject> contentlist = this.gson.fromJson(contentJson, new TypeToken<List<JSONObject>>() {
@@ -4731,8 +4758,14 @@ public class ClientServlet extends CommonServlet {
                     if (isChecked) {
                         for(JSONObject content: contentlist){
 //            JSONObject content = JSONObject.fromObject(contentString);
-                            String containerId = content.getString("containerId");
-                            String containerName = content.getString("name");
+                            String containerId = "", containerName = "";
+                            if(content.has("containerId")){
+                                containerId = content.getString("containerId");
+                            }
+
+                            if(content.has("name")){
+                                containerName = content.getString("name");
+                            }
                             DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus();
                             installStatus.setDeviceId(clientEndpoint);
                             installStatus.setPkgname(containerName);
@@ -4885,7 +4918,15 @@ public class ClientServlet extends CommonServlet {
                         target.equals(StatusType.COMPOSE_RESTART_TARGET)||
                             target.equals(StatusType.SWARM_RESTART_TARGET)||
                             target.equals(StatusType.SWARM_START_TARGET)||
-                            target.equals(StatusType.SWARM_STOP_TARGET)){
+                            target.equals(StatusType.SWARM_STOP_TARGET)||
+
+                            target.equals(StatusType.CDS_START_APP)||
+                            target.equals(StatusType.CDS_STOP_APP)||
+                            target.equals(StatusType.CDS_WARM_APP)||
+                            target.equals(StatusType.CDS_COLD_APP)||
+                            target.equals(StatusType.CDS_ORIGIN_APP)||
+                            target.equals(StatusType.CDS_DEPLOY_APP)||
+                            target.equals(StatusType.CDS_RELOAD_APP)){
                         post_4_batchdeploy_docker(req, resp, parseRequestBody);
                     }else if(target.equals(StatusType.DEB_PKG_INSTALL_TARGET)||
                             target.equals(StatusType.DEB_PKG_UNINSTALL_TARGET)||
@@ -4945,7 +4986,15 @@ public class ClientServlet extends CommonServlet {
                             || target.equals(StatusType.COMPOSE_STOP_TARGET)||
                             target.equals(StatusType.COMPOSE_START_TARGET)||
                             target.equals(StatusType.COMPOSE_RESTART_TARGET)||
-                            target.equals(StatusType.SWARM_CONTENT_TARGET)){
+                            target.equals(StatusType.SWARM_CONTENT_TARGET)||
+
+                            target.equals(StatusType.CDS_START_APP)||
+                            target.equals(StatusType.CDS_STOP_APP)||
+                            target.equals(StatusType.CDS_WARM_APP)||
+                            target.equals(StatusType.CDS_COLD_APP)||
+                            target.equals(StatusType.CDS_ORIGIN_APP)||
+                            target.equals(StatusType.CDS_DEPLOY_APP)||
+                            target.equals(StatusType.CDS_RELOAD_APP)){
                         post_4_dockerdeploy_one(req, resp, parseRequestBody, true);
                     }else if(target.equals(StatusType.DEB_PKG_INSTALL_TARGET)
                     ||target.equals(StatusType.DEB_PKG_UNINSTALL_TARGET)
@@ -4976,7 +5025,7 @@ public class ClientServlet extends CommonServlet {
                         post_4_appdeploy_one(req, resp, parseRequestBody, false);
                     }
                     */
-
+                    String target = "/"+objectId+"/"+instanceId+"/"+ resourceId;
                     // eg: /52:54:4a:96:8d:c2/5/1/2 -- do a bsp deploy
                     if (objectId.equals("5") && instanceId.equals("1") && resourceId.equals("2")) {
                         post_4_bspdeploy_one(req, resp, parseRequestBody, false);
@@ -5008,6 +5057,14 @@ public class ClientServlet extends CommonServlet {
                                     //service action
                                     ||resourceId.equals("1032"))){
                         post_4_execContainer_one(req, resp, parseRequestBody);
+                    }else if( target.equals(StatusType.CDS_START_APP)||
+                            target.equals(StatusType.CDS_STOP_APP)||
+                            target.equals(StatusType.CDS_WARM_APP)||
+                            target.equals(StatusType.CDS_COLD_APP)||
+                            target.equals(StatusType.CDS_ORIGIN_APP)||
+                            target.equals(StatusType.CDS_DEPLOY_APP)||
+                            target.equals(StatusType.CDS_RELOAD_APP)){
+                        post_4_dockerdeploy_one(req, resp, parseRequestBody, false);
                     }
                     ///40003/0/27206
                     else {
