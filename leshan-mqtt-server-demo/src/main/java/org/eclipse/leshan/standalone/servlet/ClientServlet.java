@@ -3934,6 +3934,7 @@ public class ClientServlet extends CommonServlet {
         List<WorkorderContext> wdInstallContextList = new CopyOnWriteArrayList<>();
         List<WorkorderContext> wdKioskContextList = new CopyOnWriteArrayList<>();
         List<WorkorderContext> wdBootanimationContextList = new CopyOnWriteArrayList<>();
+        List<WorkorderContext> wdSettingContextList = new CopyOnWriteArrayList<>();
         WorkorderContext workorderContext = null;
         while (it.hasNext()) {
             WorkorderItem workorderItem = it.next();
@@ -3981,6 +3982,8 @@ public class ClientServlet extends CommonServlet {
                 wdInstallContextList.add(workorderContext);
             }else if(target.equals(StatusType.KIOSK_WD_TARGET)){
                 wdKioskContextList.add(workorderContext);
+            }else if(target.equals(StatusType.EXTEND_PUT_TARGET)){
+                wdSettingContextList.add(workorderContext);
             }else{
                 wdBootanimationContextList.add(workorderContext);
             }
@@ -3992,6 +3995,8 @@ public class ClientServlet extends CommonServlet {
                 wdInstallContextList.addAll(wdKioskContextList);
             if(wdBootanimationContextList.size() > 0)
                 wdInstallContextList.addAll(wdBootanimationContextList);
+            if(wdSettingContextList.size()> 0 )
+                wdInstallContextList.addAll(wdSettingContextList);
             boolean installRet = ((LeshanServer) server).getWorkorderQueue().offer(wdInstallContextList);
             if (installRet == false) {
                 LOG.error("[post_1_deploy_wd]deploy error: queue offer() fail, clientId=" + clientEndpoint);
@@ -4211,6 +4216,7 @@ public class ClientServlet extends CommonServlet {
                     List<WorkorderContext> wdInstallContextList = new CopyOnWriteArrayList<>();
                     List<WorkorderContext> wdKioskContextList = new CopyOnWriteArrayList<>();
                     List<WorkorderContext> wdBootanimationContextList = new CopyOnWriteArrayList<>();
+                    List<WorkorderContext> wdSettingContextList = new CopyOnWriteArrayList<>();
                     Iterator<WorkorderItem> wdit = workorderItems.iterator();
                     WorkorderContext workorderContext = null;
                     while (wdit.hasNext()) {
@@ -4276,6 +4282,8 @@ public class ClientServlet extends CommonServlet {
                             wdInstallContextList.add(workorderContext);
                         }else if(target.equals(StatusType.KIOSK_WD_TARGET)){
                             wdKioskContextList.add(workorderContext);
+                        }else if(target.equals(StatusType.EXTEND_PUT_TARGET)){
+                            wdSettingContextList.add(workorderContext);
                         }else{
                             wdBootanimationContextList.add(workorderContext);
                         }
@@ -4285,6 +4293,8 @@ public class ClientServlet extends CommonServlet {
                             wdInstallContextList.addAll(wdKioskContextList);
                         if(wdBootanimationContextList.size() > 0)
                             wdInstallContextList.addAll(wdBootanimationContextList);
+                        if(wdSettingContextList.size() > 0)
+                            wdInstallContextList.addAll(wdSettingContextList);
                         boolean installRet = ((LeshanServer) server).getWorkorderQueue().offer(wdInstallContextList);
                         if (installRet == false ) {
                             LOG.error("wd batch deploy error: queue offer() fail, clientId=" + clientEndpoint);
@@ -4314,6 +4324,7 @@ public class ClientServlet extends CommonServlet {
         resp.getWriter().println(repResult);
         return;
     }
+
     private void post_1_screenshotimg(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws IOException {
         DiskFileItemFactory factoy=new DiskFileItemFactory();
         ServletFileUpload sfu=new ServletFileUpload(factoy);

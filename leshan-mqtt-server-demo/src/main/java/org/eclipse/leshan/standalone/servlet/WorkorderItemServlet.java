@@ -62,14 +62,38 @@ public class WorkorderItemServlet extends CommonServlet {
             case 1:
                 if(path[0].equals("byname")){
                     get_1_getWorkorderItemsByWorkorderName(req, resp, parseRequestBody);
+                    break;
+                } else  if(path[0].equals("bytargetandname")){
+                    get_1_getWorkorderItemsByTargetAndWorkorderName(req, resp, parseRequestBody);
+                    break;
                 }
-                break;
             default:
                 resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path");
                 return;
         }
     }
+    private void get_1_getWorkorderItemsByTargetAndWorkorderName(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException{
+        String wdname = parseRequestBody.getReqBodyValue("wdname");
+        String target = parseRequestBody.getReqBodyValue("target");
+        if(wdname == null || wdname.equals("")){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
 
+        WorkorderItemBean workorderItemBean = new WorkorderItemBean();
+        List<WorkorderItem> workorderItems = workorderItemBean.getStatusByTargetAndWdname(target, wdname);
+        if(workorderItems == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Wdname error")).flush();
+            return;
+        }
+        String json = this.gson.toJson(workorderItems.toArray(new WorkorderItem[] {}));
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(json.getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
     private void get_1_getWorkorderItemsByWorkorderName(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException{
         String wdname = parseRequestBody.getReqBodyValue("wdname");
         if(wdname == null || wdname.equals("")){
@@ -238,6 +262,8 @@ public class WorkorderItemServlet extends CommonServlet {
                 return;
             }
 
+        }else if(target.equals(StatusType.EXTEND_PUT_TARGET)){
+            pkgname = parseRequestBody.getReqBodyValue("pkgname");
         }else{
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Target error")).flush();
@@ -245,7 +271,9 @@ public class WorkorderItemServlet extends CommonServlet {
         }
         //update kioskitem
         WorkorderItem workorderItem = null;
-        if(target.equals(StatusType.BOOTANIMATION_WD_TARGET) || target.equals(StatusType.KIOSK_WD_TARGET)){
+        if(target.equals(StatusType.BOOTANIMATION_WD_TARGET)
+                || target.equals(StatusType.KIOSK_WD_TARGET)
+            ||target.equals(StatusType.EXTEND_PUT_TARGET)){
             if(workorderItemService.isTargetExitInWd(target, wid)){
                 workorderItem = workorderItemService.getStatus(target, wid);
             }

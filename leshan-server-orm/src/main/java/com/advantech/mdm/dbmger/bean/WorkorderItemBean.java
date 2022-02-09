@@ -159,6 +159,22 @@ public class WorkorderItemBean implements IWorkorderItemBean {
     }
 
     @Override
+    public List<WorkorderItem> getStatusByTargetAndWdname( String target, String wdname) {
+        List<WorkorderItem> list = new ArrayList<WorkorderItem>();
+        SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+        Session session = sessionFactory.openSession();
+        try{
+            list = (List<WorkorderItem>)session.createQuery("select dus from WorkorderItem dus where dus.target=? and dus.workorder.name=?")
+                    .setParameter(0, target )
+                    .setParameter(1, wdname).list();
+        }catch(Exception ex){
+            System.out.println("[getStatusByTargetAndWdname] exception" + ex.toString());
+        }
+        session.close();
+        return list;
+    }
+
+    @Override
     public WorkorderItem getStatus(String target, long wid) {
         List<WorkorderItem> list = new ArrayList<WorkorderItem>();
         WorkorderItem wditem = null;

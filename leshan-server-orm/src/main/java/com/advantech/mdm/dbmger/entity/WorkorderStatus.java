@@ -36,6 +36,7 @@ public class WorkorderStatus implements java.io.Serializable {
     @Column(nullable = false)
     private String filename;
 
+    @Column(length = 1024*5)
     private String pkgname;
 
     private String versionname;

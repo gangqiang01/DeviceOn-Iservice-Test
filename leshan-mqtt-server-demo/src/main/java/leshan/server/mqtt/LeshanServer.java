@@ -582,24 +582,30 @@ public class LeshanServer implements LwM2mServer {
             LwM2mResponse cResponse = null;
             if (client != null) {
                 //send msg content
-                JSONObject jsonObj = new JSONObject();
-                jsonObj.put("dpname", dpName);
-                jsonObj.put("pkgname", pkgName);
-                jsonObj.put("version", version);
-                jsonObj.put("versioncode",versioncode);
-                jsonObj.put("downloadurl", downloadUrl);
-                jsonObj.put("target", target);
-                jsonObj.put("stime", stime);
-                //blob
-                if(downloadUrl != null&& downloadUrl.startsWith("s3")){
-                    jsonObj.put(MSGBODYITEM, getBlobInfo());
+                String content = "";
+                if(target.equals(StatusType.EXTEND_PUT_TARGET)){
+                    content  = pkgName;
+                }else{
+                    JSONObject jsonObj = new JSONObject();
+                    jsonObj.put("dpname", dpName);
+                    jsonObj.put("pkgname", pkgName);
+                    jsonObj.put("version", version);
+                    jsonObj.put("versioncode",versioncode);
+                    jsonObj.put("downloadurl", downloadUrl);
+                    jsonObj.put("target", target);
+                    jsonObj.put("stime", stime);
+                    //blob
+                    if(downloadUrl != null&& downloadUrl.startsWith("s3")){
+                        jsonObj.put(MSGBODYITEM, getBlobInfo());
+                    }
+
+                    if(target.equals(StatusType.WEXE_WD_TARGET)){
+                        jsonObj.put("tool", versioncode);
+                    }
+
+                    content = jsonObj.toString();
                 }
 
-                if(target.equals(StatusType.WEXE_WD_TARGET)){
-                    jsonObj.put("tool", versioncode);
-                }
-
-                String content = jsonObj.toString();
                 int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
                 cResponse = this.send(client, new WriteRequest(target,
                         new LwM2mResource(rscId, Value.newStringValue(content)), ContentFormat.TEXT, true));
@@ -615,6 +621,12 @@ public class LeshanServer implements LwM2mServer {
                     isSuc = true;
                     if(target.equals(StatusType.BOOTANIMATION_WD_TARGET)){
                         workorderStatusBean.updateBeginTs(clientEndpoint, dpName, target);
+                    }else if(target.equals(StatusType.EXTEND_PUT_TARGET)){
+                        workorderStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_SUCCESS);
+                        workorderStatus.setErrorCode(OtaCode.NO_ERROR);
+                        Date dt = new Date();
+                        workorderStatus.setTsEnd(dt.getTime());
+                        workorderStatusBean.updateStatus(workorderStatus);
                     }else{
                         workorderStatusBean.updateBeginTs(clientEndpoint, dpName, pkgName,version, target);
                     }

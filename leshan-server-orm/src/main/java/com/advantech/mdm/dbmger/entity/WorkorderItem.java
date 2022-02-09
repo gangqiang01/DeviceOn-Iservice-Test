@@ -18,6 +18,7 @@ public class WorkorderItem {
     @Column(nullable = false)
     private String filename;
 
+    @Column(length = 1024*5)
     private String pkgname;
 
     private String versionname;

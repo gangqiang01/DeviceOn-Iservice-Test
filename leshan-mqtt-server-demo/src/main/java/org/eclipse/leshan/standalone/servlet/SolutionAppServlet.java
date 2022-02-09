@@ -137,13 +137,13 @@ public class SolutionAppServlet extends CommonServlet {
                     resp.getWriter().format(ResponseError.genResponseError("Parameter error"), clientEndpoint).flush();
                     return;
                 }
-                SolutionAppBean solutionAppBean = new SolutionAppBean();
-                boolean isAdd = solutionAppBean.isExistSolutionAppByAppname(pkgname);
-                if(!isAdd){
-                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                    resp.getWriter().format(ResponseError.genResponseError("Please add solution app in AdroidDM"), clientEndpoint).flush();
-                    return;
-                }
+//                SolutionAppBean solutionAppBean = new SolutionAppBean();
+//                boolean isAdd = solutionAppBean.isExistSolutionAppByAppname(pkgname);
+//                if(!isAdd){
+//                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+//                    resp.getWriter().format(ResponseError.genResponseError("Please add solution app in AdroidDM"), clientEndpoint).flush();
+//                    return;
+//                }
 
                 ReadParamRequest request = new ReadParamRequest(target, param);
                 ValueResponse cResponse = server.send(client, request);
@@ -226,7 +226,7 @@ public class SolutionAppServlet extends CommonServlet {
     private void get_1_getSolutionAppByName(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody)  throws ServletException, IOException {
         ISolutionAppBean solutionAppService = new SolutionAppBean();
         String name = parseRequestBody.getReqBodyValue("name");
-        LOG.info("name="+name);
+//        LOG.info("name="+name);
         if(name == null || name.equals("")){
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
@@ -333,7 +333,7 @@ public class SolutionAppServlet extends CommonServlet {
                             while ((read = filecontent.read(bytes)) != -1) {
                                 out.write(bytes, 0, read);
                             }
-                            LOG.info("upload success");
+//                            LOG.info("upload success");
                             iconAddress = saveAddress;
 
                         } catch (FileNotFoundException fne) {
@@ -389,7 +389,7 @@ public class SolutionAppServlet extends CommonServlet {
         }
 
         if(res == false){
-            LOG.info("upload error");
+//            LOG.info("upload error");
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("Upload file error")).flush();
             return;
@@ -759,13 +759,13 @@ public class SolutionAppServlet extends CommonServlet {
                 resp.getWriter().format(ResponseError.genResponseError("Parameter error"), clientEndpoint).flush();
                 return;
             }
-            SolutionAppBean solutionAppBean = new SolutionAppBean();
-            boolean isAdd = solutionAppBean.isExistSolutionAppByAppname(appname);
-            if(!isAdd){
-                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                resp.getWriter().format(ResponseError.genResponseError("Please add solution app in AndroidDM"), clientEndpoint).flush();
-                return;
-            }
+//            SolutionAppBean solutionAppBean = new SolutionAppBean();
+//            boolean isAdd = solutionAppBean.isExistSolutionAppByAppname(appname);
+//            if(!isAdd){
+//                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+//                resp.getWriter().format(ResponseError.genResponseError("Please add solution app in AndroidDM"), clientEndpoint).flush();
+//                return;
+//            }
 
             Client client = server.getClientRegistry().get(clientEndpoint);
             if (client != null) {
@@ -821,7 +821,7 @@ public class SolutionAppServlet extends CommonServlet {
             File file = new File(iconaddress);
             if(file.exists()){
                 file.delete();
-                LOG.info(iconaddress+":delete success");
+//                LOG.info(iconaddress+":delete success");
             }
             result.put("status", ResponseCode.CHANGED.toString());
             resp.setStatus(HttpServletResponse.SC_OK);
@@ -866,7 +866,7 @@ public class SolutionAppServlet extends CommonServlet {
                 ||"application/x-www-form-urlencoded".equals(contentType)) {
 //            String content = IOUtils.toString(req.getInputStream(), parameters.get("charset"));
             String content = parseRequestBody.getReqJsonContent();
-            LOG.info("content="+content);
+//            LOG.info("content="+content);
             HttpSession session = req.getSession();
             // hook end
             LwM2mNode node = null;

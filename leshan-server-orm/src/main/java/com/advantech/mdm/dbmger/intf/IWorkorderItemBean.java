@@ -12,6 +12,7 @@ public interface IWorkorderItemBean {
     public boolean updateStatus(WorkorderItem stat);
     public WorkorderItem[] getStatus();
     public List<WorkorderItem> getStatusByWdname(String wdname);
+    public List<WorkorderItem> getStatusByTargetAndWdname(String target, String wdname);
     public WorkorderItem getStatus(String target, long wid);
     public WorkorderItem getStatus(String pkgname, String target, long wid);
     public boolean isFilenameExitInWd(String filename, String target, long wid);
