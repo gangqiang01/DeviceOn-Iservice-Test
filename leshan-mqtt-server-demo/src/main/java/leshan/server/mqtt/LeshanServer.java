@@ -677,7 +677,10 @@ public class LeshanServer implements LwM2mServer {
                          } else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
                             workorderStatus.setErrorCode(OtaCode.ERROR_REQUEST_TIMEOUT);
                              LOG.error("workorder() error: get fail request timeout, devId=" + clientEndpoint);
-                        }else {
+                         }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
+                             workorderStatus.setErrorCode(OtaCode.ERROR_EXEC_ERROR);
+                             LOG.error("workorder() error: get fail resp, exec error , devId=" + clientEndpoint);
+                         }else {
                             workorderStatus.setErrorCode(OtaCode.ERROR_INITIAL_PHASE);
                             // it is sure fail, so update status to fail
                             LOG.error("workorder() error: get fail resp , devId=" + clientEndpoint);
@@ -1302,6 +1305,13 @@ public class LeshanServer implements LwM2mServer {
                     solutionAppSatusBean.updateStatus(solutionAppStatus);
                     LOG.error("[doSolutionApp] error: get fail request timeout, devId="+clientEndpoint);
 
+                }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
+                    solutionAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
+                    solutionAppStatus.setErrorCode(OtaCode.ERROR_EXEC_ERROR);
+                    Date dt = new Date();
+                    solutionAppStatus.setTsEnd(dt.getTime());
+                    solutionAppSatusBean.updateStatus(solutionAppStatus);
+                    LOG.error("workorder() error: get fail resp, exec error , devId=" + clientEndpoint);
                 }else{
 
                     solutionAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
@@ -1583,7 +1593,7 @@ public class LeshanServer implements LwM2mServer {
                 new ThreadPoolExecutor(
                         bspInstThreads+1,
                         bspInstThreads+1,
-                        5,
+                        3,
                         TimeUnit.SECONDS,
                         new LinkedBlockingQueue<Runnable>(10000),
                         Executors.defaultThreadFactory(),
@@ -1596,7 +1606,7 @@ public class LeshanServer implements LwM2mServer {
                 new ThreadPoolExecutor(
                         pluginsSetupThreads+1,
                         pluginsSetupThreads+1,
-                        5,
+                        3,
                         TimeUnit.SECONDS,
                         new LinkedBlockingQueue<Runnable>(10000),
                         Executors.defaultThreadFactory(),
@@ -1609,7 +1619,7 @@ public class LeshanServer implements LwM2mServer {
                 new ThreadPoolExecutor(
                         appInstThreads+1,
                         appInstThreads+1,
-                        5,
+                        3,
                         TimeUnit.SECONDS,
                         new LinkedBlockingQueue<Runnable>(10000),
                         Executors.defaultThreadFactory(),
@@ -1621,7 +1631,7 @@ public class LeshanServer implements LwM2mServer {
                 new ThreadPoolExecutor(
                         wdInstThreads+1,
                         wdInstThreads+1,
-                        5,
+                        3,
                         TimeUnit.SECONDS,
                         new LinkedBlockingQueue<Runnable>(10000),
                         Executors.defaultThreadFactory(),
@@ -1634,7 +1644,7 @@ public class LeshanServer implements LwM2mServer {
                 new ThreadPoolExecutor(
                         execInstThreads+1,
                         execInstThreads+1,
-                        5,
+                        3,
                         TimeUnit.SECONDS,
                         new LinkedBlockingQueue<Runnable>(10000),
                         Executors.defaultThreadFactory(),
@@ -1646,7 +1656,7 @@ public class LeshanServer implements LwM2mServer {
                 new ThreadPoolExecutor(
                         fileInstThreads+1,
                         fileInstThreads+1,
-                        5,
+                        3,
                         TimeUnit.SECONDS,
                         new LinkedBlockingQueue<Runnable>(10000),
                         Executors.defaultThreadFactory(),
@@ -1658,7 +1668,7 @@ public class LeshanServer implements LwM2mServer {
                 new ThreadPoolExecutor(
                         solutionAppThreads+1,
                         solutionAppThreads+1,
-                        5,
+                        3,
                         TimeUnit.SECONDS,
                         new LinkedBlockingQueue<Runnable>(10000),
                         Executors.defaultThreadFactory(),

@@ -34,4 +34,5 @@ public class OtaCode {
     public static int ERROR_DISCARD = 35;//web get from servlet timeout
     public static int NOT_SUPPORT = 36;//old version agent is not support
     public static int ERROR_SCHEDULETIME = 40;
+    public static int ERROR_EXEC_ERROR = 41;
 }

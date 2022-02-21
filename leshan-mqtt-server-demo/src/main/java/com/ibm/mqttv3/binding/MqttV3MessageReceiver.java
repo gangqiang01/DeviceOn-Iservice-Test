@@ -33,7 +33,7 @@ public class MqttV3MessageReceiver implements MqttCallbackExtended {
 	private static ThreadPoolExecutor executor = new ThreadPoolExecutor(
 			Runtime.getRuntime().availableProcessors()*2+3,
 			Runtime.getRuntime().availableProcessors()*2+3,
-			60,
+			8,
 			TimeUnit.SECONDS,
 			new LinkedBlockingQueue<Runnable>(10000),
 			Executors.defaultThreadFactory(),
