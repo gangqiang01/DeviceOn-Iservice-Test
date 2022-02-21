@@ -35,7 +35,7 @@ public class SSHWebSocket extends WebSocketAdapter {
     @Override
     public void onWebSocketClose(int statusCode, String reason)
     {
-        LOG.error("webssh connect error statusCode:"+statusCode+"#reason:"+reason);
+        LOG.error("webssh connect close statusCode:"+statusCode+"#reason:"+reason);
         webSSHService.close(session);
     }
 

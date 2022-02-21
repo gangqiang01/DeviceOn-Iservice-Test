@@ -21,9 +21,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.*;
 
 
 /**
@@ -41,9 +39,18 @@ public class WebSSHServiceImpl implements WebSSHService {
     public static Map<String, String> httpPortMap = new ConcurrentHashMap<>();
     public static Map<String, String> httpPortCount = new ConcurrentHashMap<>();
     private String uuid = "";
+    Session jsession = null;
     
     //线程池
-    private ExecutorService executorService = Executors.newCachedThreadPool();
+//    private ExecutorService executorService = Executors.newCachedThreadPool();
+    private static ThreadPoolExecutor executorService = new ThreadPoolExecutor(
+            5,
+            5,
+            1,
+            TimeUnit.SECONDS,
+            new LinkedBlockingQueue<Runnable>(100),
+            Executors.defaultThreadFactory(),
+            new ThreadPoolExecutor.DiscardPolicy());
 
     @Override
     public void initConnection(org.eclipse.jetty.websocket.api.Session session) {
@@ -115,7 +122,10 @@ public class WebSSHServiceImpl implements WebSSHService {
         SSHConnectInfo sshConnectInfo = (SSHConnectInfo) sshMap.get(userId);
         if (sshConnectInfo != null) {
             //断开连接
-            if (sshConnectInfo.getChannel() != null) sshConnectInfo.getChannel().disconnect();
+            if (sshConnectInfo.getChannel() != null) {
+                sshConnectInfo.getChannel().disconnect();
+                sshConnectInfo.getWebSocketSession().close();
+            }
             //map中移除
             sshMap.remove(userId);
         }
@@ -123,23 +133,23 @@ public class WebSSHServiceImpl implements WebSSHService {
 
 
     private void connectToSSH(SSHConnectInfo sshConnectInfo, WebSSHData webSSHData, org.eclipse.jetty.websocket.api.Session webSocketSession) throws JSchException, IOException {
-        Session session = null;
+
         Properties config = new Properties();
         config.put("StrictHostKeyChecking", "no");
         String endpoint = webSSHData.getEndpoint();
         int port = Integer.valueOf(WebSSHServiceImpl.portMap.get(endpoint));
         LOG.info("ip:"+webSSHData.getHost()+"##port:"+port+"##username:"+webSSHData.getUsername()+"#pwd:"+webSSHData.getPassword());
         //获取jsch的会话
-        session = sshConnectInfo.getjSch().getSession(webSSHData.getUsername(), webSSHData.getHost(), port);
-        session.setConfig(config);
+        jsession = sshConnectInfo.getjSch().getSession(webSSHData.getUsername(), webSSHData.getHost(), port);
+        jsession.setConfig(config);
         //设置密码
-        session.setPassword(webSSHData.getPassword());
+        jsession.setPassword(webSSHData.getPassword());
 
-        session.connect(30000);
+        jsession.connect(10000);
 
-        Channel channel = session.openChannel("shell");
+        Channel channel = jsession.openChannel("shell");
 
-        channel.connect(3000);
+        channel.connect(10000);
 
         sshConnectInfo.setChannel(channel);
 
@@ -152,10 +162,11 @@ public class WebSSHServiceImpl implements WebSSHService {
             int i = 0;
             while ((i = inputStream.read(buffer)) != -1) {
                 sendMessage(webSocketSession, new String(Arrays.copyOfRange(buffer, 0, i)));
+                System.gc();
             }
-
         } finally {
-            session.disconnect();
+            LOG.info("disconnect ssh");
+            jsession.disconnect();
             channel.disconnect();
             if (inputStream != null) {
                 inputStream.close();
