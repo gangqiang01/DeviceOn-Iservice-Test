@@ -61,11 +61,15 @@ public class ParseRequestBody {
             }
 
             try {
-                String value = JSONObject.fromObject(this.jsonContent).getString(rParameters);
-                if(value != null){
-                    value = URLDecoder.decode(value, "UTF-8");
+                JSONObject content = JSONObject.fromObject(this.jsonContent);
+                if(content.has(rParameters)){
+                    String value = content.getString(rParameters);
+                    if(value != null){
+                        value = URLDecoder.decode(value, "UTF-8");
+                    }
+                    return value;
                 }
-                return value;
+
             }catch (NullPointerException e){
                 e.printStackTrace();
                 LOG.error(rParameters+" dose not exist in "+ this.jsonContent);
