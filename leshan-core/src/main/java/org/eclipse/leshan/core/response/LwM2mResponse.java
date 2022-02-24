@@ -30,6 +30,15 @@ public class LwM2mResponse {
         this.code = code;
     }
 
+    private String payload="";
+
+    public LwM2mResponse(ResponseCode code, String errText) {
+        this.code = code;
+        if(errText != "") { //errText is from device endpoint
+            this.payload = errText;
+        }
+    }
+
     /**
      * Gets the response code.
      *
@@ -39,8 +48,12 @@ public class LwM2mResponse {
         return this.code;
     }
 
+    public String getErrmsg() {
+        return payload;
+    }
+
     @Override
     public String toString() {
-        return String.format("LwM2mResponse [code=%s]", code);
+        return String.format("ValueResponse [payload=%s, code=%s]", payload, code);
     }
 }

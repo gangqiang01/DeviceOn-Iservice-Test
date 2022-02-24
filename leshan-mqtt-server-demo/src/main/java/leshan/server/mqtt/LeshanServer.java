@@ -46,6 +46,7 @@ import com.advantech.mdm.dbmger.intf.IDeviceExecStatusBean;
 
 import com.advantech.mdm.dbmger.intf.IPluginsStatusBean;
 import com.advantech.mdm.dbmger.intf.ISolutionAppStatusBean;
+import com.auth0.jwt.internal.org.apache.commons.lang3.StringUtils;
 import leshan.server.mqtt.impl.*;
 import com.advantech.mdm.dbmger.intf.*;
 import org.eclipse.leshan.ResponseCode;
@@ -1306,8 +1307,17 @@ public class LeshanServer implements LwM2mServer {
                     LOG.error("[doSolutionApp] error: get fail request timeout, devId="+clientEndpoint);
 
                 }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
+                    String errorMsg  = cResponse.getErrmsg();
+                    int errorCode = OtaCode.ERROR_EXEC_ERROR;
+                    if(!StringUtils.isEmpty(errorMsg)){
+                        try {
+                            JSONObject errorMsgJson = JSONObject.fromObject(errorMsg);
+                            errorCode = errorMsgJson.getInt("errcode");
+                        }catch (Exception e) {
+                        }
+                    }
                     solutionAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                    solutionAppStatus.setErrorCode(OtaCode.ERROR_EXEC_ERROR);
+                    solutionAppStatus.setErrorCode(errorCode);
                     Date dt = new Date();
                     solutionAppStatus.setTsEnd(dt.getTime());
                     solutionAppSatusBean.updateStatus(solutionAppStatus);

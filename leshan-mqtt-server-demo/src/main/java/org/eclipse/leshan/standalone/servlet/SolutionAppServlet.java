@@ -14,6 +14,7 @@ import com.advantech.mdm.dbmger.intf.IUserBean;
 import com.auth0.jwt.internal.org.apache.commons.lang3.StringUtils;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
 import com.ibm.mqttv3.binding.ResponseCode;
 import com.ibm.mqttv3.binding.ResponseError;
@@ -834,21 +835,45 @@ public class SolutionAppServlet extends CommonServlet {
         }
     }
 
+
     private void processDeviceResponse(HttpServletResponse resp, LwM2mResponse cResponse) throws IOException {
         String response = null;
+//        LOG.info(cResponse.getCode().toString());
         if (cResponse == null) {
-            response = ResponseError.genResponseError("Request timeout");
+            response = ResponseError.genResponseError("Mqtt request timeout");
         } else {
-            if(cResponse.getCode().equals(org.eclipse.leshan.ResponseCode.NOT_FOUND)){
+            response = this.gson.toJson(cResponse);
+//            LOG.info(cResponse.getErrmsg());
+            if(cResponse.getCode().equals(org.eclipse.leshan.ResponseCode.CHANGED)
+                    ||cResponse.getCode().equals(org.eclipse.leshan.ResponseCode.CONTENT)
+                    ||cResponse.getCode().equals(org.eclipse.leshan.ResponseCode.CREATED)
+                    ||cResponse.getCode().equals(org.eclipse.leshan.ResponseCode.DELETED)){
+                resp.setContentType("application/json");
+                resp.getOutputStream().write(response.getBytes("UTF-8"));
+                resp.setStatus(HttpServletResponse.SC_OK);
+            }else if(cResponse.getCode().equals(org.eclipse.leshan.ResponseCode.NOT_FOUND)){
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 resp.getWriter().format(ResponseError.genResponseError("The current version of the client does not support this function")).flush();
                 return;
+            }else if(cResponse.getCode().equals(org.eclipse.leshan.ResponseCode.BAD_REQUEST)){
+                String errorMsg  = cResponse.getErrmsg();
+                if(!StringUtils.isEmpty(errorMsg)){
+                    try {
+                        JSONObject errorMsgJson = JSONObject.fromObject(errorMsg);
+                        errorMsg = errorMsgJson.getString("data");
+                    }catch (Exception e) {
+                    }
+                }
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError(errorMsg)).flush();
+                return;
+            }else{
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getOutputStream().write(cResponse.getErrmsg().getBytes("UTF-8"));
+                return;
             }
-            response = this.gson.toJson(cResponse);
+
         }
-        resp.setContentType("application/json");
-        resp.getOutputStream().write(response.getBytes("UTF-8"));
-        resp.setStatus(HttpServletResponse.SC_OK);
     }
 
     // TODO refactor the code to remove this method.requestbody = {id: "",value:""}

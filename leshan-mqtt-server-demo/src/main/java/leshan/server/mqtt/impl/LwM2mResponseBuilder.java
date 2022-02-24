@@ -82,7 +82,7 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
         case NOT_FOUND:
         case METHOD_NOT_ALLOWED:
         case SERVER_ERROR:
-            lwM2mresponse = new ValueResponse(fromMqttCode(mqttResponse.getCode()));
+            lwM2mresponse = new LwM2mResponse(fromMqttCode(mqttResponse.getCode()), mqttResponse.getPayloadText());
             break;
         default:
             //handleUnexpectedResponseCode(client.getEndpoint(), mqttRequest, mqttResponse);
@@ -100,7 +100,7 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
             case UNAUTHORIZED:
             case NOT_FOUND:
             case METHOD_NOT_ALLOWED:
-                lwM2mresponse = new ValueResponse(fromMqttCode(mqttResponse.getCode()));
+                lwM2mresponse = new LwM2mResponse(fromMqttCode(mqttResponse.getCode()), mqttResponse.getPayloadText());
                 break;
             default:
                 //handleUnexpectedResponseCode(client.getEndpoint(), mqttRequest, mqttResponse);
@@ -127,7 +127,7 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
         case NOT_FOUND:
         case UNAUTHORIZED:
         case METHOD_NOT_ALLOWED:
-            lwM2mresponse = new DiscoverResponse(fromMqttCode(mqttResponse.getCode()));
+            lwM2mresponse = new LwM2mResponse(fromMqttCode(mqttResponse.getCode()), mqttResponse.getPayloadText());
             break;
         default:
             //handleUnexpectedResponseCode(client.getEndpoint(), mqttRequest, mqttResponse);
@@ -146,7 +146,7 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
         case NOT_FOUND:
         case UNAUTHORIZED:
         case METHOD_NOT_ALLOWED:
-            lwM2mresponse = new LwM2mResponse(fromMqttCode(mqttResponse.getCode()));
+            lwM2mresponse = new LwM2mResponse(fromMqttCode(mqttResponse.getCode()), mqttResponse.getPayloadText());
             break;
         default:
             //handleUnexpectedResponseCode(client.getEndpoint(), mqttRequest, mqttResponse);
@@ -165,7 +165,7 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
         case NOT_FOUND:
         case UNAUTHORIZED:
         case METHOD_NOT_ALLOWED:
-            lwM2mresponse = new LwM2mResponse(fromMqttCode(mqttResponse.getCode()));
+            lwM2mresponse = new LwM2mResponse(fromMqttCode(mqttResponse.getCode()), mqttResponse.getPayloadText());
             break;
         default:
             //handleUnexpectedResponseCode(client.getEndpoint(), mqttRequest, mqttResponse);
@@ -184,7 +184,7 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
         case UNAUTHORIZED:
         case NOT_FOUND:
         case METHOD_NOT_ALLOWED:
-            lwM2mresponse = new LwM2mResponse(fromMqttCode(mqttResponse.getCode()));
+            lwM2mresponse = new LwM2mResponse(fromMqttCode(mqttResponse.getCode()), mqttResponse.getPayloadText());
             break;
         default:
             //handleUnexpectedResponseCode(client.getEndpoint(), mqttRequest, mqttResponse);
@@ -205,7 +205,7 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
         case UNAUTHORIZED:
         case NOT_FOUND:
         case METHOD_NOT_ALLOWED:
-            lwM2mresponse = new CreateResponse(fromMqttCode(mqttResponse.getCode()));
+            lwM2mresponse = new LwM2mResponse(fromMqttCode(mqttResponse.getCode()), mqttResponse.getPayloadText());
             break;
         default:
             //handleUnexpectedResponseCode(client.getEndpoint(), mqttRequest, mqttResponse);
@@ -223,7 +223,7 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
         case UNAUTHORIZED:
         case NOT_FOUND:
         case METHOD_NOT_ALLOWED:
-            lwM2mresponse = new LwM2mResponse(fromMqttCode(mqttResponse.getCode()));
+            lwM2mresponse = new LwM2mResponse(fromMqttCode(mqttResponse.getCode()), mqttResponse.getPayloadText());
             break;
         default:
             //handleUnexpectedResponseCode(client.getEndpoint(), mqttRequest, mqttResponse);
@@ -249,7 +249,7 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
             break;
         case NOT_FOUND:
         case METHOD_NOT_ALLOWED:
-            lwM2mresponse = new ValueResponse(fromMqttCode(mqttResponse.getCode()));
+            lwM2mresponse = new LwM2mResponse(fromMqttCode(mqttResponse.getCode()), mqttResponse.getPayloadText());
             break;
         default:
             //handleUnexpectedResponseCode(client.getEndpoint(), mqttRequest, mqttResponse);
