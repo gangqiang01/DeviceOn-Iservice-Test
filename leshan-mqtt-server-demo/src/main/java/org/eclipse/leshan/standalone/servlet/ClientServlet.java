@@ -758,6 +758,7 @@ public class ClientServlet extends CommonServlet {
             resp.setHeader("Content-Disposition", "attachment;filename="+enfilename);
             resp.getOutputStream().write(data);
             resp.setStatus(HttpServletResponse.SC_OK);
+            new File(logPath).delete();
             return;
         }catch(IOException ex){
             ex.printStackTrace();
