@@ -769,7 +769,7 @@ public class ClientServlet extends CommonServlet {
                 fileInputStream.close();
             }
         }
-
+        new File(logPath).delete();
         resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         resp.getWriter().format(ResponseError.genResponseError("Get icon error")).flush();
         return;
