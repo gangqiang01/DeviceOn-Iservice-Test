@@ -1,0 +1,47 @@
+package org.eclipse.leshan.standalone.deviceonChannel;
+
+import net.sf.json.JSONObject;
+
+import java.util.TimeZone;
+import java.util.UUID;
+import java.util.Date;
+import org.eclipse.leshan.standalone.deviceonChannel.util.AESUtil;
+/**
+ * @date ：Created in 3/28/22 4:41 PM
+ * @description：
+ */
+public class MessageBuilder {
+    private String messageId= UUID.randomUUID().toString();
+    private String serverId = "56781";
+    private String AES_SIGN = "88888888";
+    private String encodeRules = "AES";
+    private String tz = TimeZone.getDefault().getID();
+    private String atz = TimeZone.getDefault().getID();
+    private String agentMessageId= UUID.randomUUID().toString();
+    public static String register_queue_name = "device_register";
+    public static String event_queue_name = "event_notice";
+    public static String callback_queue_name = "callback_notice";
+
+
+    public String getRequestMsg(String deviceId, JSONObject agentMessageJson){
+
+        long atc = new Date().getTime();
+        agentMessageJson.put("id", agentMessageId);
+        agentMessageJson.put("tz",atz);
+        agentMessageJson.put("tc", atc);
+        String agentMessage = agentMessageJson.toString();
+
+        long tc = new Date().getTime();
+        String content = messageId+ deviceId+ serverId+ tc+ AES_SIGN;
+        String signature = AESUtil.AESEncode(encodeRules, content);
+        JSONObject jsonObject = new JSONObject();
+
+        jsonObject.put("id", messageId);
+        jsonObject.put("serverId", serverId);
+        jsonObject.put("tz", tz);
+        jsonObject.put("tc", tc);
+        jsonObject.put("signature", signature);
+        jsonObject.put("message",agentMessage);
+        return jsonObject.toString();
+    }
+}

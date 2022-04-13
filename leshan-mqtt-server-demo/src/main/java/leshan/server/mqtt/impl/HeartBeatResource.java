@@ -62,7 +62,6 @@ public class HeartBeatResource extends MQTTResource {
             }
             exchange.respond(ResponseCode.CHANGED);
 
-
         } catch (NumberFormatException e) {
             exchange.respond(ResponseCode.BAD_REQUEST, "Lifetime parameter must be a valid number");
         }

@@ -1910,20 +1910,15 @@ public class ClientServlet extends CommonServlet {
         final String type;
         final String target = StringUtils.removeStart(req.getPathInfo(), "/batchdeploy");
         final String gname = parseRequestBody.getReqBodyValue("groupname");
+        final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
         final String taskname = parseRequestBody.getReqBodyValue("taskname");
         final String filename = parseRequestBody.getReqBodyValue("filename");
         final String pkgName = parseRequestBody.getReqBodyValue("pkgname");
         final String versioncode = parseRequestBody.getReqBodyValue("versioncode");
         final String versionname = parseRequestBody.getReqBodyValue("version");
         final String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
-
         // check Parameter
-        if (gname== null|| gname.equals("")
-                || taskname == null|| taskname.equals("")
-                || filename == null|| filename.equals("")
-                || pkgName == null|| pkgName.equals("")
-                || versioncode == null|| versioncode.equals("")
-                || versionname == null|| versionname.equals("")) {
+        if (taskname == null|| taskname.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
@@ -1959,38 +1954,24 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
             return;
         }
-
-        List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(gname);
-        if (clientDevices == null|| clientDevices.size() == 0) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("No devices on this group")).flush();
-            return;
-        }
-        final Iterator<ClientDevice>  it = clientDevices.iterator();
-        Thread appt = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                while (it.hasNext()) {
-                    ClientDevice device = it.next();
-                    String devname = device.getDevName();
-                    String clientEndpoint = device.getEndpoint();
-                    boolean ret = false;
-                    boolean isChecked = true;
-                    int errorCode = OtaCode.NO_ERROR;
-                    //prepare check
-                    ret = installbean.isInstallDevAndTypeExist(clientEndpoint,type);
-                    if (ret == true) {
-                        isChecked = false;
-                        errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
-                    }
-
-                    if (device.getIsOnline() == false) {
-                        isChecked = false;
-                        errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
-                    }
-
-                    // save to db
-                    if (isChecked) {
+        int deviceLength = 0;
+        if(StringUtils.isBlank(gname)){
+            if (clientIds == null|| clientIds.equals("")) {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                resp.getWriter().format(ResponseError.genResponseError("ClientIds empty")).flush();
+                return;
+            }
+            List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+            }.getType());
+            deviceLength = clientIdlist.size();
+            final Iterator<String>  it = clientIdlist.iterator();
+            Thread appt = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    while (it.hasNext()) {
+                        String clientEndpoint = it.next();
+                        String devname = "";
+                        int errorCode = OtaCode.NO_ERROR;
                         DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus(clientEndpoint, filename, pkgName, versionname);
                         installStatus.setVersioncode(versioncode);
                         installStatus.setTaskname(taskname);
@@ -2000,54 +1981,124 @@ public class ClientServlet extends CommonServlet {
                         installStatus.setStatus(0);
                         installStatus.setErrorCode(errorCode);
                         installStatus.setAddress(downloadPath);
-                        ret = installbean.insertStatus(installStatus);
-                        if (!ret) {
+
+                        if (!installbean.insertStatus(installStatus)) {
                             LOG.error("batchinstallapp error: insert success status to db failed,devId=" + clientEndpoint);
                         }
-                    } else {
-                        DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus(clientEndpoint, filename, pkgName, versionname);
-                        installStatus.setTaskname(taskname);
-                        installStatus.setVersioncode(versioncode);
-                        installStatus.setType(type);
-                        installStatus.setTarget(target);
-                        installStatus.setDevname(devname);
-                        Date dt = new Date();
-                        installStatus.setTsEnd(dt.getTime());
-                        installStatus.setStatus(1);
-                        installStatus.setAddress(downloadPath);
-                        installStatus.setErrorCode(errorCode);
-                        //IDeviceUpgradeStatusBean upbean = new DeviceUpgradeStatusBean();
-                        ret = installbean.insertStatus(installStatus);
-                        if (!ret) {
-                            LOG.error("batchinstallapp error: insert fail status to db failed, devId=" + clientEndpoint);
-                        }
-                        continue;
-                    }
 
-                    InstallApkContext installApkContext = new InstallApkContext(String.format("%s/%s", downloadPath, filename));
-                    installApkContext.setEndpoint(clientEndpoint);
-                    installApkContext.setTaskName(taskname);
-                    installApkContext.setVersionCode(versioncode);
-                    installApkContext.setTarget(target);
-                    installApkContext.setPkgName(pkgName);
-                    installApkContext.setVersionName(versionname);
-                    if (server instanceof LeshanServer) {
-                        boolean installRet = ((LeshanServer) server).getInstallApkQueue().offer(installApkContext);
-                        if (installRet == false) {
-                            LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
-                            //isChecked = false;
+                        InstallApkContext installApkContext = new InstallApkContext(String.format("%s/%s", downloadPath, filename));
+                        installApkContext.setEndpoint(clientEndpoint);
+                        installApkContext.setTaskName(taskname);
+                        installApkContext.setVersionCode(versioncode);
+                        installApkContext.setTarget(target);
+                        installApkContext.setPkgName(pkgName);
+                        installApkContext.setVersionName(versionname);
+                        if (server instanceof LeshanServer) {
+                            boolean installRet = ((LeshanServer) server).getInstallApkQueue().offer(installApkContext);
+                            if (installRet == false) {
+                                LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
+                                //isChecked = false;
+                            }
+                        }else {
+                            LOG.error("[post_4_batchdeploy_app] thread:server type unknown");
                         }
-                    } else {
-                        LOG.error("[post_4_batchdeploy_app] thread:server type unknown");
-                    }
 
+                    }
                 }
+            });
+            appt.start();
+        }else{
+            List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(gname);
+            if (clientDevices == null|| clientDevices.size() == 0) {
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("No devices on this group")).flush();
+                return;
             }
-        });
-        appt.start();
+            deviceLength = clientDevices.size();
+            final Iterator<ClientDevice>  it = clientDevices.iterator();
+            Thread appt = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    while (it.hasNext()) {
+                        ClientDevice device = it.next();
+                        String devname = device.getDevName();
+                        String clientEndpoint = device.getEndpoint();
+                        boolean ret = false;
+                        boolean isChecked = true;
+                        int errorCode = OtaCode.NO_ERROR;
+                        //prepare check
+                        ret = installbean.isInstallDevAndTypeExist(clientEndpoint,type);
+                        if (ret == true) {
+                            isChecked = false;
+                            errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
+                        }
+
+                        if (device.getIsOnline() == false) {
+                            isChecked = false;
+                            errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
+                        }
+
+                        // save to db
+                        if (isChecked) {
+                            DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus(clientEndpoint, filename, pkgName, versionname);
+                            installStatus.setVersioncode(versioncode);
+                            installStatus.setTaskname(taskname);
+                            installStatus.setType(type);
+                            installStatus.setDevname(devname);
+                            installStatus.setTarget(target);
+                            installStatus.setStatus(0);
+                            installStatus.setErrorCode(errorCode);
+                            installStatus.setAddress(downloadPath);
+                            ret = installbean.insertStatus(installStatus);
+                            if (!ret) {
+                                LOG.error("batchinstallapp error: insert success status to db failed,devId=" + clientEndpoint);
+                            }
+                        } else {
+                            DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus(clientEndpoint, filename, pkgName, versionname);
+                            installStatus.setTaskname(taskname);
+                            installStatus.setVersioncode(versioncode);
+                            installStatus.setType(type);
+                            installStatus.setTarget(target);
+                            installStatus.setDevname(devname);
+                            Date dt = new Date();
+                            installStatus.setTsEnd(dt.getTime());
+                            installStatus.setStatus(1);
+                            installStatus.setAddress(downloadPath);
+                            installStatus.setErrorCode(errorCode);
+                            //IDeviceUpgradeStatusBean upbean = new DeviceUpgradeStatusBean();
+                            ret = installbean.insertStatus(installStatus);
+                            if (!ret) {
+                                LOG.error("batchinstallapp error: insert fail status to db failed, devId=" + clientEndpoint);
+                            }
+                            continue;
+                        }
+
+                        InstallApkContext installApkContext = new InstallApkContext(String.format("%s/%s", downloadPath, filename));
+                        installApkContext.setEndpoint(clientEndpoint);
+                        installApkContext.setTaskName(taskname);
+                        installApkContext.setVersionCode(versioncode);
+                        installApkContext.setTarget(target);
+                        installApkContext.setPkgName(pkgName);
+                        installApkContext.setVersionName(versionname);
+                        if (server instanceof LeshanServer) {
+                            boolean installRet = ((LeshanServer) server).getInstallApkQueue().offer(installApkContext);
+                            if (installRet == false) {
+                                LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
+                                //isChecked = false;
+                            }
+                        } else {
+                            LOG.error("[post_4_batchdeploy_app] thread:server type unknown");
+                        }
+
+                    }
+                }
+            });
+            appt.start();
+        }
+
 
         try{
-            if(clientDevices.size()>500){
+            if(deviceLength>500){
                 Thread.sleep(2000);
             }else {
                 Thread.sleep(1000);
@@ -2070,6 +2121,7 @@ public class ClientServlet extends CommonServlet {
         final String type;
         final String target = StringUtils.removeStart(req.getPathInfo(), "/batchdeploy");
         final String gname = parseRequestBody.getReqBodyValue("groupname");
+        final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
         final String taskname = parseRequestBody.getReqBodyValue("taskname");
         final String projectName = parseRequestBody.getReqBodyValue("projectname");
         final String version = parseRequestBody.getReqBodyValue("version");
@@ -2077,10 +2129,8 @@ public class ClientServlet extends CommonServlet {
         final String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
 
         // check Parameter
-        if (gname== null|| gname.equals("")
-                || taskname == null|| taskname.equals("")
-                || projectName == null|| projectName.equals("")
-                || version == null|| version.equals("")) {
+        if (taskname == null|| taskname.equals("")
+                || projectName == null|| projectName.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
@@ -2101,38 +2151,28 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
             return;
         }
+        int deviceLength = 0;
+        if(StringUtils.isBlank(gname)){
+            if (clientIds == null|| clientIds.equals("")) {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                resp.getWriter().format(ResponseError.genResponseError("ClientIds empty")).flush();
+                return;
+            }
+            List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+            }.getType());
+            deviceLength = clientIdlist.size();
+            final Iterator<String>  it = clientIdlist.iterator();
+            Thread appt = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    while (it.hasNext()) {
+                        String clientEndpoint = it.next();
+                        String devname = "";
+                        boolean ret = false;
+                        boolean isChecked = true;
+                        int errorCode = OtaCode.NO_ERROR;
 
-        List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(gname);
-        if (clientDevices == null|| clientDevices.size() == 0) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("No devices on this group")).flush();
-            return;
-        }
-        final Iterator<ClientDevice>  it = clientDevices.iterator();
-        Thread appt = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                while (it.hasNext()) {
-                    ClientDevice device = it.next();
-                    String devname = device.getDevName();
-                    String clientEndpoint = device.getEndpoint();
-                    boolean ret = false;
-                    boolean isChecked = true;
-                    int errorCode = OtaCode.NO_ERROR;
-                    //prepare check
-                    ret = installbean.isInstallDevAndTypeAndPkgnameExist(clientEndpoint, type, projectName);
-                    if (ret == true) {
-                        isChecked = false;
-                        errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
-                    }
-
-                    if (device.getIsOnline() == false) {
-                        isChecked = false;
-                        errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
-                    }
-
-                    // save to db
-                    if (isChecked) {
+                        // save to db
                         DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus();
                         installStatus.setDeviceId(clientEndpoint);
                         installStatus.setPkgname(projectName);
@@ -2149,53 +2189,126 @@ public class ClientServlet extends CommonServlet {
                         if (!ret) {
                             LOG.error("batchinstall win pkg error: insert success status to db failed,devId=" + clientEndpoint);
                         }
-                    } else {
-                        DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus();
-                        installStatus.setDeviceId(clientEndpoint);
-                        installStatus.setPkgname(projectName);
-                        installStatus.setTaskname(taskname);
-                        installStatus.setVersionname(version);
-                        installStatus.setType(type);
-                        installStatus.setVersioncode(tool);
-                        installStatus.setTarget(target);
-                        installStatus.setDevname(devname);
-                        Date dt = new Date();
-                        installStatus.setTsEnd(dt.getTime());
-                        installStatus.setStatus(1);
-                        installStatus.setAddress(downloadPath);
-                        installStatus.setErrorCode(errorCode);
-                        //IDeviceUpgradeStatusBean upbean = new DeviceUpgradeStatusBean();
-                        ret = installbean.insertStatus(installStatus);
-                        if (!ret) {
-                            LOG.error("batchinstall win pkg error: insert fail status to db failed, devId=" + clientEndpoint);
-                        }
-                        continue;
-                    }
 
-                    InstallApkContext installApkContext = new InstallApkContext(downloadPath);
-                    installApkContext.setEndpoint(clientEndpoint);
-                    installApkContext.setTaskName(taskname);
-                    installApkContext.setTarget(target);
-                    installApkContext.setVersionCode(tool);
-                    installApkContext.setPkgName(projectName);
-                    installApkContext.setVersionName(version);
-                    if (server instanceof LeshanServer) {
-                        boolean installRet = ((LeshanServer) server).getInstallApkQueue().offer(installApkContext);
-                        if (installRet == false) {
-                            LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
-                            //isChecked = false;
+                        InstallApkContext installApkContext = new InstallApkContext(downloadPath);
+                        installApkContext.setEndpoint(clientEndpoint);
+                        installApkContext.setTaskName(taskname);
+                        installApkContext.setTarget(target);
+                        installApkContext.setVersionCode(tool);
+                        installApkContext.setPkgName(projectName);
+                        installApkContext.setVersionName(version);
+                        if (server instanceof LeshanServer) {
+                            boolean installRet = ((LeshanServer) server).getInstallApkQueue().offer(installApkContext);
+                            if (installRet == false) {
+                                LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
+                                //isChecked = false;
+                            }
+                        } else {
+                            LOG.error("[post_4_batchdeploy_win package] thread:server type unknown");
                         }
-                    } else {
-                        LOG.error("[post_4_batchdeploy_win package] thread:server type unknown");
-                    }
 
+                    }
                 }
+            });
+            appt.start();
+        }else{
+            List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(gname);
+            if (clientDevices == null|| clientDevices.size() == 0) {
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("No devices on this group")).flush();
+                return;
             }
-        });
-        appt.start();
+            deviceLength = clientDevices.size();
+            final Iterator<ClientDevice>  it = clientDevices.iterator();
+            Thread appt = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    while (it.hasNext()) {
+                        ClientDevice device = it.next();
+                        String devname = device.getDevName();
+                        String clientEndpoint = device.getEndpoint();
+                        boolean ret = false;
+                        boolean isChecked = true;
+                        int errorCode = OtaCode.NO_ERROR;
+                        //prepare check
+                        ret = installbean.isInstallDevAndTypeAndPkgnameExist(clientEndpoint, type, projectName);
+                        if (ret == true) {
+                            isChecked = false;
+                            errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
+                        }
+
+                        if (device.getIsOnline() == false) {
+                            isChecked = false;
+                            errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
+                        }
+
+                        // save to db
+                        if (isChecked) {
+                            DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus();
+                            installStatus.setDeviceId(clientEndpoint);
+                            installStatus.setPkgname(projectName);
+                            installStatus.setVersionname(version);
+                            installStatus.setTaskname(taskname);
+                            installStatus.setVersioncode(tool);
+                            installStatus.setType(type);
+                            installStatus.setDevname(devname);
+                            installStatus.setTarget(target);
+                            installStatus.setStatus(0);
+                            installStatus.setErrorCode(errorCode);
+                            installStatus.setAddress(downloadPath);
+                            ret = installbean.insertStatus(installStatus);
+                            if (!ret) {
+                                LOG.error("batchinstall win pkg error: insert success status to db failed,devId=" + clientEndpoint);
+                            }
+                        } else {
+                            DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus();
+                            installStatus.setDeviceId(clientEndpoint);
+                            installStatus.setPkgname(projectName);
+                            installStatus.setTaskname(taskname);
+                            installStatus.setVersionname(version);
+                            installStatus.setType(type);
+                            installStatus.setVersioncode(tool);
+                            installStatus.setTarget(target);
+                            installStatus.setDevname(devname);
+                            Date dt = new Date();
+                            installStatus.setTsEnd(dt.getTime());
+                            installStatus.setStatus(1);
+                            installStatus.setAddress(downloadPath);
+                            installStatus.setErrorCode(errorCode);
+                            //IDeviceUpgradeStatusBean upbean = new DeviceUpgradeStatusBean();
+                            ret = installbean.insertStatus(installStatus);
+                            if (!ret) {
+                                LOG.error("batchinstall win pkg error: insert fail status to db failed, devId=" + clientEndpoint);
+                            }
+                            continue;
+                        }
+
+                        InstallApkContext installApkContext = new InstallApkContext(downloadPath);
+                        installApkContext.setEndpoint(clientEndpoint);
+                        installApkContext.setTaskName(taskname);
+                        installApkContext.setTarget(target);
+                        installApkContext.setVersionCode(tool);
+                        installApkContext.setPkgName(projectName);
+                        installApkContext.setVersionName(version);
+                        if (server instanceof LeshanServer) {
+                            boolean installRet = ((LeshanServer) server).getInstallApkQueue().offer(installApkContext);
+                            if (installRet == false) {
+                                LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
+                                //isChecked = false;
+                            }
+                        } else {
+                            LOG.error("[post_4_batchdeploy_win package] thread:server type unknown");
+                        }
+
+                    }
+                }
+            });
+            appt.start();
+        }
+
 
         try{
-            if(clientDevices.size()>500){
+            if(deviceLength>500){
                 Thread.sleep(2000);
             }else {
                 Thread.sleep(1000);
@@ -2226,8 +2339,7 @@ public class ClientServlet extends CommonServlet {
         // check Parameter
         if (gname== null|| gname.equals("")
                 || taskname == null|| taskname.equals("")
-                || projectName == null|| projectName.equals("")
-                || version == null) {
+                || projectName == null|| projectName.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
@@ -2390,12 +2502,10 @@ public class ClientServlet extends CommonServlet {
         final String version = parseRequestBody.getReqBodyValue("version");
         final String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
         final String type = parseRequestBody.getReqBodyValue("type");
-
+        final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
         // check Parameter
-        if (gname== null|| gname.equals("")
-                || taskname == null|| taskname.equals("")
-                || productName == null|| productName.equals("")
-                || version == null|| version.equals("")) {
+        if (taskname == null|| taskname.equals("")
+                || productName == null|| productName.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
@@ -2412,38 +2522,28 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
             return;
         }
+        int deviceLength = 0;
+        if(StringUtils.isBlank(gname)){
+            if (clientIds == null|| clientIds.equals("")) {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                resp.getWriter().format(ResponseError.genResponseError("ClientIds empty")).flush();
+                return;
+            }
+            List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+            }.getType());
+            deviceLength = clientIdlist.size();
+            final Iterator<String>  it = clientIdlist.iterator();
+            Thread appt = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    while (it.hasNext()) {
+                        String clientEndpoint = it.next();
+                        String devname = "";
+                        boolean ret = false;
+                        boolean isChecked = true;
+                        int errorCode = OtaCode.NO_ERROR;
 
-        List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(gname);
-        if (clientDevices == null|| clientDevices.size() == 0) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("No devices on this group")).flush();
-            return;
-        }
-        final Iterator<ClientDevice>  it = clientDevices.iterator();
-        Thread appt = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                while (it.hasNext()) {
-                    ClientDevice device = it.next();
-                    String devname = device.getDevName();
-                    String clientEndpoint = device.getEndpoint();
-                    boolean ret = false;
-                    boolean isChecked = true;
-                    int errorCode = OtaCode.NO_ERROR;
-                    //prepare check
-                    ret = installbean.isInstallDevAndTypeAndPkgnameExist(clientEndpoint, type, productName);
-                    if (ret == true) {
-                        isChecked = false;
-                        errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
-                    }
-
-                    if (device.getIsOnline() == false) {
-                        isChecked = false;
-                        errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
-                    }
-
-                    // save to db
-                    if (isChecked) {
+                        // save to db
                         DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus();
                         installStatus.setDeviceId(clientEndpoint);
                         installStatus.setPkgname(productName);
@@ -2459,51 +2559,120 @@ public class ClientServlet extends CommonServlet {
                         if (!ret) {
                             LOG.error("batchinstall deb error: insert success status to db failed,devId=" + clientEndpoint);
                         }
-                    }else {
-                        DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus();
-                        installStatus.setDeviceId(clientEndpoint);
-                        installStatus.setPkgname(productName);
-                        installStatus.setTaskname(taskname);
-                        installStatus.setVersionname(version);
-                        installStatus.setType(type);
-                        installStatus.setTarget(target);
-                        installStatus.setDevname(devname);
-                        Date dt = new Date();
-                        installStatus.setTsEnd(dt.getTime());
-                        installStatus.setStatus(1);
-                        installStatus.setAddress(downloadPath);
-                        installStatus.setErrorCode(errorCode);
-                        //IDeviceUpgradeStatusBean upbean = new DeviceUpgradeStatusBean();
-                        ret = installbean.insertStatus(installStatus);
-                        if (!ret) {
-                            LOG.error("batchinstall deb error: insert fail status to db failed, devId=" + clientEndpoint);
-                        }
-                        continue;
-                    }
 
-                    InstallApkContext installApkContext = new InstallApkContext(downloadPath);
-                    installApkContext.setEndpoint(clientEndpoint);
-                    installApkContext.setTaskName(taskname);
-                    installApkContext.setTarget(target);
-                    installApkContext.setPkgName(productName);
-                    installApkContext.setVersionName(version);
-                    if (server instanceof LeshanServer) {
-                        boolean installRet = ((LeshanServer) server).getInstallApkQueue().offer(installApkContext);
-                        if (installRet == false) {
-                            LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
-                            //isChecked = false;
+                        InstallApkContext installApkContext = new InstallApkContext(downloadPath);
+                        installApkContext.setEndpoint(clientEndpoint);
+                        installApkContext.setTaskName(taskname);
+                        installApkContext.setTarget(target);
+                        installApkContext.setPkgName(productName);
+                        installApkContext.setVersionName(version);
+                        if (server instanceof LeshanServer) {
+                            boolean installRet = ((LeshanServer) server).getInstallApkQueue().offer(installApkContext);
+                            if (installRet == false) {
+                                LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
+                                //isChecked = false;
+                            }
+                        } else {
+                            LOG.error("[post_4_batchdeploy_linuxpkg] thread:server type unknown");
                         }
-                    } else {
-                        LOG.error("[post_4_batchdeploy_linuxpkg] thread:server type unknown");
                     }
-
                 }
+            });
+            appt.start();
+        }else{
+            List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(gname);
+            if (clientDevices == null|| clientDevices.size() == 0) {
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("No devices on this group")).flush();
+                return;
             }
-        });
-        appt.start();
+            deviceLength = clientDevices.size();
+            final Iterator<ClientDevice>  it = clientDevices.iterator();
+            Thread appt = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    while (it.hasNext()) {
+                        ClientDevice device = it.next();
+                        String devname = device.getDevName();
+                        String clientEndpoint = device.getEndpoint();
+                        boolean ret = false;
+                        boolean isChecked = true;
+                        int errorCode = OtaCode.NO_ERROR;
+                        //prepare check
+                        ret = installbean.isInstallDevAndTypeAndPkgnameExist(clientEndpoint, type, productName);
+                        if (ret == true) {
+                            isChecked = false;
+                            errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
+                        }
+
+                        if (device.getIsOnline() == false) {
+                            isChecked = false;
+                            errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
+                        }
+
+                        // save to db
+                        if (isChecked) {
+                            DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus();
+                            installStatus.setDeviceId(clientEndpoint);
+                            installStatus.setPkgname(productName);
+                            installStatus.setVersionname(version);
+                            installStatus.setTaskname(taskname);
+                            installStatus.setType(type);
+                            installStatus.setDevname(devname);
+                            installStatus.setTarget(target);
+                            installStatus.setStatus(0);
+                            installStatus.setErrorCode(errorCode);
+                            installStatus.setAddress(downloadPath);
+                            ret = installbean.insertStatus(installStatus);
+                            if (!ret) {
+                                LOG.error("batchinstall deb error: insert success status to db failed,devId=" + clientEndpoint);
+                            }
+                        }else {
+                            DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus();
+                            installStatus.setDeviceId(clientEndpoint);
+                            installStatus.setPkgname(productName);
+                            installStatus.setTaskname(taskname);
+                            installStatus.setVersionname(version);
+                            installStatus.setType(type);
+                            installStatus.setTarget(target);
+                            installStatus.setDevname(devname);
+                            Date dt = new Date();
+                            installStatus.setTsEnd(dt.getTime());
+                            installStatus.setStatus(1);
+                            installStatus.setAddress(downloadPath);
+                            installStatus.setErrorCode(errorCode);
+                            //IDeviceUpgradeStatusBean upbean = new DeviceUpgradeStatusBean();
+                            ret = installbean.insertStatus(installStatus);
+                            if (!ret) {
+                                LOG.error("batchinstall deb error: insert fail status to db failed, devId=" + clientEndpoint);
+                            }
+                            continue;
+                        }
+
+                        InstallApkContext installApkContext = new InstallApkContext(downloadPath);
+                        installApkContext.setEndpoint(clientEndpoint);
+                        installApkContext.setTaskName(taskname);
+                        installApkContext.setTarget(target);
+                        installApkContext.setPkgName(productName);
+                        installApkContext.setVersionName(version);
+                        if (server instanceof LeshanServer) {
+                            boolean installRet = ((LeshanServer) server).getInstallApkQueue().offer(installApkContext);
+                            if (installRet == false) {
+                                LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
+                                //isChecked = false;
+                            }
+                        }else {
+                            LOG.error("[post_4_batchdeploy_linuxpkg] thread:server type unknown");
+                        }
+
+                    }
+                }
+            });
+            appt.start();
+        }
 
         try{
-            if(clientDevices.size()>500){
+            if(deviceLength>500){
                 Thread.sleep(2000);
             }else {
                 Thread.sleep(1000);
@@ -2529,10 +2698,10 @@ public class ClientServlet extends CommonServlet {
         final String filename = parseRequestBody.getReqBodyValue("filename");
         final String savePath = parseRequestBody.getReqBodyValue("savepath");
         final String downloadPath = parseRequestBody.getReqBodyValue("downloadpath");
+        final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
 
         // check Parameter
-        if (gname== null|| gname.equals("")
-                || taskname == null|| taskname.equals("")
+        if (taskname == null|| taskname.equals("")
                 || filename == null|| filename.equals("")
                 || savePath == null|| savePath.equals("")
                 || downloadPath == null|| downloadPath.equals("")) {
@@ -2554,40 +2723,26 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
             return;
         }
+        int deviceLength = 0;
+        if(StringUtils.isBlank(gname)){
+            if (clientIds == null|| clientIds.equals("")) {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                resp.getWriter().format(ResponseError.genResponseError("ClientIds empty")).flush();
+                return;
+            }
+            List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+            }.getType());
+            deviceLength = clientIdlist.size();
 
-        List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(gname);
-
-        if (clientDevices == null|| clientDevices.size() == 0) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("No devices on this group")).flush();
-            return;
-        }
-
-        final Iterator<ClientDevice> it = clientDevices.iterator();
-        Thread filet = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                while (it.hasNext()) {
-                    ClientDevice device = it.next();
-                    String devname = device.getDevName();
-                    String clientEndpoint = device.getEndpoint();
-                    boolean ret = false;
-                    boolean isChecked = true;
-                    int errorCode = OtaCode.NO_ERROR;
-                    //prepare check
-                    ret = deployFileBean.isInstallDevAndTypeAndFilenameExist(clientEndpoint, target, filename);
-                    if (ret == true) {
-                        isChecked = false;
-                        errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
-                    }
-
-                    if (device.getIsOnline() == false) {
-                        isChecked = false;
-                        errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
-                    }
-
-                    // save to db
-                    if (isChecked) {
+            final Iterator<String> it = clientIdlist.iterator();
+            Thread filet = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    while (it.hasNext()) {
+                        String clientEndpoint = it.next();
+                        String devname = "";
+                        boolean ret = false;
+                        int errorCode = OtaCode.NO_ERROR;
                         DeviceDeployFileStatus deployFileStatus = new DeviceDeployFileStatus(clientEndpoint, filename, taskname);
                         deployFileStatus.setSavepath(savePath);
                         deployFileStatus.setType(type);
@@ -2600,45 +2755,112 @@ public class ClientServlet extends CommonServlet {
                         if (!ret) {
                             LOG.error("batchdeploy_file error: insert success status to db failed, devId=" + clientEndpoint);
                         }
-                    } else {
-                        DeviceDeployFileStatus deployFileStatus = new DeviceDeployFileStatus(clientEndpoint, filename, taskname);
-                        deployFileStatus.setSavepath(savePath);
-                        deployFileStatus.setType(type);
-                        deployFileStatus.setTarget(target);
-                        deployFileStatus.setDevname(devname);
-                        Date dt = new Date();
-                        deployFileStatus.setTsEnd(dt.getTime());
-                        deployFileStatus.setStatus(1);
-                        deployFileStatus.setAddress(downloadPath);
-                        deployFileStatus.setErrorCode(errorCode);
-                        //IDeviceUpgradeStatusBean upbean = new DeviceUpgradeStatusBean();
-                        ret = deployFileBean.insertStatus(deployFileStatus);
-                        if (!ret) {
-                            LOG.error("atchdeploy_file error: insert fail status to db failed, devId=" + clientEndpoint);
+
+
+                        DeployFileContext deployFileContext = new DeployFileContext(clientEndpoint, filename, taskname, downloadPath, target);
+                        deployFileContext.setSavepath(savePath);
+
+                        if (server instanceof LeshanServer) {
+                            boolean fileRet = ((LeshanServer) server).getDeployFileQueue().offer(deployFileContext);
+                            if (fileRet == false) {
+                                LOG.error("batchdeploy file error: queue offer() fail, clientId=" + clientEndpoint);
+                                //isChecked = false;
+                            }
+                        } else {
+                            LOG.error("[post_4_batchdeploy_file] thread:server type unknown");
                         }
-                        continue;
+
                     }
-
-                    DeployFileContext deployFileContext = new DeployFileContext(clientEndpoint, filename, taskname, downloadPath, target);
-                    deployFileContext.setSavepath(savePath);
-
-                    if (server instanceof LeshanServer) {
-                        boolean fileRet = ((LeshanServer) server).getDeployFileQueue().offer(deployFileContext);
-                        if (fileRet == false) {
-                            LOG.error("batchdeploy file error: queue offer() fail, clientId=" + clientEndpoint);
-                            //isChecked = false;
-                        }
-                    } else {
-                        LOG.error("[post_4_batchdeploy_file] thread:server type unknown");
-                    }
-
                 }
+            });
+            filet.start();
+        }else{
+            List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(gname);
+
+            if (clientDevices == null|| clientDevices.size() == 0) {
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("No devices on this group")).flush();
+                return;
             }
-        });
-        filet.start();
+            deviceLength = clientDevices.size();
+            final Iterator<ClientDevice> it = clientDevices.iterator();
+            Thread filet = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    while (it.hasNext()) {
+                        ClientDevice device = it.next();
+                        String devname = device.getDevName();
+                        String clientEndpoint = device.getEndpoint();
+                        boolean ret = false;
+                        boolean isChecked = true;
+                        int errorCode = OtaCode.NO_ERROR;
+                        //prepare check
+                        ret = deployFileBean.isInstallDevAndTypeAndFilenameExist(clientEndpoint, target, filename);
+                        if (ret == true) {
+                            isChecked = false;
+                            errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
+                        }
+
+                        if (device.getIsOnline() == false) {
+                            isChecked = false;
+                            errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
+                        }
+
+                        // save to db
+                        if (isChecked) {
+                            DeviceDeployFileStatus deployFileStatus = new DeviceDeployFileStatus(clientEndpoint, filename, taskname);
+                            deployFileStatus.setSavepath(savePath);
+                            deployFileStatus.setType(type);
+                            deployFileStatus.setDevname(devname);
+                            deployFileStatus.setTarget(target);
+                            deployFileStatus.setStatus(0);
+                            deployFileStatus.setErrorCode(errorCode);
+                            deployFileStatus.setAddress(downloadPath);
+                            ret = deployFileBean.insertStatus(deployFileStatus);
+                            if (!ret) {
+                                LOG.error("batchdeploy_file error: insert success status to db failed, devId=" + clientEndpoint);
+                            }
+                        } else {
+                            DeviceDeployFileStatus deployFileStatus = new DeviceDeployFileStatus(clientEndpoint, filename, taskname);
+                            deployFileStatus.setSavepath(savePath);
+                            deployFileStatus.setType(type);
+                            deployFileStatus.setTarget(target);
+                            deployFileStatus.setDevname(devname);
+                            Date dt = new Date();
+                            deployFileStatus.setTsEnd(dt.getTime());
+                            deployFileStatus.setStatus(1);
+                            deployFileStatus.setAddress(downloadPath);
+                            deployFileStatus.setErrorCode(errorCode);
+                            //IDeviceUpgradeStatusBean upbean = new DeviceUpgradeStatusBean();
+                            ret = deployFileBean.insertStatus(deployFileStatus);
+                            if (!ret) {
+                                LOG.error("atchdeploy_file error: insert fail status to db failed, devId=" + clientEndpoint);
+                            }
+                            continue;
+                        }
+
+                        DeployFileContext deployFileContext = new DeployFileContext(clientEndpoint, filename, taskname, downloadPath, target);
+                        deployFileContext.setSavepath(savePath);
+
+                        if (server instanceof LeshanServer) {
+                            boolean fileRet = ((LeshanServer) server).getDeployFileQueue().offer(deployFileContext);
+                            if (fileRet == false) {
+                                LOG.error("batchdeploy file error: queue offer() fail, clientId=" + clientEndpoint);
+                                //isChecked = false;
+                            }
+                        } else {
+                            LOG.error("[post_4_batchdeploy_file] thread:server type unknown");
+                        }
+
+                    }
+                }
+            });
+            filet.start();
+        }
+
 
         try{
-            if(clientDevices.size()>500){
+            if(deviceLength>500){
                 Thread.sleep(5000);
             }else {
                 Thread.sleep(3000);
@@ -2663,11 +2885,9 @@ public class ClientServlet extends CommonServlet {
         final String gname = parseRequestBody.getReqBodyValue("groupname");
         final String taskname = parseRequestBody.getReqBodyValue("taskname");
         final String value = parseRequestBody.getReqBodyValue("value");
-
+        final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
         // check Parameter
-        if (gname== null|| gname.equals("")
-                || taskname == null|| taskname.equals("")
-                || value == null|| value.equals("")) {
+        if (taskname == null|| taskname.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
@@ -2694,40 +2914,28 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
             return;
         }
+        int deviceLength = 0;
+        if(StringUtils.isBlank(gname)){
+            if (clientIds == null|| clientIds.equals("")) {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                resp.getWriter().format(ResponseError.genResponseError("ClientIds empty")).flush();
+                return;
+            }
 
-        List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(gname);
-        if (clientDevices == null|| clientDevices.size() == 0) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("No devices on this group")).flush();
-            return;
-        }
+            List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+            }.getType());
+            deviceLength = clientIdlist.size();
 
-        final Iterator<ClientDevice> it = clientDevices.iterator();
-
-        Thread exect = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                while (it.hasNext()) {
-                    ClientDevice device = it.next();
-                    String devname = device.getDevName();
-                    String clientEndpoint = device.getEndpoint();
-                    boolean ret = false;
-                    boolean isChecked = true;
-                    int errorCode = OtaCode.NO_ERROR;
-                    //prepare check
-                    ret = execBean.isInstallDevAndTypeAndTargetExist(clientEndpoint, type, target);
-                    if (ret == true) {
-                        isChecked = false;
-                        errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
-                    }
-
-                    if (device.getIsOnline() == false) {
-                        isChecked = false;
-                        errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
-                    }
-
-                    // save to db
-                    if (isChecked) {
+            final Iterator<String> it = clientIdlist.iterator();
+            Thread exect = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    while (it.hasNext()) {
+                        String clientEndpoint = it.next();
+                        String devname = "";
+                        boolean ret = false;
+                        int errorCode = OtaCode.NO_ERROR;
+                        // save to db
                         DeviceExecStatus execStatus = new DeviceExecStatus(clientEndpoint, value, taskname);
                         execStatus.setValue(value);
                         execStatus.setTaskname(taskname);
@@ -2740,49 +2948,118 @@ public class ClientServlet extends CommonServlet {
                         if (!ret) {
                             LOG.error("batchexec error: insert exec status to db failed, devId=" + clientEndpoint);
                         }
-                    } else {
-                        DeviceExecStatus execStatus = new DeviceExecStatus(clientEndpoint, value, taskname);
-                        execStatus.setValue(value);
-                        execStatus.setType(type);
-                        execStatus.setTarget(target);
-                        execStatus.setDevname(devname);
-                        Date dt = new Date();
-                        execStatus.setTsEnd(dt.getTime());
-                        execStatus.setStatus(1);
-                        execStatus.setErrorCode(errorCode);
-                        //IDeviceUpgradeStatusBean upbean = new DeviceUpgradeStatusBean();
-                        ret = execBean.insertStatus(execStatus);
-                        if (!ret) {
-                            LOG.error("batchexec error: insert installapp status to db failed, devId=" + clientEndpoint);
+
+                        ExecContext execContext = new ExecContext(value);
+                        execContext.setEndpoint(clientEndpoint);
+                        execContext.setTaskName(taskname);
+                        execContext.setValue(value);
+                        execContext.setTarget(target);
+                        if (server instanceof LeshanServer) {
+                            boolean installRet = ((LeshanServer) server).getExecQueue().offer(execContext);
+                            if (installRet == false) {
+                                LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
+                                //isChecked = false;
+                            }
+                        } else {
+                            LOG.error("[post_4_batch_exec] thread:server type unknown");
                         }
-                        continue;
+
                     }
-
-                    String fullUrl = null;
-
-
-                    ExecContext execContext = new ExecContext(value);
-                    execContext.setEndpoint(clientEndpoint);
-                    execContext.setTaskName(taskname);
-                    execContext.setValue(value);
-                    execContext.setTarget(target);
-                    if (server instanceof LeshanServer) {
-                        boolean installRet = ((LeshanServer) server).getExecQueue().offer(execContext);
-                        if (installRet == false) {
-                            LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
-                            //isChecked = false;
-                        }
-                    } else {
-                        LOG.error("[post_4_batch_exec] thread:server type unknown");
-                    }
-
                 }
+            });
+            exect.start();
+        }else{
+            List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(gname);
+            if (clientDevices == null|| clientDevices.size() == 0) {
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("No devices on this group")).flush();
+                return;
             }
-        });
-        exect.start();
+            deviceLength = clientDevices.size();
+
+            final Iterator<ClientDevice> it = clientDevices.iterator();
+
+            Thread exect = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    while (it.hasNext()) {
+                        ClientDevice device = it.next();
+                        String devname = device.getDevName();
+                        String clientEndpoint = device.getEndpoint();
+                        boolean ret = false;
+                        boolean isChecked = true;
+                        int errorCode = OtaCode.NO_ERROR;
+                        //prepare check
+                        ret = execBean.isInstallDevAndTypeAndTargetExist(clientEndpoint, type, target);
+                        if (ret == true) {
+                            isChecked = false;
+                            errorCode = OtaCode. ERROR_APPLICATION_RUNNING;
+                        }
+
+                        if (device.getIsOnline() == false) {
+                            isChecked = false;
+                            errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
+                        }
+
+                        // save to db
+                        if (isChecked) {
+                            DeviceExecStatus execStatus = new DeviceExecStatus(clientEndpoint, value, taskname);
+                            execStatus.setValue(value);
+                            execStatus.setTaskname(taskname);
+                            execStatus.setType(type);
+                            execStatus.setDevname(devname);
+                            execStatus.setTarget(target);
+                            execStatus.setStatus(0);
+                            execStatus.setErrorCode(errorCode);
+                            ret = execBean.insertStatus(execStatus);
+                            if (!ret) {
+                                LOG.error("batchexec error: insert exec status to db failed, devId=" + clientEndpoint);
+                            }
+                        } else {
+                            DeviceExecStatus execStatus = new DeviceExecStatus(clientEndpoint, value, taskname);
+                            execStatus.setValue(value);
+                            execStatus.setType(type);
+                            execStatus.setTarget(target);
+                            execStatus.setDevname(devname);
+                            Date dt = new Date();
+                            execStatus.setTsEnd(dt.getTime());
+                            execStatus.setStatus(1);
+                            execStatus.setErrorCode(errorCode);
+                            //IDeviceUpgradeStatusBean upbean = new DeviceUpgradeStatusBean();
+                            ret = execBean.insertStatus(execStatus);
+                            if (!ret) {
+                                LOG.error("batchexec error: insert installapp status to db failed, devId=" + clientEndpoint);
+                            }
+                            continue;
+                        }
+
+                        String fullUrl = null;
+
+
+                        ExecContext execContext = new ExecContext(value);
+                        execContext.setEndpoint(clientEndpoint);
+                        execContext.setTaskName(taskname);
+                        execContext.setValue(value);
+                        execContext.setTarget(target);
+                        if (server instanceof LeshanServer) {
+                            boolean installRet = ((LeshanServer) server).getExecQueue().offer(execContext);
+                            if (installRet == false) {
+                                LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
+                                //isChecked = false;
+                            }
+                        } else {
+                            LOG.error("[post_4_batch_exec] thread:server type unknown");
+                        }
+
+                    }
+                }
+            });
+            exect.start();
+        }
+
 
         try{
-            if(clientDevices.size()>500){
+            if(deviceLength>500){
                 Thread.sleep(5000);
             }else {
                 Thread.sleep(3000);
@@ -2808,10 +3085,10 @@ public class ClientServlet extends CommonServlet {
         final String tpversion = parseRequestBody.getReqBodyValue("version");
         final String boardname = parseRequestBody.getReqBodyValue("boardName");
         final String tpbspimagepath = parseRequestBody.getReqBodyValue("bspimagepath");
+        final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
 
         // check Parameter
-        if (gname== null|| gname.equals("")
-                || tpdpname == null|| tpdpname.equals("")
+        if (tpdpname == null|| tpdpname.equals("")
                 || tpcomment == null|| tpcomment.equals("")
                 || tpversion == null|| tpversion.equals("")
                 || tpbspimagepath == null|| tpbspimagepath.equals("")) {
@@ -2829,41 +3106,28 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Deployname is used, try another")).flush();
             return;
         }
+        int deviceLength = 0;
+        if(StringUtils.isBlank(gname)){
+            if (clientIds == null|| clientIds.equals("")) {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                resp.getWriter().format(ResponseError.genResponseError("ClientIds empty")).flush();
+                return;
+            }
 
-        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-        List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(gname);
-        if (clientDevices == null|| clientDevices.size() == 0) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("No devices on this group")).flush();
-            return;
-        }
+            List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+            }.getType());
+            deviceLength = clientIdlist.size();
 
-        final Iterator<ClientDevice> it = clientDevices.iterator();
+            final Iterator<String> it = clientIdlist.iterator();
+            Thread bspt = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    while (it.hasNext()) {
+                        String clientEndpoint = it.next();
+                        String devname = "";
+                        boolean ret = false;
+                        int errorcode = OtaCode.NO_ERROR;
 
-        Thread bspt = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                while (it.hasNext()) {
-                    ClientDevice device = it.next();
-                    String devname = device.getDevName();
-                    String clientEndpoint = device.getEndpoint();
-                    boolean ret = false;
-                    boolean isChecked = true;
-                    int errorcode = OtaCode.NO_ERROR;
-                    //prepare check
-                    ret = upbean.isTypedDeployExist(clientEndpoint, BSP_DEPLOY_NAME);
-                    if (ret == true) {
-                        errorcode = OtaCode.ERROR_APPLICATION_RUNNING;
-                        isChecked = false;
-                    }
-
-                    if (device.getIsOnline() == false) {
-                        errorcode = OtaCode.ERROR_DEVICE_OFFLINE;
-                        isChecked = false;
-                    }
-
-                    // save to db
-                    if (isChecked) {
                         DeviceUpgradeStatus upgradeStatus = new DeviceUpgradeStatus(clientEndpoint, tpdpname, BSP_DEPLOY_NAME, tpversion);
                         upgradeStatus.setComment(tpcomment);
                         upgradeStatus.setBoardname(boardname);
@@ -2876,48 +3140,113 @@ public class ClientServlet extends CommonServlet {
                         if (!ret) {
                             LOG.error("batchdeploy error: insert deoloy status to db failed, devId=" + clientEndpoint);
                         }
-                    } else {
-                        DeviceUpgradeStatus upgradeStatus = new DeviceUpgradeStatus(clientEndpoint, tpdpname, BSP_DEPLOY_NAME, tpversion);
-                        upgradeStatus.setComment(tpcomment);
-                        upgradeStatus.setBoardname(boardname);
-                        upgradeStatus.setDevname(devname);
-                        upgradeStatus.setStatus(0);
-                        upgradeStatus.setUpdstatus(1);
-                        upgradeStatus.setErrorCode(errorcode);
-                        upgradeStatus.setAddress(tpbspimagepath);
-                        Date dt = new Date();
-                        upgradeStatus.setTsEnd(dt.getTime());
-                        ret = upbean.insertStatus(upgradeStatus, 0L);
-                        if (!ret) {
-                            LOG.error("batchdeploy error: insert deoloy status to db failed, devId=" + clientEndpoint);
-                        }
-                        continue;
-                    }
 
-                    DeployContext dpContext = new DeployContext(tpdpname, BSP_DEPLOY_NAME, tpcomment, tpversion, tpbspimagepath, boardname);
-                    dpContext.setEndpoint(clientEndpoint);
-                    dpContext.setTarget(target);
-                    if (server instanceof LeshanServer) {
-                        ret = ((LeshanServer) server).getQueue().offer(dpContext);
-                        if (ret == false) {
-                            LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
-                            //isChecked = false;
+                        DeployContext dpContext = new DeployContext(tpdpname, BSP_DEPLOY_NAME, tpcomment, tpversion, tpbspimagepath, boardname);
+                        dpContext.setEndpoint(clientEndpoint);
+                        dpContext.setTarget(target);
+                        if (server instanceof LeshanServer) {
+                            ret = ((LeshanServer) server).getQueue().offer(dpContext);
+                            if (ret == false) {
+                                LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
+                                //isChecked = false;
+                            }
+                        } else {
+                            LOG.error("[post_4_batchdeploy_bsp] thread:server type unknown");
                         }
-                    } else {
-                        LOG.error("[post_4_batchdeploy_bsp] thread:server type unknown");
                     }
                 }
+            });
+            bspt.start();
+        }else{
+            ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+            List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(gname);
+            if (clientDevices == null|| clientDevices.size() == 0) {
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("No devices on this group")).flush();
+                return;
             }
-        });
-        bspt.start();
+            deviceLength = clientDevices.size();
+            final Iterator<ClientDevice> it = clientDevices.iterator();
+
+            Thread bspt = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    while (it.hasNext()) {
+                        ClientDevice device = it.next();
+                        String devname = device.getDevName();
+                        String clientEndpoint = device.getEndpoint();
+                        boolean ret = false;
+                        boolean isChecked = true;
+                        int errorcode = OtaCode.NO_ERROR;
+                        //prepare check
+                        ret = upbean.isTypedDeployExist(clientEndpoint, BSP_DEPLOY_NAME);
+                        if (ret == true) {
+                            errorcode = OtaCode.ERROR_APPLICATION_RUNNING;
+                            isChecked = false;
+                        }
+
+                        if (device.getIsOnline() == false) {
+                            errorcode = OtaCode.ERROR_DEVICE_OFFLINE;
+                            isChecked = false;
+                        }
+
+                        // save to db
+                        if (isChecked) {
+                            DeviceUpgradeStatus upgradeStatus = new DeviceUpgradeStatus(clientEndpoint, tpdpname, BSP_DEPLOY_NAME, tpversion);
+                            upgradeStatus.setComment(tpcomment);
+                            upgradeStatus.setBoardname(boardname);
+                            upgradeStatus.setDevname(devname);
+                            upgradeStatus.setStatus(0);
+                            upgradeStatus.setUpdstatus(0);
+                            upgradeStatus.setErrorCode(0);
+                            upgradeStatus.setAddress(tpbspimagepath);
+                            ret = upbean.insertStatus(upgradeStatus, 0L);
+                            if (!ret) {
+                                LOG.error("batchdeploy error: insert deoloy status to db failed, devId=" + clientEndpoint);
+                            }
+                        } else {
+                            DeviceUpgradeStatus upgradeStatus = new DeviceUpgradeStatus(clientEndpoint, tpdpname, BSP_DEPLOY_NAME, tpversion);
+                            upgradeStatus.setComment(tpcomment);
+                            upgradeStatus.setBoardname(boardname);
+                            upgradeStatus.setDevname(devname);
+                            upgradeStatus.setStatus(0);
+                            upgradeStatus.setUpdstatus(1);
+                            upgradeStatus.setErrorCode(errorcode);
+                            upgradeStatus.setAddress(tpbspimagepath);
+                            Date dt = new Date();
+                            upgradeStatus.setTsEnd(dt.getTime());
+                            ret = upbean.insertStatus(upgradeStatus, 0L);
+                            if (!ret) {
+                                LOG.error("batchdeploy error: insert deoloy status to db failed, devId=" + clientEndpoint);
+                            }
+                            continue;
+                        }
+
+                        DeployContext dpContext = new DeployContext(tpdpname, BSP_DEPLOY_NAME, tpcomment, tpversion, tpbspimagepath, boardname);
+                        dpContext.setEndpoint(clientEndpoint);
+                        dpContext.setTarget(target);
+                        if (server instanceof LeshanServer) {
+                            ret = ((LeshanServer) server).getQueue().offer(dpContext);
+                            if (ret == false) {
+                                LOG.error("batchdeploy error: queue offer() fail, clientId=" + clientEndpoint);
+                                //isChecked = false;
+                            }
+                        } else {
+                            LOG.error("[post_4_batchdeploy_bsp] thread:server type unknown");
+                        }
+                    }
+                }
+            });
+            bspt.start();
+        }
+
 
         try{
-            if(clientDevices.size()>500){
+            if(deviceLength>500){
                 Thread.sleep(5000);
             }else {
                 Thread.sleep(3000);
             }
-
         }catch (Exception e){
             e.printStackTrace();
         }

@@ -1,8 +1,6 @@
 /* by jin.xin */
 package leshan.server.mqtt.impl;
 
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -20,7 +18,6 @@ import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.server.client.ClientRegistry;
 import org.eclipse.leshan.server.client.ClientRegistryListener;
 import org.eclipse.leshan.server.client.ClientUpdate;
-import org.eclipse.leshan.standalone.servlet.constant.EventMsgLevel;
 import org.eclipse.leshan.standalone.servlet.constant.EventMsgType;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.standalone.utils.OtaCode;
@@ -38,6 +35,10 @@ import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
 import com.advantech.mdm.dbmger.intf.IDeviceGroupBean;
 
 import com.google.gson.Gson;
+
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpEventMsg;
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpRegistryMsg;
+
 /**
  * In memory client registry
  */
@@ -55,7 +56,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     private final List<ClientRegistryListener> listeners = new CopyOnWriteArrayList<>();
     private WebsocketRegistry websocketRegistry = AutoReportResource.getWebsocketRegistry();
 
-    private static int maxAgent = 3;
+    private static int maxAgent = 30000;
 
     public static void setMaxAgent(int max){
         maxAgent = max;
@@ -204,7 +205,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     }
 
     @Override
-    public boolean registerClient(Client client) {
+    public boolean registerClient(final Client client) {
         Validate.notNull(client);
 
         LOG.info("Registering new client: {}", client);
@@ -215,7 +216,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         long count = 0;
         boolean isExist = false;
         IClientDeviceBean devBean = new ClientDeviceBean();
-        ClientDevice deviceCheck, deviceUpdate;
+        final ClientDevice deviceCheck, deviceUpdate;
         IDeviceGroupBean groupBean = new DeviceGroupBean();
         DeviceGroup group = null;
 
@@ -331,6 +332,15 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                     l.registered(client1);
                 }
                 websocketRegistry.reportData(endpoint, client1.getDevName(), "register", "register", "connect", 0);
+
+                //report deviceon
+                if(deviceCheck == null){
+//                    register
+                    sendEmqpRegistryMsg(endpoint, client.getDevName(), client.getAddress().getHostAddress(), client.getBoardName(),client.getOs());
+                }else{
+                    //online
+                    sendEmqpEventMsg(endpoint, client.getDevName(), 4, "online", "info", "online");
+                }
             }
         });
 
@@ -397,6 +407,10 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 LOG.error("[registrationID insert deregister eventMsg] failed,endpoint="+unregistered.getEndpoint());
             }
             websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
+
+            //report deviceon offline
+            sendEmqpEventMsg(unregistered.getEndpoint(), unregistered.getDevName(), 4, "offline", "info", "offline");
+
             return unregistered;
         }
     }
@@ -439,6 +453,10 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 }
                 websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
 //                LOG.info("Deregistered client: {}", unregistered);
+
+                //report deviceon offline
+                sendEmqpEventMsg(endpointId, deviceCheck.getDevName(), 4, "offline", "info", "offline");
+
                 return unregistered;
             }
         }

@@ -1,0 +1,99 @@
+package org.eclipse.leshan.standalone.deviceonChannel;
+
+import net.sf.json.JSONObject;
+import org.eclipse.leshan.standalone.utils.OtaCode;
+
+import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.callback_queue_name;
+import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.event_queue_name;
+import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.register_queue_name;
+
+/**
+ * @date ：Created in 4/7/22 10:03 AM
+ * @description：
+ */
+public class AMQPSender {
+    public static void sendEmqpDeployStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target){
+        //report deviceon
+        int handleCode = 0;
+        if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS){
+            handleCode = 200;
+        }else if(updstatus == OtaCode.OTA_UPDATE_STATUS_FAIL){
+            handleCode = 500;
+        }
+
+        JSONObject json = new JSONObject();
+        json.put("deviceId", endpoint);
+        json.put("taskName", dpName);
+        json.put("handleCode", handleCode);
+        json.put("errorCode", errorcode);
+        json.put("handleMsg", "");
+        json.put("handleTz", "");
+        json.put("actionCode", target);
+        MessageBuilder messageBuilder = new MessageBuilder();
+        String msg = messageBuilder.getRequestMsg(endpoint, json);
+        AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
+        amqpExchange.send(callback_queue_name, msg);
+    }
+
+    public static void sendEmqpEventMsg(String endpoint, String devname, int type, String content, String appname, String funcId){
+//        switch appname to category
+        int category = 1;
+        switch (appname){
+            case "software":
+                category = 2;
+                break;
+            case "hardware":
+                category = 1;
+                break;
+            case "peripheral":
+                category = 3;
+                break;
+            case "info":
+                category = 4;
+                break;
+        }
+        //switch type to level
+        String level = "info";
+        switch (type){
+            case 0:
+                level = "info";
+                break;
+            case 1:
+                level = "error";
+                break;
+            case 2:
+                level = "warning";
+                break;
+            case 3:
+                level = "fatal";
+                break;
+        }
+        JSONObject json = new JSONObject();
+        json.put("deviceId", endpoint);
+        json.put("deviceName", devname);
+        json.put("level", level);
+        json.put("detail", content);
+        json.put("eventType", funcId);
+        json.put("category", category);
+        json.put("targetName", funcId);
+        json.put("value", "100");
+        json.put("ruleText","");
+        MessageBuilder messageBuilder = new MessageBuilder();
+        String msg = messageBuilder.getRequestMsg(endpoint, json);
+        AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
+        amqpExchange.send(event_queue_name, msg);
+    }
+
+    public static void sendEmqpRegistryMsg(String endpoint, String dpName, String ip, String boardname, String os){
+        JSONObject json = new JSONObject();
+        json.put("deviceId", endpoint);
+        json.put("deviceName", dpName);
+        json.put("ip", ip);
+        json.put("boardname", boardname);
+        json.put("osType", os);
+        MessageBuilder messageBuilder = new MessageBuilder();
+        String msg = messageBuilder.getRequestMsg(endpoint, json);
+        AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
+        amqpExchange.send(register_queue_name, msg);
+    }
+}

@@ -409,6 +409,19 @@ public class PluginsServlet extends CommonServlet {
         switch (length) {
             case 4:
                 // eg: /52:54:4a:96:8d:c2/5/0/1 -- write value to some resource
+                if(path[0].equals("batch")){
+                    put_4_batchSetDeviceStatus(req, resp, parseRequestBody);
+                    break;
+                } else if(path[0].equals("batchsetthreshold")) {
+                    put_4_batchSetThresholdStatus(req, resp, parseRequestBody);
+                    break;
+                } else if(path[0].equals("batchsetsoftwaremonitor")) {
+                    put_4_batchSetSoftwareMonitorStatus(req, resp, parseRequestBody);
+                    break;
+                } else if(path[0].equals("batchschedule")){
+                    put_4_batchScheduleSetDeviceStatus(req, resp, parseRequestBody);
+                    break;
+                }
                 put_4_writevalue(req, resp, parseRequestBody);
                 break;
             case 5:
@@ -536,6 +549,422 @@ public class PluginsServlet extends CommonServlet {
         resp.getWriter().println(repResult);
         return;
 
+    }
+
+    protected void put_4_batchScheduleSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        final String value =parseRequestBody.getReqBodyValue("value");
+        JSONObject pluginValueJson = JSONObject.fromObject(value);
+        final String actions = pluginValueJson.getString("actions");
+        final String cycle = pluginValueJson.getString("cycle");
+        final String taskname =pluginValueJson.getString("taskname");
+        final Long datetime = Long.valueOf(pluginValueJson.getString("time"));
+        final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
+        final String type = StatusType.SYSTEM_SETUP_BATCH;
+        final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/batchschedule");
+        if (clientIds == null|| clientIds.equals("")) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("ClientIds empty")).flush();
+            return;
+        }
+
+        List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+        }.getType());
+
+        final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
+        boolean ret1 = pluginsStatusBean.isExistByTaskname(taskname, type);
+        if (ret1 == true) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
+            return;
+        }
+
+        final Iterator<String> it = clientIdlist.iterator();
+        Thread pluginSchedule = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while(it.hasNext()){
+                    String clientEndpoint = it.next();
+                    String devname = "";
+                    int errorCode = OtaCode.NO_ERROR;
+                    PluginsStatus pluginsStatus = new PluginsStatus();
+                    if(actions.contains("reboot")){
+                        if (actions.contains("true")){
+                            final String function = "Reboot Schedule";
+                            pluginsStatus.setFunction(function);
+                        } else {
+                            final String function = "Cancel Reboot Schedule";
+                            pluginsStatus.setFunction(function);
+                        }
+                    } else if (actions.contains("shutdown")){
+                        if (actions.contains("true")){
+                            final String function = "Shutdown Schedule";
+                            pluginsStatus.setFunction(function);
+                        } else {
+                            final String function = "Cancel Shutdown Schedule";
+                            pluginsStatus.setFunction(function);
+                        }
+                    }
+
+                    pluginsStatus.setDevname(devname);
+                    pluginsStatus.setCycle(cycle);
+                    pluginsStatus.setDatetime(datetime);
+                    pluginsStatus.setEndpoint(clientEndpoint);
+                    pluginsStatus.setErrorcode(errorCode);
+                    pluginsStatus.setTaskname(taskname);
+                    pluginsStatus.setStatus(0);
+                    pluginsStatus.setTarget(target);
+                    pluginsStatus.setType(type);
+                    pluginsStatus.setActions(actions);
+                    Date date = new Date();
+                    pluginsStatus.setTs(date.getTime());
+                    boolean ret = pluginsStatusBean.insertPluginsStatus(pluginsStatus);
+                    if (!ret) {
+                        LOG.error("batchsystem_setup error: insert success status to db failed, devId=" + clientEndpoint);
+                    }
+
+                    PluginsBatchScheduleContext pluginsBatchScheduleContext = new PluginsBatchScheduleContext(value);
+                    pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
+                    pluginsBatchScheduleContext.setTaskname(taskname);
+                    pluginsBatchScheduleContext.setParseRequestBody(value);
+                    pluginsBatchScheduleContext.setTarget(target);
+                    if (server instanceof LeshanServer) {
+                        boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
+                        if (setupRet == false) {
+                            LOG.error("batchScheduleSetDeviceStatus error: queue offer() fail, clientId=" + clientEndpoint);
+                            //isChecked = false;
+                        }
+                    } else {
+                        LOG.error("[put_5_batchScheduleSetDeviceStatus] thread:server type unknown");
+                    }
+                }
+            }
+        });
+        pluginSchedule.start();
+
+        try{
+            if(clientIdlist.size()>500){
+                Thread.sleep(2000);
+            }else {
+                Thread.sleep(1000);
+            }
+
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+
+        JSONObject repResult = new JSONObject();
+        repResult.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+
+        return;
+    }
+
+    protected void put_4_batchSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        final String value =parseRequestBody.getReqBodyValue("value");
+        final String type = StatusType.SYSTEM_SETUP_BATCH;
+        JSONObject pluginValueJson = JSONObject.fromObject(value);
+        final String actions = pluginValueJson.getString("actions");
+        final String taskname =pluginValueJson.getString("taskname");
+        final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/batch");
+
+        final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
+        boolean ret1 = pluginsStatusBean.isExistByTaskname(taskname, type);
+        if (ret1 == true) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
+            return;
+        }
+        final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
+        if (clientIds == null|| clientIds.equals("")) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("ClientIds empty")).flush();
+            return;
+        }
+
+        List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+        }.getType());
+
+
+        final Iterator<String> it = clientIdlist.iterator();
+        Thread pluginSetup = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while(it.hasNext()){
+                    String clientEndpoint = it.next();
+                    String devname = "";
+                    int errorCode = OtaCode.NO_ERROR;
+
+                    PluginsStatus pluginsStatus = new PluginsStatus();
+                    if(actions.contains("reboot")){
+                        String function = "Reboot Now";
+                        pluginsStatus.setFunction(function);
+                    } else if (actions.contains("shutdown")){
+                        String function = "Shutdown Now";
+                        pluginsStatus.setFunction(function);
+                    } else if (actions.contains("brightness")){
+                        String function = "Set Brightness";
+                        pluginsStatus.setFunction(function);
+                    } else if (actions.contains("audio")){
+                        String function = "Set Audio";
+                        pluginsStatus.setFunction(function);
+                    }else if(actions.contains("lockScreen")&& actions.contains("pwd")){
+                        String function = "Lock Screen";
+                        pluginsStatus.setFunction(function);
+                    }else if(actions.contains("unlockScreen")){
+                        String function = "Unlock Screen";
+                        pluginsStatus.setFunction(function);
+                    }else if(actions.contains("bindDevice")&& actions.contains("pwd")){
+                        String function = "Bind Device";
+                        pluginsStatus.setFunction(function);
+                    }else if(actions.contains("unbindDevice")){
+                        String function = "Unbind Device";
+                        pluginsStatus.setFunction(function);
+                    }else if(actions.contains("sendMessage")){
+                        String function = "Send Message";
+                        pluginsStatus.setFunction(function);
+                    }else if(actions.contains("commandSent")){
+                        String function = "Command Sent";
+                        pluginsStatus.setFunction(function);
+                    }
+
+                    pluginsStatus.setDevname(devname);
+                    pluginsStatus.setEndpoint(clientEndpoint);
+                    pluginsStatus.setErrorcode(errorCode);
+                    pluginsStatus.setTaskname(taskname);
+                    pluginsStatus.setStatus(0);
+                    pluginsStatus.setTarget(target);
+                    pluginsStatus.setType(type);
+                    pluginsStatus.setActions(actions);
+                    Date date = new Date();
+                    pluginsStatus.setTs(date.getTime());
+                    boolean ret = pluginsStatusBean.insertPluginsStatus(pluginsStatus);
+                    if (!ret) {
+                        LOG.error("batchsystem_setup error: insert success status to db failed, devId=" + clientEndpoint);
+                    }
+                    PluginsBatchScheduleContext pluginsBatchScheduleContext = new PluginsBatchScheduleContext(value);
+                    pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
+                    pluginsBatchScheduleContext.setTaskname(taskname);
+                    pluginsBatchScheduleContext.setParseRequestBody(value);
+                    pluginsBatchScheduleContext.setTarget(target);
+                    if (server instanceof LeshanServer) {
+                        boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
+                        if (setupRet == false) {
+                            LOG.error("batchSetDeviceStatus error: queue offer() fail, clientId=" + clientEndpoint);
+                            //isChecked = false;
+                        }
+                    } else {
+                        LOG.error("[put_5_batchSetDeviceStatus] thread:server type unknown");
+                    }
+                }
+            }
+        });
+        pluginSetup.start();
+
+        try{
+            if(clientIdlist.size()>500){
+                Thread.sleep(2000);
+            }else {
+                Thread.sleep(1000);
+            }
+
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+
+        JSONObject repResult = new JSONObject();
+        repResult.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+
+        return;
+    }
+
+    protected void put_4_batchSetThresholdStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        final String value =parseRequestBody.getReqBodyValue("value");
+        final String type= StatusType.SOFTWARE_MONITOR_BATCH;
+        final String function = StatusType.SETTHRESHOLD;
+        JSONObject pluginValueJson = JSONObject.fromObject(value);
+        final String taskname =pluginValueJson.getString("taskname");
+        final String actions = pluginValueJson.getString("actions");
+        final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/batchsetthreshold");
+
+        final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
+        boolean ret1  = pluginsStatusBean.isExistByTaskname(taskname, type);
+        if (ret1 == true) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
+            return;
+        }
+        final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
+        if (clientIds == null|| clientIds.equals("")) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("ClientIds empty")).flush();
+            return;
+        }
+
+        List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+        }.getType());
+
+        final Iterator<String> it = clientIdlist.iterator();
+        Thread pluginSetup = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while(it.hasNext()){
+                    String clientEndpoint = it.next();
+                    String devname = "";
+                    int errorCode = OtaCode.NO_ERROR;
+                    PluginsStatus pluginsStatus = new PluginsStatus();
+                    pluginsStatus.setActions(actions);
+                    pluginsStatus.setDevname(devname);
+                    pluginsStatus.setEndpoint(clientEndpoint);
+                    pluginsStatus.setErrorcode(errorCode);
+                    pluginsStatus.setTaskname(taskname);
+                    pluginsStatus.setStatus(0);
+                    pluginsStatus.setTarget(target);
+                    pluginsStatus.setType(type);
+                    pluginsStatus.setFunction(function);
+                    Date date = new Date();
+                    pluginsStatus.setTs(date.getTime());
+                    boolean ret = pluginsStatusBean.insertPluginsStatus(pluginsStatus);
+                    if (!ret) {
+                        LOG.error("batchSetThresholdStatus error: insert success status to db failed, devId=" + clientEndpoint);
+                    }
+                    PluginsBatchScheduleContext pluginsBatchScheduleContext = new PluginsBatchScheduleContext(value);
+                    pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
+                    pluginsBatchScheduleContext.setTaskname(taskname);
+                    pluginsBatchScheduleContext.setParseRequestBody(value);
+                    pluginsBatchScheduleContext.setTarget(target);
+                    if (server instanceof LeshanServer) {
+                        boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
+                        if (setupRet == false) {
+                            LOG.error("batchSetThresholdStatus error: queue offer() fail, clientId=" + clientEndpoint);
+                            //isChecked = false;
+                        }
+                    } else {
+                        LOG.error("[put_5_batchSetThresholdStatus] thread:server type unknown");
+                    }
+                }
+            }
+        });
+        pluginSetup.start();
+
+        try{
+            if(clientIdlist.size()>500){
+                Thread.sleep(2000);
+            }else {
+                Thread.sleep(1000);
+            }
+
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+
+        JSONObject repResult = new JSONObject();
+        repResult.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+
+        return;
+    }
+
+    protected void put_4_batchSetSoftwareMonitorStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        final String value =parseRequestBody.getReqBodyValue("value");
+        final String type= StatusType.SOFTWARE_MONITOR_BATCH;
+        final String function;
+        JSONObject pluginValueJson = JSONObject.fromObject(value);
+        final String taskname =pluginValueJson.getString("taskname");
+        final String actions = pluginValueJson.getString("actions");
+        final String pkgname = pluginValueJson.getString("pkgname");
+        final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/batchsetsoftwaremonitor");
+
+//        LOG.info("action:"+ actions);
+        if(actions.contains("set_isProcessMonitor")){
+            function = StatusType.SETPROCESSMONITOR;
+        }else if(actions.contains("set_isDockerMonitor")){
+            function = StatusType.SETDOCKERMONITOR;
+        }else{
+            function = StatusType.SETAPPMONITOR;
+        }
+
+        final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
+        boolean ret1  = pluginsStatusBean.isExistByTaskname(taskname, type);
+        if (ret1 == true) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
+            return;
+        }
+        final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
+        if (clientIds == null|| clientIds.equals("")) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("ClientIds empty")).flush();
+            return;
+        }
+
+        List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+        }.getType());
+
+        final Iterator<String> it = clientIdlist.iterator();
+        Thread pluginSetup = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while(it.hasNext()){
+                    String clientEndpoint = it.next();
+                    String devname = "";
+                    int errorCode = OtaCode.NO_ERROR;
+                    PluginsStatus pluginsStatus = new PluginsStatus();
+                    pluginsStatus.setActions(actions);
+                    pluginsStatus.setDevname(devname);
+                    pluginsStatus.setEndpoint(clientEndpoint);
+                    pluginsStatus.setErrorcode(errorCode);
+                    pluginsStatus.setTaskname(taskname);
+                    pluginsStatus.setStatus(0);
+                    pluginsStatus.setTarget(target);
+                    pluginsStatus.setType(type);
+                    pluginsStatus.setFunction(function);
+                    pluginsStatus.setPkgname(pkgname);
+                    Date date = new Date();
+                    pluginsStatus.setTs(date.getTime());
+                    boolean ret = pluginsStatusBean.insertPluginsStatus(pluginsStatus);
+                    if (!ret) {
+                        LOG.error("batchSetSoftwareMonitorStatus error: insert success status to db failed, devId=" + clientEndpoint);
+                    }
+                    PluginsBatchScheduleContext pluginsBatchScheduleContext = new PluginsBatchScheduleContext(value);
+                    pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
+                    pluginsBatchScheduleContext.setTaskname(taskname);
+                    pluginsBatchScheduleContext.setParseRequestBody(value);
+                    pluginsBatchScheduleContext.setTarget(target);
+                    if (server instanceof LeshanServer) {
+                        boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
+                        if(setupRet == false){
+                            LOG.error("batchSetSoftwareMonitorStatus error: queue offer() fail, clientId=" + clientEndpoint);
+                            //isChecked = false;
+                        }
+                    }else {
+                        LOG.error("[put_5_batchSetSoftwareMonitorStatus] thread:server type unknown");
+                    }
+                }
+            }
+        });
+        pluginSetup.start();
+
+        try{
+            if(clientIdlist.size()>500){
+                Thread.sleep(2000);
+            }else {
+                Thread.sleep(1000);
+            }
+
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+
+        JSONObject repResult = new JSONObject();
+        repResult.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+
+        return;
     }
 
     protected void put_5_batchScheduleSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {

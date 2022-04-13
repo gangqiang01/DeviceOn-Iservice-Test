@@ -10,15 +10,14 @@ import com.advantech.mdm.dbmger.intf.IEventMsgBean;
 import com.advantech.mdm.dbmger.intf.ISolutionAppBean;
 import com.ibm.mqttv3.binding.*;
 import org.eclipse.leshan.standalone.servlet.constant.EventMsgType;
-import org.eclipse.leshan.standalone.utils.AutoReportRegistry;
-import org.eclipse.leshan.standalone.utils.SystemUtil;
-import org.eclipse.leshan.standalone.utils.UsbAnalyse;
-import org.eclipse.leshan.standalone.utils.WebsocketRegistry;
+import org.eclipse.leshan.standalone.utils.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.*;
+
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpEventMsg;
 
 /**
  * Created by root on 12/20/18.
@@ -113,6 +112,7 @@ public class AutoReportResource  extends MQTTResource {
 //                    websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                         }
                     }else{
+                        //type 0: info, 1: error, 2: warning
                         if(appName.equals("software") || appName.equals("hardware")){
                             IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
                             if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
@@ -132,6 +132,8 @@ public class AutoReportResource  extends MQTTResource {
                             if(!res){
                                 LOG.error("[AutoReportResource]insert eventMsg error:"+ res);
                             }
+                            //report deviceon event
+                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId);
 
                             autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                             websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
@@ -165,6 +167,9 @@ public class AutoReportResource  extends MQTTResource {
                             if(!res){
                                 LOG.error("[AutoReportResource]insert eventMsg error:"+ res);
                             }
+                            //report deviceon event
+                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId);
+
                             autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                             websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                         }else if(appName.equals("status")){

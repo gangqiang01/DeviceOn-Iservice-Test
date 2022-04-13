@@ -26,6 +26,9 @@ import java.util.List;
 import com.advantech.mdm.dbmger.intf.IDeviceUpgradeStatusBean;
 
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
+
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpDeployStatusMsg;
+
 /**
  * Created by root on 12/20/18.
  */
@@ -42,10 +45,6 @@ public class DeploystatusResource  extends MQTTResource {
     private static final String QUERY_PARAM_ERRORCODE = "ecd=";
 
     private static final String QUERY_PARAM_TARGET = "target=";
-
-
-
-
 
     public DeploystatusResource() {
         super(RESOURCE_NAME);
@@ -91,6 +90,8 @@ public class DeploystatusResource  extends MQTTResource {
             }
             //
             {
+                sendEmqpDeployStatusMsg(endpoint, dpName, updstatus, errorcode, target);
+
                 //bsp deploy
                 if(type.equals(BSP_DEPLOY_NAME)) {
                     // for bsp update

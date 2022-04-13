@@ -32,13 +32,18 @@ package leshan.standalone;
 import java.io.*;
 import java.net.InetSocketAddress;
 import java.util.Properties;
+import java.util.concurrent.TimeoutException;
 
+import com.rabbitmq.client.Channel;
+import com.rabbitmq.client.Connection;
+import com.rabbitmq.client.ConnectionFactory;
 import net.sf.json.JSONObject;
 import org.apache.commons.lang.StringUtils;
 import org.eclipse.jetty.server.*;
 import org.eclipse.jetty.util.thread.QueuedThreadPool;
 import org.eclipse.jetty.servlet.ServletHolder;
 import org.eclipse.jetty.webapp.WebAppContext;
+import org.eclipse.leshan.standalone.deviceonChannel.AMQPServer;
 import org.eclipse.leshan.standalone.servlet.*;
 import org.eclipse.leshan.standalone.truelicense.VerifyLicense;
 import org.eclipse.leshan.standalone.utils.VerifyEnsaasLicense;
@@ -281,15 +286,17 @@ public class LeshanStandalone {
 
     	printfVersion();
 
+        startAMQPServer();
+
     	if(env.equals("COAP")) {
     		this.startCOAPServer();
     	} else {
     		this.startMQTTServer();
     	}
-    	
+
     	startJettyServer();
 
-    	//
+    	//start amqp server
         Runtime.getRuntime().addShutdownHook(new Thread() {
             @Override
             public void run() {
@@ -300,7 +307,37 @@ public class LeshanStandalone {
             }
         });
     }
-    
+    private void startAMQPServer(){
+        FileInputStream in = null;
+        Properties properties = new Properties();
+        String AMQP_HOST = "deviceon-2-dev-linux.southeastasia.cloudapp.azure.com";
+        int AMQP_PORT = 5672;
+        String AMQP_USERNAME = "admin";
+        String AMQP_PASSWORD = "123456";
+
+        try {
+            in = new FileInputStream("server.conf");
+            //properties.load(Thread.currentThread().getContextClassLoader().getResourceAsStream("server.conf"));
+            properties.load(in);
+            if(!StringUtils.isBlank(properties.getProperty("AMQP_HOST"))){
+                AMQP_HOST = properties.getProperty("AMQP_HOST").trim();
+                AMQP_PORT = Integer.valueOf(properties.getProperty("AMQP_PORT").trim());
+                AMQP_USERNAME = properties.getProperty("AMQP_USERNAME").trim();
+                AMQP_PASSWORD = properties.getProperty("AMQP_PASSWORD").trim();
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if(null != in) {
+                    in.close();
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+        AMQPServer.getInstance(AMQP_HOST, AMQP_PORT, AMQP_USERNAME, AMQP_PASSWORD);
+    }
     private void startJettyServer() {
     	// now prepare and start jetty
         Properties properties = new Properties();
