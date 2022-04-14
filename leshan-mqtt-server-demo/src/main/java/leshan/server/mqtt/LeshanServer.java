@@ -960,6 +960,7 @@ public class LeshanServer implements LwM2mServer {
                     deviceInstallAppStatus.setTsEnd(dt.getTime());
                     deviceInstallAppStatus.setTsBegin(dt.getTime());
                     deviceInstallApkStatusBean.updateStatus(deviceInstallAppStatus);
+                    sendEmqpDeployStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target);
                 }else{
                     isSuc = true;
                 }
@@ -1070,6 +1071,7 @@ public class LeshanServer implements LwM2mServer {
                 Date dt = new Date();
                 pluginsStatus.setTs(dt.getTime());
                 pluginsStatusBean.updateStatus(pluginsStatus);
+                sendEmqpDeployStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target);
                 LOG.info("[doPluginsScheduleSetup] is success , devId="+clientEndpoint+","+"taskname="+taskname);
 
             }else{

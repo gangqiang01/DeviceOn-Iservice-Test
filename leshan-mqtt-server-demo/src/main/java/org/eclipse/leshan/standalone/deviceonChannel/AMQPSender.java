@@ -1,7 +1,10 @@
 package org.eclipse.leshan.standalone.deviceonChannel;
 
 import net.sf.json.JSONObject;
+import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.standalone.utils.OtaCode;
+
+import java.util.Date;
 
 import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.callback_queue_name;
 import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.event_queue_name;
@@ -27,7 +30,7 @@ public class AMQPSender {
         json.put("handleCode", handleCode);
         json.put("errorCode", errorcode);
         json.put("handleMsg", "");
-        json.put("handleTz", "");
+        json.put("handleTz", new Date().getTime());
         json.put("actionCode", target);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
