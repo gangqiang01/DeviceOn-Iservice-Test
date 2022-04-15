@@ -18,7 +18,7 @@ public class AMQPSender {
     public static void sendEmqpDeployStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target){
         //report deviceon
         int handleCode = 0;
-        if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS){
+        if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS|| errorcode == 208){
             handleCode = 200;
         }else if(updstatus == OtaCode.OTA_UPDATE_STATUS_FAIL){
             handleCode = 500;
