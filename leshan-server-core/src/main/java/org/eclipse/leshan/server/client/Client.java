@@ -77,6 +77,20 @@ public class Client {
     private long hardwarestatus;
     private long softwarestatus;
     private boolean isBind;
+    private String tc;
+    private String tz;
+    public String getTc(){
+        return this.tc;
+    }
+    public void setTc(String tc){
+        this.tc = tc;
+    }
+    public String getTz(){
+        return this.tz;
+    }
+    public void setTz(String tz){
+        this.tz = tz;
+    }
 
     public boolean getIsBind(){
         return this.isBind;

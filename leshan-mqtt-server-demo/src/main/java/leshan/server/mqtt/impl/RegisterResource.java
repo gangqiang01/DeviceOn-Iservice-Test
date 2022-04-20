@@ -54,6 +54,8 @@ public class RegisterResource extends MQTTResource {
     private static final String QUERY_PARAM_OS = "os";
     private static final String QUERY_PARAM_UID = "uid";
     private static final String QUERY_PARAM_ISBIND = "isbind";
+    private static final String QUERY_PARAM_TZ = "tz";
+    private static final String QUERY_PARAM_TC = "tc";
 
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
 
@@ -138,7 +140,7 @@ public class RegisterResource extends MQTTResource {
         String devname = null;
         String os = null;
         String uid = null;
-        String isbind = null;
+        String isbind = null, tc = null, tz = null;
         try {
 
             for (String param : getParameters(request)) {
@@ -170,6 +172,10 @@ public class RegisterResource extends MQTTResource {
                     uid = param.substring(4);
                 }else if(param.startsWith(QUERY_PARAM_ISBIND)){
                     isbind = param.substring(7);
+                }else if(param.startsWith(QUERY_PARAM_TC)){
+                    tc = param.substring(3);
+                }else if(param.startsWith(QUERY_PARAM_TZ)){
+                    tz = param.substring(3);
                 }
             }
 
@@ -205,7 +211,8 @@ public class RegisterResource extends MQTTResource {
                 }else{
                     client.setIsBind(false);
                 }
-
+                client.setTc(tc);
+                client.setTz(tz);
                 if(os != null){
                     client.setOs(os);
                 }else{

@@ -27,8 +27,8 @@ public class MessageBuilder {
 
         long atc = new Date().getTime();
         agentMessageJson.put("id", agentMessageId);
-        agentMessageJson.put("tz",atz);
-        agentMessageJson.put("tc", atc);
+//        agentMessageJson.put("tz",atz);
+//        agentMessageJson.put("tc", atc);
         String agentMessage = agentMessageJson.toString();
 
         long tc = new Date().getTime();

@@ -44,7 +44,13 @@ public class ClientDevice implements java.io.Serializable {
     private long hardwarestatus;
     private long deviceStatus;
     private String os;
-
+    private String tz;
+    public String getTz() {
+        return tz;
+    }
+    public void setTz(String tz) {
+        this.tz = tz;
+    }
     private Boolean isBind;
     @Column(name = "isBind", nullable = true)
     public boolean getIsBind(){

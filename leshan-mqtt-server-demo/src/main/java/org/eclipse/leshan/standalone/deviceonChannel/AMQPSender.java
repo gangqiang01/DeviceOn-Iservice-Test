@@ -15,7 +15,7 @@ import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.regis
  * @description：
  */
 public class AMQPSender {
-    public static void sendEmqpDeployStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target){
+    public static void sendEmqpDeployStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target, String tz, String tc){
         //report deviceon
         int handleCode = 0;
         if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS|| errorcode == 208){
@@ -32,13 +32,15 @@ public class AMQPSender {
         json.put("handleMsg", "");
         json.put("handleTz", new Date().getTime());
         json.put("actionCode", target);
+        json.put("tz",tz);
+        json.put("tc", tc);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
         amqpExchange.send(callback_queue_name, msg);
     }
 
-    public static void sendEmqpEventMsg(String endpoint, String devname, int type, String content, String appname, String funcId){
+    public static void sendEmqpEventMsg(String endpoint, String devname, int type, String content, String appname, String funcId, String tz, String tc, String targetName, String value){
 //        switch appname to category
         int category = 1;
         switch (appname){
@@ -78,22 +80,26 @@ public class AMQPSender {
         json.put("detail", content);
         json.put("eventType", funcId);
         json.put("category", category);
-        json.put("targetName", funcId);
-        json.put("value", "100");
+        json.put("targetName", targetName);
+        json.put("value", value);
         json.put("ruleText","");
+        json.put("tz",tz);
+        json.put("tc", tc);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
         amqpExchange.send(event_queue_name, msg);
     }
 
-    public static void sendEmqpRegistryMsg(String endpoint, String dpName, String ip, String boardname, String os){
+    public static void sendEmqpRegistryMsg(String endpoint, String dpName, String ip, String boardname, String os , String tz, String tc){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
         json.put("ip", ip);
         json.put("boardname", boardname);
         json.put("osType", os);
+        json.put("tz",tz);
+        json.put("tc", tc);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);

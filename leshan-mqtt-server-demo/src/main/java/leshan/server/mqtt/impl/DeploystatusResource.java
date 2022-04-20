@@ -43,6 +43,8 @@ public class DeploystatusResource  extends MQTTResource {
     private static final String QUERY_PARAM_DEPLOYSTATUS = "st=";
     private static final String QUERY_PARAM_DEPLOYUPDATESTATUS = "updst=";
     private static final String QUERY_PARAM_ERRORCODE = "ecd=";
+    private static final String QUERY_PARAM_TZ = "tz";
+    private static final String QUERY_PARAM_TC = "tc";
 
     private static final String QUERY_PARAM_TARGET = "target=";
 
@@ -60,7 +62,7 @@ public class DeploystatusResource  extends MQTTResource {
         String dpName = null;
         String type = null;
         String version = null;
-        String target = null;
+        String target = null, tz=null, tc = null;
         int status = 0;
         int updstatus = 0;
         int errorcode = 0;
@@ -86,11 +88,15 @@ public class DeploystatusResource  extends MQTTResource {
                     errorcode = Integer.valueOf(param.substring(4));
                 } else if (param.startsWith(QUERY_PARAM_TARGET)) {
                     target = param.substring(7);
+                }else if(param.startsWith(QUERY_PARAM_TC)){
+                    tc = param.substring(3);
+                }else if(param.startsWith(QUERY_PARAM_TZ)){
+                    tz = param.substring(3);
                 }
             }
             //
             {
-                sendEmqpDeployStatusMsg(endpoint, dpName, updstatus, errorcode, target);
+                sendEmqpDeployStatusMsg(endpoint, dpName, updstatus, errorcode, target, tz, tc);
 
                 //bsp deploy
                 if(type.equals(BSP_DEPLOY_NAME)) {

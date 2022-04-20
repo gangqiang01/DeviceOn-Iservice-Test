@@ -30,6 +30,12 @@ public class AutoReportResource  extends MQTTResource {
     private static final String QUERY_PARAM_IDNAME = "id=";
     private static final String QUERY_PARAM_VALNAME = "val=";
     private static final String QUERY_PARAM_TYPE = "type=";
+
+    //deviceon amqp param
+    private static final String QUERY_PARAM_TZ = "tz";
+    private static final String QUERY_PARAM_TC = "tc";
+    private static final String QUERY_PARAM_TARGETNAME = "tgname";
+    private static final String QUERY_PARAM_PID = "pid";
     private static AutoReportRegistry autoReportRegistry = new AutoReportRegistry();
     private static WebsocketRegistry websocketRegistry = new WebsocketRegistry();
 
@@ -62,7 +68,7 @@ public class AutoReportResource  extends MQTTResource {
                 String endpoint = null;
                 String appName = null;
                 String funcId = null;
-                String content = null;
+                String content = null, tz=null, tc = null, targetName = null, pid = null;
                 Integer type = null;
                 try {
 
@@ -77,6 +83,14 @@ public class AutoReportResource  extends MQTTResource {
                             content = param.substring(4);
                         } else if (param.startsWith(QUERY_PARAM_TYPE)) {
                             type = Integer.valueOf(param.substring(5));
+                        }else if(param.startsWith(QUERY_PARAM_TC)){
+                            tc = param.substring(3);
+                        }else if(param.startsWith(QUERY_PARAM_TZ)){
+                            tz = param.substring(3);
+                        }else if(param.startsWith(QUERY_PARAM_TARGETNAME)){
+                            targetName = param.substring(7);
+                        }else if(param.startsWith(QUERY_PARAM_PID)){
+                            pid = param.substring(4);
                         }
                     }
 
@@ -133,7 +147,7 @@ public class AutoReportResource  extends MQTTResource {
                                 LOG.error("[AutoReportResource]insert eventMsg error:"+ res);
                             }
                             //report deviceon event
-                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId);
+                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid);
 
                             autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                             websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
@@ -168,7 +182,7 @@ public class AutoReportResource  extends MQTTResource {
                                 LOG.error("[AutoReportResource]insert eventMsg error:"+ res);
                             }
                             //report deviceon event
-                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId);
+                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid);
 
                             autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                             websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);

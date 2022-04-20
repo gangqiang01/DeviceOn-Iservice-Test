@@ -726,6 +726,12 @@ public class PluginsServlet extends CommonServlet {
                     }else if(actions.contains("commandSent")){
                         String function = "Command Sent";
                         pluginsStatus.setFunction(function);
+                    }else if(actions.contains("kill_process")){
+                        String function = "Kill Process";
+                        pluginsStatus.setFunction(function);
+                    }else if(actions.contains("start_process")){
+                        String function = "Start Process";
+                        pluginsStatus.setFunction(function);
                     }
 
                     pluginsStatus.setDevname(devname);

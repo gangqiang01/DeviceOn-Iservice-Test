@@ -69,7 +69,7 @@ public class LeshanStandalone {
     private static final Logger LOG = LoggerFactory.getLogger(LeshanStandalone.class);
     private static final String ENVIRONMENT = "MQTT";
     public static String DEFAULTGROUP = "default";
-    public static String PORT = "8080";
+    public static String PORT = "18080";
 /*    
     private static final String enpointID = "10";
     private static final String applicationID = "LeshanServer";
