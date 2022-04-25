@@ -17,6 +17,8 @@ import java.util.Date;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpEventMsg;
+
 /**
  * @date ：Created in 11/22/19 2:15 PM
  * @description：receive heartBeat message
@@ -54,6 +56,8 @@ public class HeartBeatResource extends MQTTResource {
                 //not add hbMaintainMap when first receive heart beat
                 if(hbMaintainMap.containsKey(endpoint)&& !clientDeviceBean.isOnlineClientDeviceByEp(endpoint)){
                    boolean res = clientDeviceBean.setOnlineClientDeviceByEp(endpoint);
+                    ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(endpoint);
+                    sendEmqpEventMsg(endpoint, clientDevice.getDevName(), 4, clientDevice.getDevName()+" online", "info", "online", clientDevice.getTz(), String.valueOf(new Date().getTime()), clientDevice.getDevName(), "");
                    LOG.info("[HeartBeatResource][setOnlineClientDeviceByEp];endpoint="+endpoint + ";res="+res);
                 }
                 Date dt = new Date();
