@@ -85,6 +85,8 @@ import net.sf.json.JSONObject;
 import java.util.List;
 
 import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpDeployStatusMsg;
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendProfileSettingDeployMsg;
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendProfileSettingStatusMsg;
 
 
 public class LeshanServer implements LwM2mServer {
@@ -688,7 +690,6 @@ public class LeshanServer implements LwM2mServer {
                             // it is sure fail, so update status to fail
                             LOG.error("workorder() error: get fail resp , devId=" + clientEndpoint);
                         }
-
                     }
                     sendEmqpDeployStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()));
                     workorderStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
@@ -872,7 +873,6 @@ public class LeshanServer implements LwM2mServer {
                     }
                 }
             }
-
         }
         deployFileSemaphore.release();
     }
@@ -916,6 +916,8 @@ public class LeshanServer implements LwM2mServer {
 
             jsonObj.put("downloadurl", downloadUrl);
             jsonObj.put("target", target);
+            jsonObj.put("filename", installApkContext.getFileName());
+            jsonObj.put("profileVersion", installApkContext.getProfileVersion());
 
             //blob
             if(downloadUrl != null&& downloadUrl.startsWith("s3")){
@@ -929,8 +931,11 @@ public class LeshanServer implements LwM2mServer {
             DeviceInstallAppStatusBean deviceInstallApkStatusBean = new DeviceInstallAppStatusBean();
             DeviceInstallAppStatus deviceInstallAppStatus = deviceInstallApkStatusBean.getStatus(clientEndpoint, dpName, pkgName, version, target);
             Date bt = new Date();
-            deviceInstallAppStatus.setTsBegin(bt.getTime());
-            deviceInstallApkStatusBean.updateStatus(deviceInstallAppStatus);
+            if(deviceInstallAppStatus != null){
+                deviceInstallAppStatus.setTsBegin(bt.getTime());
+                deviceInstallApkStatusBean.updateStatus(deviceInstallAppStatus);
+            }
+
             //sync
             if(target.equals(StatusType.APP_UNINSTALL_TARGET)||
                     target.equals(StatusType.APP_START_TARGET)||
@@ -954,13 +959,21 @@ public class LeshanServer implements LwM2mServer {
                         target.equals(StatusType.APP_STOP_TARGET)||
                         target.equals(StatusType.APP_ENABLE_TARGET)||
                         target.equals(StatusType.APP_DISABLE_TARGET)){
-                    deviceInstallAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_SUCCESS);
-                    deviceInstallAppStatus.setErrorCode(OtaCode.NO_ERROR);
-                    Date dt = new Date();
-                    deviceInstallAppStatus.setTsEnd(dt.getTime());
-                    deviceInstallAppStatus.setTsBegin(dt.getTime());
-                    deviceInstallApkStatusBean.updateStatus(deviceInstallAppStatus);
-                    sendEmqpDeployStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                    if(deviceInstallAppStatus != null){
+                        deviceInstallAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_SUCCESS);
+                        deviceInstallAppStatus.setErrorCode(OtaCode.NO_ERROR);
+                        Date dt = new Date();
+                        deviceInstallAppStatus.setTsEnd(dt.getTime());
+                        deviceInstallAppStatus.setTsBegin(dt.getTime());
+                        deviceInstallApkStatusBean.updateStatus(deviceInstallAppStatus);
+                    }
+
+                    if(StringUtils.isEmpty(installApkContext.getProfileVersion())){
+                        sendEmqpDeployStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                    }else{
+                        sendProfileSettingDeployMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()), installApkContext.getFileName(),installApkContext.getPkgName(), installApkContext.getVersionName(), installApkContext.getProfileVersion());
+                    }
+
                 }else{
                     isSuc = true;
                 }
@@ -982,53 +995,60 @@ public class LeshanServer implements LwM2mServer {
                     // it is sure fail, so update status to fail
                     LOG.error("installApk() error: get fail resp , devId="+clientEndpoint);
                 }
-                sendEmqpDeployStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                if(StringUtils.isEmpty(installApkContext.getProfileVersion())){
+                    sendEmqpDeployStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                }else{
+                    sendProfileSettingDeployMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()), installApkContext.getFileName(),installApkContext.getPkgName(), installApkContext.getVersionName(), installApkContext.getProfileVersion());
+                }
 
-                deviceInstallAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                deviceInstallAppStatus.setErrorCode(errorcode);
-                Date dt = new Date();
-                deviceInstallAppStatus.setTsEnd(dt.getTime());
-                deviceInstallApkStatusBean.updateStatus(deviceInstallAppStatus);
+                if(deviceInstallAppStatus != null){
+                    deviceInstallAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
+                    deviceInstallAppStatus.setErrorCode(errorcode);
+                    Date dt = new Date();
+                    deviceInstallAppStatus.setTsEnd(dt.getTime());
+                    deviceInstallApkStatusBean.updateStatus(deviceInstallAppStatus);
+                }
 
             }
 
 
             //now, wait deploy to finish if responce is success
-            if(isSuc){
-                while(true) {
-                    DeviceInstallAppStatus deviceStatus = deviceInstallApkStatusBean.getStatus(clientEndpoint, dpName, pkgName, version, target);
-                    if (deviceStatus == null) {
-                        LOG.error("installApk() error , can't find deploy on db,  devId="+clientEndpoint);
-                        break;
-                    }else {
-                        int updstatus = deviceStatus.getStatus();
-                        if(updstatus == 0){
-                            Date fdt = new Date();
-                            Long fTimeStamp = fdt.getTime();
-                            if(fTimeStamp - bTimeStamp > AppStatusServlet.INSTALL_TIMEOUT){
-                                deviceInstallAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                                deviceInstallAppStatus.setErrorCode(OtaCode.ERROR_DISCARD);
-                                Date dt = new Date();
-                                deviceInstallAppStatus.setTsEnd(dt.getTime());
-                                deviceInstallApkStatusBean.updateStatus(deviceInstallAppStatus);
+            if(deviceInstallAppStatus != null){
+                if(isSuc){
+                    while(true) {
+                        DeviceInstallAppStatus deviceStatus = deviceInstallApkStatusBean.getStatus(clientEndpoint, dpName, pkgName, version, target);
+                        if (deviceStatus == null) {
+                            LOG.error("installApk() error , can't find deploy on db,  devId="+clientEndpoint);
+                            break;
+                        }else {
+                            int updstatus = deviceStatus.getStatus();
+                            if(updstatus == 0){
+                                Date fdt = new Date();
+                                Long fTimeStamp = fdt.getTime();
+                                if(fTimeStamp - bTimeStamp > AppStatusServlet.INSTALL_TIMEOUT){
+                                    deviceInstallAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
+                                    deviceInstallAppStatus.setErrorCode(OtaCode.ERROR_DISCARD);
+                                    Date dt = new Date();
+                                    deviceInstallAppStatus.setTsEnd(dt.getTime());
+                                    deviceInstallApkStatusBean.updateStatus(deviceInstallAppStatus);
+                                    break;
+                                }
+                                // deploy is running, waiting
+                                try {
+                                    Thread.sleep(5000);
+                                } catch (Exception e) {
+                                    e.printStackTrace();
+                                }
+                                continue;
+                            }
+                            else{
+                                // deploy is finish, can return now
                                 break;
                             }
-                            // deploy is running, waiting
-                            try {
-                                Thread.sleep(5000);
-                            } catch (Exception e) {
-                                e.printStackTrace();
-                            }
-                            continue;
-                        }
-                        else{
-                            // deploy is finish, can return now
-                            break;
                         }
                     }
                 }
             }
-
         }else{
             LOG.error("Client null");
         }
@@ -1071,7 +1091,7 @@ public class LeshanServer implements LwM2mServer {
                 Date dt = new Date();
                 pluginsStatus.setTs(dt.getTime());
                 pluginsStatusBean.updateStatus(pluginsStatus);
-                sendEmqpDeployStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                sendProfileSettingStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion());
                 LOG.info("[doPluginsScheduleSetup] is success , devId="+clientEndpoint+","+"taskname="+taskname);
 
             }else{
@@ -1093,7 +1113,7 @@ public class LeshanServer implements LwM2mServer {
                     // it is sure fail, so update status to fail
                     LOG.error("[doPluginsScheduleSetup] error: get fail resp , devId="+clientEndpoint);
                 }
-                sendEmqpDeployStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                sendProfileSettingStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion());
                 pluginsStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
                 pluginsStatus.setErrorcode(errorCode);
                 Date dt = new Date();

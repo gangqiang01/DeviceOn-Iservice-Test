@@ -3,6 +3,7 @@ package com.advantech.mdm.dbmger.bean;
 import com.advantech.mdm.dbmger.SessionFactoryUtil;
 import com.advantech.mdm.dbmger.entity.DeviceInstallAppStatus;
 import com.advantech.mdm.dbmger.intf.IDeviceInstallAppStatusBean;
+import org.apache.commons.lang.StringUtils;
 import org.hibernate.Query;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
@@ -350,12 +351,41 @@ public class DeviceInstallAppStatusBean implements IDeviceInstallAppStatusBean {
         SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
         Session session = sessionFactory.openSession();
         try{
-            list = (List<DeviceInstallAppStatus>)session.createQuery("select dus from DeviceInstallAppStatus dus where dus.deviceId=? and dus.taskname=? and dus.pkgname=? and dus.versionname=? and dus.target=? order by dus.ts desc")
+            if(StringUtils.isBlank(version)){
+                list = (List<DeviceInstallAppStatus>)session.createQuery("select dus from DeviceInstallAppStatus dus where dus.deviceId=? and dus.taskname=? and dus.pkgname=? and dus.target=?")
+                        .setParameter(0, devID)
+                        .setParameter(1, taskname)
+                        .setParameter(2, pkgName)
+                        .setParameter(3, target).list();
+            }else{
+                list = (List<DeviceInstallAppStatus>)session.createQuery("select dus from DeviceInstallAppStatus dus where dus.deviceId=? and dus.taskname=? and dus.pkgname=? and dus.versionname=? and dus.target=?")
+                        .setParameter(0, devID)
+                        .setParameter(1, taskname)
+                        .setParameter(2, pkgName)
+                        .setParameter(3, version)
+                        .setParameter(4, target).list();
+            }
+
+            if(list.size() > 0) dus = list.get(0);
+        }catch(Exception ex){
+            System.out.println("[DeviceUpgradeStatus][getStatus] exception" + ex.toString());
+        }
+        session.close();
+        return dus;
+    }
+
+    @Override
+    public DeviceInstallAppStatus getStatus(String devID, String taskname, String target) {
+        List<DeviceInstallAppStatus> list = new ArrayList<DeviceInstallAppStatus>();
+        DeviceInstallAppStatus dus = null;
+        if(null == devID || null == taskname ) return dus;
+        SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+        Session session = sessionFactory.openSession();
+        try{
+            list = (List<DeviceInstallAppStatus>)session.createQuery("select dus from DeviceInstallAppStatus dus where dus.deviceId=? and dus.taskname=? and dus.target=? order by dus.ts desc")
                     .setParameter(0, devID)
                     .setParameter(1, taskname)
-                    .setParameter(2, pkgName)
-                    .setParameter(3, version)
-                    .setParameter(4, target).list();
+                    .setParameter(2, target).list();
             if(list.size() > 0) dus = list.get(0);
         }catch(Exception ex){
             System.out.println("[DeviceUpgradeStatus][getDeviceUpgradeStatusById] exception" + ex.toString());

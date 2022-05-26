@@ -6,15 +6,68 @@ import org.eclipse.leshan.standalone.utils.OtaCode;
 
 import java.util.Date;
 
-import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.callback_queue_name;
-import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.event_queue_name;
-import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.register_queue_name;
+import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.*;
 
 /**
  * @date ：Created in 4/7/22 10:03 AM
  * @description：
  */
 public class AMQPSender {
+    public static void sendProfileSettingStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target, String tz, String tc, String version){
+        //report deviceon
+        int handleCode = 0;
+        if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS|| errorcode == 208){
+            handleCode = 200;
+        }else if(updstatus == OtaCode.OTA_UPDATE_STATUS_FAIL){
+            handleCode = 500;
+        }
+
+        JSONObject json = new JSONObject();
+        json.put("deviceId", endpoint);
+        json.put("taskName", dpName);
+        json.put("handleCode", handleCode);
+        json.put("errorCode", errorcode);
+        json.put("handleMsg", "");
+        json.put("handleTz", new Date().getTime());
+        json.put("actionCode", target);
+        json.put("tz",tz);
+        json.put("tc", tc);
+        json.put("version", version);
+        MessageBuilder messageBuilder = new MessageBuilder();
+        String msg = messageBuilder.getRequestMsg(endpoint, json);
+        AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
+        amqpExchange.send(profile_setting_status, msg);
+    }
+
+    public static void sendProfileSettingDeployMsg(String endpoint, String dpName, int updstatus, int errorcode, String target, String tz, String tc, String fileName, String pkgName, String version, String profileVersion){
+        //report deviceon
+        int handleCode = 0;
+        if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS|| errorcode == 208){
+            handleCode = 200;
+        }else if(updstatus == OtaCode.OTA_UPDATE_STATUS_FAIL){
+            handleCode = 500;
+        }
+
+        JSONObject json = new JSONObject();
+        json.put("deviceId", endpoint);
+        json.put("taskName", dpName);
+        json.put("handleCode", handleCode);
+        json.put("errorCode", errorcode);
+        json.put("handleMsg", "");
+        json.put("handleTz", new Date().getTime());
+        json.put("actionCode", target);
+        json.put("tz",tz);
+        json.put("tc", tc);
+        json.put("fileName", fileName);
+        json.put("pkgName",pkgName);
+        json.put("version", version);
+        json.put("profileVersion", profileVersion);
+        MessageBuilder messageBuilder = new MessageBuilder();
+        String msg = messageBuilder.getRequestMsg(endpoint, json);
+        AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
+        amqpExchange.send(profile_setting_deploy, msg);
+    }
+
     public static void sendEmqpDeployStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target, String tz, String tc){
         //report deviceon
         int handleCode = 0;

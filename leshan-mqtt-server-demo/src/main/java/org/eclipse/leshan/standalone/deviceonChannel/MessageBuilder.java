@@ -21,6 +21,8 @@ public class MessageBuilder {
     public static String register_queue_name = "device_register";
     public static String event_queue_name = "event_notice";
     public static String callback_queue_name = "callback_notice";
+    public static String profile_setting_status = "profile_setting_status";
+    public static String profile_setting_deploy = "profile_setting_deploy";
 
 
     public String getRequestMsg(String deviceId, JSONObject agentMessageJson){

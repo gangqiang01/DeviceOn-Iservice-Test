@@ -8,11 +8,13 @@ import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
 
 import com.advantech.mdm.dbmger.intf.IDeviceDeployFileStatusBean;
 import com.advantech.mdm.dbmger.intf.IWorkorderStatusBean;
+import com.auth0.jwt.internal.org.apache.commons.lang3.StringUtils;
 import com.ibm.mqttv3.binding.MQTTExchange;
 import com.ibm.mqttv3.binding.MQTTResource;
 
 import org.eclipse.leshan.standalone.utils.LockObject;
 
+import org.eclipse.leshan.standalone.utils.OtaCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,6 +30,7 @@ import com.advantech.mdm.dbmger.intf.IDeviceUpgradeStatusBean;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 
 import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpDeployStatusMsg;
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendProfileSettingDeployMsg;
 
 /**
  * Created by root on 12/20/18.
@@ -45,6 +48,8 @@ public class DeploystatusResource  extends MQTTResource {
     private static final String QUERY_PARAM_ERRORCODE = "ecd=";
     private static final String QUERY_PARAM_TZ = "tz";
     private static final String QUERY_PARAM_TC = "tc";
+    private static final String QUERY_PARAM_FILENAME = "fname";
+    private static final String QUERY_PARAM_PROFILEVERSION = "pver";
 
     private static final String QUERY_PARAM_TARGET = "target=";
 
@@ -62,7 +67,7 @@ public class DeploystatusResource  extends MQTTResource {
         String dpName = null;
         String type = null;
         String version = null;
-        String target = null, tz=null, tc = null;
+        String target = null, tz=null, tc = null, fname = null, pversion = null;
         int status = 0;
         int updstatus = 0;
         int errorcode = 0;
@@ -92,12 +97,19 @@ public class DeploystatusResource  extends MQTTResource {
                     tc = param.substring(3);
                 }else if(param.startsWith(QUERY_PARAM_TZ)){
                     tz = param.substring(3);
+                }else if(param.startsWith(QUERY_PARAM_PROFILEVERSION)){
+                    pversion = param.substring(5);
+                }else if(param.startsWith(QUERY_PARAM_FILENAME)){
+                    fname = param.substring(6);
                 }
             }
             //
             {
-                sendEmqpDeployStatusMsg(endpoint, dpName, updstatus, errorcode, target, tz, tc);
-
+                if(StringUtils.isEmpty(pversion)){
+                    sendEmqpDeployStatusMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc);
+                }else{
+                    sendProfileSettingDeployMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, fname, type, version, pversion);
+                }
                 //bsp deploy
                 if(type.equals(BSP_DEPLOY_NAME)) {
                     // for bsp update
@@ -114,33 +126,6 @@ public class DeploystatusResource  extends MQTTResource {
                                 return;
                             } else {
 //                                LOG.info("DeploystatusResource, update bspdb success, id=" + endpoint);
-                                exchange.respond(ResponseCode.CHANGED);
-                                return;
-                            }
-                        }else{
-                            // insert
-                            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-                            ClientDevice device = clientDeviceBean.getClientDeviceByEp(endpoint);
-                            if(device == null){
-                                LOG.error("DeploystatusResource, not exist clientDevice, id=" + endpoint);
-                                return;
-                            }
-                            String devname = device.getDevName();
-                            DeviceUpgradeStatus newStatus = new DeviceUpgradeStatus(endpoint, dpName, type, version);
-                            newStatus.setStatus(status);
-                            newStatus.setDevname(devname);
-                            newStatus.setUpdstatus(updstatus);
-                            newStatus.setErrorCode(errorcode);
-                            Date dt = new Date();
-                            Long time = dt.getTime();
-                            newStatus.setTsEnd(time);
-                            ret = upbean.insertStatus(newStatus, time);
-                            if (!ret) {
-                                LOG.error("DeploystatusResource, insert bspdb fail, id=" + endpoint);
-                                exchange.respond(ResponseCode.SERVER_ERROR, "update deploy status failed");
-                                return;
-                            } else {
-//                                LOG.info("DeploystatusResource, insert bspdb success, id=" + endpoint);
                                 exchange.respond(ResponseCode.CHANGED);
                                 return;
                             }
@@ -232,32 +217,6 @@ public class DeploystatusResource  extends MQTTResource {
                                 exchange.respond(ResponseCode.CHANGED);
                                 return;
                             }
-                        } else {
-                            //insert
-                            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-                            ClientDevice device = clientDeviceBean.getClientDeviceByEp(endpoint);
-                            if(device == null){
-                                LOG.error("DeploystatusResource, not exist clientDevice, id=" + endpoint);
-                                return;
-                            }
-                            String devname = device.getDevName();
-                            DeviceInstallAppStatus installStatus = new DeviceInstallAppStatus(endpoint,null, type, version);
-                            installStatus.setTaskname(dpName);
-                            installStatus.setDevname(devname);
-                            Date dt = new Date();
-                            installStatus.setTsEnd(dt.getTime());
-                            installStatus.setStatus(updstatus);
-                            installStatus.setErrorCode(errorcode);
-                            ret = deviceInstallApkStatusBean.insertStatus(installStatus);
-                            if (!ret) {
-                                LOG.error("DeploystatusResource, insert appdb fail, id=" + endpoint);
-                                exchange.respond(ResponseCode.SERVER_ERROR, "update deploy status failed");
-                                return;
-                            } else {
-//                                LOG.info("DeploystatusResource, insert appdb success, id=" + endpoint);
-                                exchange.respond(ResponseCode.CHANGED);
-                                return;
-                            }
                         }
                         //deploy file
                     }else if(target.equals(StatusType.FILE_DEPLOY_TARGET)){
@@ -279,33 +238,6 @@ public class DeploystatusResource  extends MQTTResource {
                                 return;
                             } else {
 //                                LOG.info("DeploystatusResource, update filedb success, id=" + endpoint);
-                                exchange.respond(ResponseCode.CHANGED);
-                                return;
-                            }
-                        } else {
-                            //insert
-                            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-                            ClientDevice device = clientDeviceBean.getClientDeviceByEp(endpoint);
-                            if(device == null){
-                                LOG.error("DeploystatusResource, not exist clientDevice, id=" + endpoint);
-                                return;
-                            }
-                            String devname = device.getDevName();
-                            DeviceDeployFileStatus deployFileStatus = new DeviceDeployFileStatus(endpoint, type, dpName);
-                            deployFileStatus.setDevname(devname);
-                            //version =savepath
-                            deployFileStatus.setSavepath(version);
-                            Date dt = new Date();
-                            deployFileStatus.setTsEnd(dt.getTime());
-                            deployFileStatus.setStatus(updstatus);
-                            deployFileStatus.setErrorCode(errorcode);
-                            ret = deviceDeployFileStatusBean.insertStatus(deployFileStatus);
-                            if (!ret) {
-                                LOG.error("DeploystatusResource, insert filedb fail, id=" + endpoint);
-                                exchange.respond(ResponseCode.SERVER_ERROR, "update deploy file status failed");
-                                return;
-                            } else {
-//                                LOG.info("DeploystatusResource, insert filedb success, id=" + endpoint);
                                 exchange.respond(ResponseCode.CHANGED);
                                 return;
                             }
@@ -338,33 +270,7 @@ public class DeploystatusResource  extends MQTTResource {
                                 exchange.respond(ResponseCode.CHANGED);
                                 return;
                             }
-                        }else{
-                            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-                            ClientDevice device = clientDeviceBean.getClientDeviceByEp(endpoint);
-                            if(device == null){
-                                LOG.error("workorderStatus, not exist clientDevice, id=" + endpoint);
-                                return;
-                            }
-                            String devname = device.getDevName();
-                            WorkorderStatus workorderStatus1 = new WorkorderStatus(dpName, null, type, version);
-                            workorderStatus1.setDevname(devname);
-                            workorderStatus1.setTarget(target);
-                            Date dt = new Date();
-                            workorderStatus1.setTsEnd(dt.getTime());
-                            workorderStatus1.setStatus(updstatus);
-                            workorderStatus1.setErrorCode(errorcode);
-                            ret = workorderStatusBean.insertStatus(workorderStatus1);
-                            if (!ret) {
-                                LOG.error("workorderStatus, insert workorderStatusdb fail, id=" + endpoint);
-                                exchange.respond(ResponseCode.SERVER_ERROR, "workorder deploy status failed");
-                                return;
-                            } else {
-//                                LOG.info("workorderStatus, insert workorderStatusdb success, id=" + endpoint);
-                                exchange.respond(ResponseCode.CHANGED);
-                                return;
-                            }
                         }
-
                     }
 
                 }

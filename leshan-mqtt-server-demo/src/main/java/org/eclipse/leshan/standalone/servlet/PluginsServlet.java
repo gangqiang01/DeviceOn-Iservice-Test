@@ -553,6 +553,7 @@ public class PluginsServlet extends CommonServlet {
 
     protected void put_4_batchScheduleSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
+        final String version = parseRequestBody.getReqBodyValue("version");
         JSONObject pluginValueJson = JSONObject.fromObject(value);
         final String actions = pluginValueJson.getString("actions");
         final String cycle = pluginValueJson.getString("cycle");
@@ -627,6 +628,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
                         if (setupRet == false) {
@@ -662,6 +664,7 @@ public class PluginsServlet extends CommonServlet {
 
     protected void put_4_batchSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
+        final String version = parseRequestBody.getReqBodyValue("version");
         final String type = StatusType.SYSTEM_SETUP_BATCH;
         JSONObject pluginValueJson = JSONObject.fromObject(value);
         final String actions = pluginValueJson.getString("actions");
@@ -753,6 +756,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
                         if (setupRet == false) {
@@ -788,6 +792,7 @@ public class PluginsServlet extends CommonServlet {
 
     protected void put_4_batchSetThresholdStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
+        final String version = parseRequestBody.getReqBodyValue("version");
         final String type= StatusType.SOFTWARE_MONITOR_BATCH;
         final String function = StatusType.SETTHRESHOLD;
         JSONObject pluginValueJson = JSONObject.fromObject(value);
@@ -841,6 +846,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
                         if (setupRet == false) {
@@ -876,6 +882,7 @@ public class PluginsServlet extends CommonServlet {
 
     protected void put_4_batchSetSoftwareMonitorStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
+        final String version = parseRequestBody.getReqBodyValue("version");
         final String type= StatusType.SOFTWARE_MONITOR_BATCH;
         final String function;
         JSONObject pluginValueJson = JSONObject.fromObject(value);
@@ -940,6 +947,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
                         if(setupRet == false){
@@ -975,6 +983,7 @@ public class PluginsServlet extends CommonServlet {
 
     protected void put_5_batchScheduleSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
+        final String version = parseRequestBody.getReqBodyValue("version");
         JSONObject pluginValueJson = JSONObject.fromObject(value);
         final String actions = pluginValueJson.getString("actions");
         final String cycle = pluginValueJson.getString("cycle");
@@ -1082,6 +1091,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
                         if (setupRet == false) {
@@ -1117,6 +1127,7 @@ public class PluginsServlet extends CommonServlet {
 
     protected void put_5_batchSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
+        final String version = parseRequestBody.getReqBodyValue("version");
         final String type;
         JSONObject pluginValueJson = JSONObject.fromObject(value);
         final String actions = pluginValueJson.getString("actions");
@@ -1232,6 +1243,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
                         if (setupRet == false) {
@@ -1267,6 +1279,7 @@ public class PluginsServlet extends CommonServlet {
 
     protected void put_5_batchSetThresholdStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
+        final String version = parseRequestBody.getReqBodyValue("version");
         final String type;
         final String function;
         JSONObject pluginValueJson = JSONObject.fromObject(value);
@@ -1356,6 +1369,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
                         if (setupRet == false) {
@@ -1391,6 +1405,7 @@ public class PluginsServlet extends CommonServlet {
 
     protected void put_5_batchSetSoftwareMonitorStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
+        final String version = parseRequestBody.getReqBodyValue("version");
         final String type;
         final String function;
         JSONObject pluginValueJson = JSONObject.fromObject(value);
@@ -1491,6 +1506,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
                         if (setupRet == false) {

@@ -2089,7 +2089,6 @@ public class ClientServlet extends CommonServlet {
                         } else {
                             LOG.error("[post_4_batchdeploy_app] thread:server type unknown");
                         }
-
                     }
                 }
             });
@@ -4670,6 +4669,79 @@ public class ClientServlet extends CommonServlet {
         return;
     }
 
+//deviceon profile
+    private void post_1_profile_deploy(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        LOG.info("profile enter");
+        final String profileVersion = parseRequestBody.getReqBodyValue("profileVersion");
+        final String taskname = parseRequestBody.getReqBodyValue("taskname");
+        final String deviceOtaList = parseRequestBody.getReqBodyValue("deviceOtaList");
+
+        List<JSONObject> otaList = this.gson.fromJson(deviceOtaList, new TypeToken<List<JSONObject>>() {
+        }.getType());
+
+
+        final Iterator<JSONObject> otaIt = otaList.iterator();
+
+        Thread otaTh = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (otaIt.hasNext()){
+                    JSONObject otaItem = otaIt.next();
+                    String deviceId = otaItem.getString("deviceId");
+                    JSONArray softwareJsonArray = otaItem.getJSONArray("softwareList");
+                    for(int i=0; i<softwareJsonArray.size(); i++){
+                        String versionCode = "", pkgName = "", version = "";
+                        String softwareInfo = softwareJsonArray.get(i).toString();
+                        JSONObject softwareJson = JSONObject.fromObject(softwareInfo);
+                        String target = softwareJson.getString("target");
+                        String fileName = softwareJson.getString("fileName");
+                        if(softwareInfo.contains("pkgName")){
+                            pkgName = softwareJson.getString("pkgName");
+                        }
+                        if(softwareInfo.contains("version")){
+                            version = softwareJson.getString("version");
+                        }
+                        if(softwareInfo.contains("versionCode")){
+                            versionCode = softwareJson.getString("versionCode");
+                        }
+                        String downloadPath = softwareJson.getString("downloadPath");
+                        InstallApkContext installApkContext = new InstallApkContext(downloadPath);
+                        installApkContext.setEndpoint(deviceId);
+                        installApkContext.setTaskName(taskname);
+                        installApkContext.setTarget(target);
+                        installApkContext.setPkgName(pkgName);
+                        installApkContext.setVersionName(version);
+                        installApkContext.setVersionCode(versionCode);
+                        installApkContext.setFileName(fileName);
+                        installApkContext.setProfileVersion(profileVersion);
+                        if (server instanceof LeshanServer) {
+                            boolean installRet = ((LeshanServer) server).getInstallApkQueue().offer(installApkContext);
+                            if (installRet == false) {
+                                LOG.error("batchdeploy profilt setting error: queue offer() fail, clientId=" + deviceId);
+                                //isChecked = false;
+                            }
+                        }else {
+                            LOG.error("[post_4_batchdeploy profilt setting] thread:server type unknown");
+                        }
+                    }
+                }
+            }
+        });
+        otaTh.start();
+
+        try{
+            Thread.sleep(3000);
+
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+        JSONObject repResult = new JSONObject();
+        repResult.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+        return;
+    }
+
     private void post_1_screenshotimg(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws IOException {
         DiskFileItemFactory factoy=new DiskFileItemFactory();
         ServletFileUpload sfu=new ServletFileUpload(factoy);
@@ -5196,6 +5268,8 @@ public class ClientServlet extends CommonServlet {
                     post_1_screenshotimg(req, resp, parseRequestBody);
                 }else if(path[0].equals("agentLog")){
                     post_1_agentLog(req, resp);
+                }else if(path[0].equals("profileDeploy")){
+                    post_1_profile_deploy(req, resp, parseRequestBody);
                 }else {
                     resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path or parameter");
                 }

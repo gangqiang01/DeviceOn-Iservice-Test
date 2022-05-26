@@ -11,6 +11,7 @@ public class PluginsBatchScheduleContext implements Serializable {
     private String target;
     private String taskname;
     private String parseRequestBody;
+    private String version;
 
     public PluginsBatchScheduleContext( String parseRequestBody){
         this.parseRequestBody = parseRequestBody;
@@ -53,5 +54,13 @@ public class PluginsBatchScheduleContext implements Serializable {
 
     public void setParseRequestBody(String parseRequestBody) {
         this.parseRequestBody = parseRequestBody;
+    }
+
+    public String getVersion() {
+        return version;
+    }
+
+    public void setVersion(String version) {
+        this.version = version;
     }
 }

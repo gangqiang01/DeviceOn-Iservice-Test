@@ -23,6 +23,7 @@ public interface IDeviceInstallAppStatusBean {
     public DeviceInstallAppStatus[] getStatus(String type);
     public DeviceInstallAppStatus getStatus(String devID, String taskname, String pkgName, String version);
     public DeviceInstallAppStatus getStatus(String devID, String taskname, String pkgName, String version, String target);
+    public DeviceInstallAppStatus getStatus(String devID, String taskname, String target);
     public List<DeviceInstallAppStatus> getStatusByTaskname(String taskname);
     public boolean isInstallTaskExist(String devID, String taskname);
     public boolean isInstallDevExist(String devID);

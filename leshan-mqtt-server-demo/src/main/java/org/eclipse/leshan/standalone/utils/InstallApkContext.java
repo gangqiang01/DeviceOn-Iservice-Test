@@ -14,6 +14,23 @@ public class InstallApkContext implements Serializable {
     private String pkgName;
     private String versionName;
     private String versionCode;
+    private String profileVersion;
+    private String fileName;
+
+
+    public String getProfileVersion() {
+        return this.profileVersion;
+    }
+    public void setProfileVersion(String profileVersion){
+        this.profileVersion = profileVersion;
+    }
+
+    public String getFileName() {
+        return this.fileName;
+    }
+    public void setFileName(String fileName){
+        this.fileName = fileName;
+    }
 
     public InstallApkContext( String downloadUrl){
         this.downloadUrl = downloadUrl;

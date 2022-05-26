@@ -33,7 +33,6 @@ public class WorkorderStatus implements java.io.Serializable {
 
     private String taskname;
 
-    @Column(nullable = false)
     private String filename;
 
     @Column(length = 1024*5)
@@ -46,7 +45,6 @@ public class WorkorderStatus implements java.io.Serializable {
     @Column(nullable = false)
     private String target;
 
-    @Column(nullable = false)
     private String address;
     //schedume time
     private String stime;

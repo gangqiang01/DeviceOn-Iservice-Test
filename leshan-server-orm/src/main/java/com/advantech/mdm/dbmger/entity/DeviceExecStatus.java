@@ -29,7 +29,6 @@ public class DeviceExecStatus implements Serializable {
     @Column(nullable = false)
     private String devname;
 
-    @Column(nullable = false)
     private String value;
 
     private int status;
