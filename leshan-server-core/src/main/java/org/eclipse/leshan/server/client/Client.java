@@ -79,6 +79,8 @@ public class Client {
     private boolean isBind;
     private String tc;
     private String tz;
+    private String iotKey;
+    private String location;
     public String getTc(){
         return this.tc;
     }
@@ -90,6 +92,18 @@ public class Client {
     }
     public void setTz(String tz){
         this.tz = tz;
+    }
+    public String getIotKey(){
+        return this.iotKey;
+    }
+    public void setIotKey(String iotKey){
+        this.iotKey = iotKey;
+    }
+    public String getLocation(){
+        return this.location;
+    }
+    public void setLocation(String location){
+        this.location = location;
     }
 
     public boolean getIsBind(){

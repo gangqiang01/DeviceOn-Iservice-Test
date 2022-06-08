@@ -339,7 +339,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 //report deviceon
                 if(deviceCheck == null){
 //                    register
-                    sendEmqpRegistryMsg(endpoint, client.getDevName(), client.getAddress().getHostAddress(), client.getBoardName(),client.getOs(), client.getTz(), client.getTc());
+                    sendEmqpRegistryMsg(endpoint, client.getDevName(), client.getAddress().getHostAddress(), client.getBoardName(),client.getOs(), client.getTz(), client.getTc(), client.getIotKey(), client.getLocation());
                 }else{
                     //online
                     sendEmqpEventMsg(endpoint, client.getDevName(), 4, client.getDevName()+" online", "info", "online", client.getTz(), client.getTc(), deviceCheck.getDevName(), "");

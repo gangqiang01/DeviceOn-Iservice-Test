@@ -124,11 +124,7 @@ public class DeploystatusResource  extends MQTTResource {
                                 LOG.error("DeploystatusResource, update bspdb fail, id=" + endpoint);
                                 exchange.respond(ResponseCode.SERVER_ERROR, "update deploy status failed");
                                 return;
-                            } else {
-//                                LOG.info("DeploystatusResource, update bspdb success, id=" + endpoint);
-                                exchange.respond(ResponseCode.CHANGED);
-                                return;
-                            }
+                            } 
                         }
                     }
 
@@ -212,10 +208,6 @@ public class DeploystatusResource  extends MQTTResource {
                                 LOG.error("DeploystatusResource, update appdb fail, id=" + endpoint);
                                 exchange.respond(ResponseCode.SERVER_ERROR, "update deploy status failed");
                                 return;
-                            } else {
-//                                LOG.info("DeploystatusResource, update appdb success, id=" + endpoint);
-                                exchange.respond(ResponseCode.CHANGED);
-                                return;
                             }
                         }
                         //deploy file
@@ -235,10 +227,6 @@ public class DeploystatusResource  extends MQTTResource {
                             if (!ret) {
                                 LOG.error("DeploystatusResource, update filedb fail, id=" + endpoint);
                                 exchange.respond(ResponseCode.SERVER_ERROR, "update deploy status failed");
-                                return;
-                            } else {
-//                                LOG.info("DeploystatusResource, update filedb success, id=" + endpoint);
-                                exchange.respond(ResponseCode.CHANGED);
                                 return;
                             }
                         }
@@ -265,15 +253,13 @@ public class DeploystatusResource  extends MQTTResource {
                                 LOG.error("workorderStatus, update workorderStatusdb fail, id=" + endpoint);
                                 exchange.respond(ResponseCode.SERVER_ERROR, "workorder deploy status failed");
                                 return;
-                            } else {
-//                                LOG.info("workorderStatus, update workorderStatusdb success, id=" + endpoint);
-                                exchange.respond(ResponseCode.CHANGED);
-                                return;
                             }
                         }
                     }
 
                 }
+                exchange.respond(ResponseCode.CHANGED);
+                return;
             }
         } catch (NumberFormatException e) {
             exchange.respond(ResponseCode.BAD_REQUEST, "Lifetime parameter must be a valid number");

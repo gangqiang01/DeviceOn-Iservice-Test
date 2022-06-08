@@ -56,7 +56,8 @@ public class RegisterResource extends MQTTResource {
     private static final String QUERY_PARAM_ISBIND = "isbind";
     private static final String QUERY_PARAM_TZ = "tz";
     private static final String QUERY_PARAM_TC = "tc";
-
+    private static final String QUERY_PARAM_IOTKEY = "iotkey";
+    private static final String QUERY_PARAM_LOCATION = "location";
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
 
     public static final String RESOURCE_NAME = "rd";
@@ -139,7 +140,7 @@ public class RegisterResource extends MQTTResource {
         String boardName = null;
         String devname = null;
         String os = null;
-        String uid = null;
+        String uid = null, iotKey = null, location = null;
         String isbind = null, tc = null, tz = null;
         try {
 
@@ -177,6 +178,12 @@ public class RegisterResource extends MQTTResource {
                 }else if(param.startsWith(QUERY_PARAM_TZ)){
                     tz = param.substring(3);
                 }
+                else if(param.startsWith(QUERY_PARAM_IOTKEY)){
+                    iotKey = param.substring(7);
+                }
+                else if(param.startsWith(QUERY_PARAM_LOCATION)){
+                    location = param.substring(9);
+                }
             }
 
 //            System.out.println("uid:"+uid);
@@ -213,6 +220,8 @@ public class RegisterResource extends MQTTResource {
                 }
                 client.setTc(tc);
                 client.setTz(tz);
+                client.setIotKey(iotKey);
+                client.setLocation(location);
                 if(os != null){
                     client.setOs(os);
                 }else{

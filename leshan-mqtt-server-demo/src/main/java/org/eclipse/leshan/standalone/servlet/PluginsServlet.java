@@ -628,6 +628,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setType(4);
                     pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
@@ -756,6 +757,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setType(3);
                     pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
@@ -845,6 +847,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
+                    pluginsBatchScheduleContext.setType(1);
                     pluginsBatchScheduleContext.setTarget(target);
                     pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
@@ -947,6 +950,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setType(2);
                     pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
@@ -1091,6 +1095,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setType(4);
                     pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
@@ -1243,6 +1248,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setType(3);
                     pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
@@ -1368,6 +1374,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
+                    pluginsBatchScheduleContext.setType(1);
                     pluginsBatchScheduleContext.setTarget(target);
                     pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
@@ -1506,6 +1513,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setType(2);
                     pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);

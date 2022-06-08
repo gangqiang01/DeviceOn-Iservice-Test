@@ -1091,7 +1091,12 @@ public class LeshanServer implements LwM2mServer {
                 Date dt = new Date();
                 pluginsStatus.setTs(dt.getTime());
                 pluginsStatusBean.updateStatus(pluginsStatus);
-                sendProfileSettingStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion());
+                if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
+                    sendEmqpDeployStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                }else{
+                    sendProfileSettingStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType());
+                }
+
                 LOG.info("[doPluginsScheduleSetup] is success , devId="+clientEndpoint+","+"taskname="+taskname);
 
             }else{
@@ -1113,7 +1118,13 @@ public class LeshanServer implements LwM2mServer {
                     // it is sure fail, so update status to fail
                     LOG.error("[doPluginsScheduleSetup] error: get fail resp , devId="+clientEndpoint);
                 }
-                sendProfileSettingStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion());
+
+                if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
+                    sendEmqpDeployStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                }else{
+                    sendProfileSettingStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType());
+                }
+
                 pluginsStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
                 pluginsStatus.setErrorcode(errorCode);
                 Date dt = new Date();

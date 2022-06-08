@@ -560,11 +560,85 @@ public class ConfigServlet extends CommonServlet {
             return;
         }
     }
+    private void post_1_createConfigQrcode(HttpServletRequest req, HttpServletResponse resp,ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        JSONObject json = new JSONObject();
+        String iotKey = parseRequestBody.getReqBodyValue("iotKey");
+        String location = parseRequestBody.getReqBodyValue("location");
+        JSONArray configurationJsonArray = new JSONArray();
+        JSONObject mqttJson = new JSONObject();
+        IUserBean userServer = new UserBean();
+        List<User> us = userServer.getUserByRole(UserRole.ADMINISTRATOR.ordinal());
+        if(us == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("User is illegal")).flush();
+            return;
+        }
+        User user = us.get(0);
+        if(user == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("User not exist")).flush();
+            return;
+        }
 
+        int isVpn = user.getIsvpn();
+        String serverHost =  req.getServerName();
+        if(isVpn == 1 || serverHost.indexOf("127.0.0.1") > -1 || serverHost.indexOf("localhost") > -1){
+            if(user.getServerIp() != null && !user.getServerIp().equals("")){
+                serverHost = user.getServerIp();
+            }
+        }
+        Properties properties = new Properties();
+        FileInputStream stream = null;
+        String serverId="";
+        try {
+            stream = new FileInputStream("server.conf");
+            properties.load(stream);
+            serverId = properties.getProperty("SERVER_ID").trim();
+        } catch (IOException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if(null != stream) {
+                    stream.close();
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+//        LOG.info("ip:"+serverHost);
+        mqttJson.put("name","mqtt");
+        mqttJson.put("ip", serverHost);
+        mqttJson.put("port", LeshanStandalone.PORT);
+        mqttJson.put("srpname", CommonServlet.SRPNAME);
+        mqttJson.put("path", "/api/configmgr/v1.0");
+        mqttJson.put("uid", adminUser);
+        mqttJson.put("sid", serverId);
+        mqttJson.put("iotkey", iotKey);
+        mqttJson.put("location", location);
+        configurationJsonArray.add(mqttJson);
+        json.put("services", configurationJsonArray);
+        String enJson = RASUtil.encrypt(json.toString(), publicKey);
+
+        JSONObject toJson = new JSONObject();
+        toJson.put("id", "WP.SRP");
+        toJson.put("data", enJson);
+
+        try{
+            resp.setContentType("application/json");
+            resp.getOutputStream().write(toJson.toString().getBytes("UTF-8"));
+            resp.setStatus(HttpServletResponse.SC_OK);
+            return;
+        }catch (Exception e){
+            e.printStackTrace();
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Server error")).flush();
+            return;
+        }
+    }
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
-
+        ParseRequestBody parseRequestBody = new ParseRequestBody(req);
         int length = 0;
         if(path == null)
             length = 0;
@@ -574,6 +648,9 @@ public class ConfigServlet extends CommonServlet {
             case 1:
                 if(path[0].equals("setApplicationIcon")){
                     post_1_setApplicationIcon(req, resp);
+                    break;
+                }else if(path[0].equals("createConfigQrcode")){
+                    post_1_createConfigQrcode(req, resp, parseRequestBody);
                     break;
                 }
             default:

@@ -53,7 +53,7 @@ public class CommonServlet extends HttpServlet
         resp.setHeader("Access-Control-Allow-Origin", req.getHeader("Origin"));
         resp.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS, DELETE, PUT");
         resp.setHeader("Access-Control-Max-Age", "3600");
-        resp.setHeader("Access-Control-Allow-Headers", "Content-Type,accesstoken,timeout");
+        resp.setHeader("Access-Control-Allow-Headers", "Content-Type, accesstoken, timeout, Srptoken");
         resp.setHeader("Access-Control-Allow-Credentials", "true");
         String OPTIONMETHOD  =  "OPTIONS";
         String token = req.getHeader(headerName);

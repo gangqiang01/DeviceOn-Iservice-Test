@@ -12,7 +12,15 @@ public class PluginsBatchScheduleContext implements Serializable {
     private String taskname;
     private String parseRequestBody;
     private String version;
+    //1 设置阈值　２　设置软件监控　３　控制设备　４　定时任务
+    private int type;
+    public int getType() {
+        return type;
+    }
 
+    public void setType(int type) {
+        this.type = type;
+    }
     public PluginsBatchScheduleContext( String parseRequestBody){
         this.parseRequestBody = parseRequestBody;
     }

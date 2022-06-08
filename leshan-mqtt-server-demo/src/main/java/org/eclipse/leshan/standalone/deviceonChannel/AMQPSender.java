@@ -13,7 +13,7 @@ import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.*;
  * @description：
  */
 public class AMQPSender {
-    public static void sendProfileSettingStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target, String tz, String tc, String version){
+    public static void sendProfileSettingStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target, String tz, String tc, String version, int type){
         //report deviceon
         int handleCode = 0;
         if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS|| errorcode == 208){
@@ -32,6 +32,7 @@ public class AMQPSender {
         json.put("actionCode", target);
         json.put("tz",tz);
         json.put("tc", tc);
+        json.put("type", type);
         json.put("version", version);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
@@ -144,12 +145,23 @@ public class AMQPSender {
         amqpExchange.send(event_queue_name, msg);
     }
 
-    public static void sendEmqpRegistryMsg(String endpoint, String dpName, String ip, String boardname, String os , String tz, String tc){
+    public static void sendEmqpRegistryMsg(
+            String endpoint,
+            String dpName,
+            String ip,
+            String boardname,
+            String os ,
+            String tz,
+            String tc,
+            String iotKey,
+            String location){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
         json.put("ip", ip);
         json.put("boardname", boardname);
+        json.put("iotKey", iotKey);
+        json.put("location", location);
         json.put("osType", os);
         json.put("tz",tz);
         json.put("tc", tc);
