@@ -153,10 +153,7 @@ public class LeshanServer implements LwM2mServer {
     /**
      * Initialize a server which will bind to default UDP port for CoAP (5684).
      */
-    public LeshanServer(String endpointID, String applicationID) {
-        this(null, null, endpointID, applicationID);
 
-    }
     public ArrayBlockingQueue<DeployContext> getQueue(){
         return deployQueue;
     }
@@ -1402,23 +1399,17 @@ public class LeshanServer implements LwM2mServer {
         semaphore.release();
     }
 
-    public LeshanServer(final InetSocketAddress brokerAddress,
+    public LeshanServer(
     		String endpointID, String applicationID) {
-        this(brokerAddress, null, null, endpointID, applicationID);
+        this(null, null, endpointID, applicationID);
     }
 
     /**
      * Initialize a server which will bind to default UDP port for CoAP (5684).
      */
-    public LeshanServer(final ClientRegistry clientRegistry,
-            final ObservationRegistry observationRegistry,
-            String endpointID, String applicationID) {
 
-    	this(new InetSocketAddress("localhost", PORT),
-                clientRegistry, observationRegistry, endpointID, applicationID);
-    }
 
-    public LeshanServer(final InetSocketAddress brokerAddress,
+    public LeshanServer(
             final ClientRegistry clientRegistry,
             final ObservationRegistry observationRegistry,
             String endpointID, String applicationID) {
@@ -1438,8 +1429,6 @@ public class LeshanServer implements LwM2mServer {
         int execInstQueue = 10000;
         int fileInstQueue = 10000;
         int solutionAppIntQueue = 10000;
-
-        Validate.notNull(brokerAddress, "IP address cannot be null");
 
         this.endpointID = endpointID;
         this.applicationID = applicationID;
@@ -1475,7 +1464,7 @@ public class LeshanServer implements LwM2mServer {
         });
 
         // init MQTT server
-        mqttClient = new MQTTWrapper(brokerAddress, this.endpointID);
+        mqttClient = new MQTTWrapper();
 
         // define /rd resource
         final RegisterResource rdResource = new RegisterResource(this.clientRegistry);

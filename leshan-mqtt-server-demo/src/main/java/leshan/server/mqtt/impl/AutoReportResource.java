@@ -9,6 +9,7 @@ import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
 import com.advantech.mdm.dbmger.intf.IEventMsgBean;
 import com.advantech.mdm.dbmger.intf.ISolutionAppBean;
 import com.ibm.mqttv3.binding.*;
+import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
 import org.eclipse.leshan.standalone.servlet.constant.EventMsgType;
 import org.eclipse.leshan.standalone.utils.*;
 import org.slf4j.Logger;
@@ -133,24 +134,16 @@ public class AutoReportResource  extends MQTTResource {
                                 LOG.error("Client does not exist in AppHub server");
                                 return;
                             }
-                            IEventMsgBean eventMsgBean = new EventMsgBean();
                             String devname = clientDeviceBean.getDevnameByDevId(endpoint);
-                            EventMsg eventMsg = new EventMsg();
-                            eventMsg.setDeviceId(endpoint);
-                            eventMsg.setContent(content);
-                            eventMsg.setDevname(devname);
-                            eventMsg.setFuncId(funcId);
-                            eventMsg.setPkgname(appName);
-                            eventMsg.setType(type);
-                            boolean res = eventMsgBean.insertEvent(eventMsg);
-                            if(!res){
-                                LOG.error("[AutoReportResource]insert eventMsg error:"+ res);
-                            }
                             //report deviceon event
                             sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid);
 
                             autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                             websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
+
+                            //grpc alert msg
+                            GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                            grpcImpl.reportIthingsAlertMsg(funcId, content, switchGrpcAlertLevel(type), endpoint, devname);
                         }else if(appName.equals("peripheral")){
                             IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
                             if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
@@ -168,24 +161,16 @@ public class AutoReportResource  extends MQTTResource {
                                     continue;
                                 }
                             }
-                            IEventMsgBean eventMsgBean = new EventMsgBean();
                             String devname = clientDeviceBean.getDevnameByDevId(endpoint);
-                            EventMsg eventMsg = new EventMsg();
-                            eventMsg.setDeviceId(endpoint);
-                            eventMsg.setContent(content);
-                            eventMsg.setDevname(devname);
-                            eventMsg.setFuncId(funcId);
-                            eventMsg.setPkgname(appName);
-                            eventMsg.setType(type);
-                            boolean res = eventMsgBean.insertEvent(eventMsg);
-                            if(!res){
-                                LOG.error("[AutoReportResource]insert eventMsg error:"+ res);
-                            }
                             //report deviceon event
                             sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid);
 
                             autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
                             websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
+
+                            //grpc alert msg
+                            GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                            grpcImpl.reportIthingsAlertMsg(funcId, content, switchGrpcAlertLevel(type), endpoint, devname);
                         }else if(appName.equals("status")){
                             if(funcId.equals("isBind")){
                                 IClientDeviceBean deviceBean = new ClientDeviceBean();
@@ -211,19 +196,7 @@ public class AutoReportResource  extends MQTTResource {
                                 LOG.error("Client does not exist in AndroidDM server");
                                 return;
                             }
-                            IEventMsgBean eventMsgBean = new EventMsgBean();
                             String devname = clientDeviceBean.getDevnameByDevId(endpoint);
-                            EventMsg eventMsg = new EventMsg();
-                            eventMsg.setDeviceId(endpoint);
-                            eventMsg.setContent(content);
-                            eventMsg.setDevname(devname);
-                            eventMsg.setFuncId(funcId);
-                            eventMsg.setPkgname(appName);
-                            eventMsg.setType(EventMsgType.AUTOREPORT.ordinal());
-                            boolean res = eventMsgBean.insertEvent(eventMsg);
-                            if(!res){
-                                LOG.error("[AutoReportResource]insert eventMsg error:"+ res);
-                            }
                             autoReportRegistry.reportData(endpoint, devname, appName, funcId, content.replace("\"", "\'" ), type);
                         }
                     }
@@ -248,6 +221,18 @@ public class AutoReportResource  extends MQTTResource {
 //        String[] parameters = content.split(" ", 2);
         // solve if has space in parameter error
         return Request.getParameters(content);
+    }
+// ithings alert level 0: info, 1: warning, 2 error
+    private int switchGrpcAlertLevel(int level){
+        switch (level){
+            case 0:
+                return 0;
+            case 1:
+                return 2;
+            case 2:
+                return 1;
+        }
+        return 0;
     }
 }
 

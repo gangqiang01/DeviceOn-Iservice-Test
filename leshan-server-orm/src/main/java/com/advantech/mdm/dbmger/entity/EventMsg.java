@@ -47,7 +47,7 @@ public class EventMsg implements java.io.Serializable {
         this.eid = eid;
     }
 
-
+    //0: info, 1: error, 2: warning
     @Column(name = "type")
     public int getType() {
         return this.type;

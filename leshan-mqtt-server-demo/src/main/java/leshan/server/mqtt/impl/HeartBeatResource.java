@@ -9,6 +9,7 @@ import com.ibm.mqttv3.binding.ResponseCode;
 
 import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.server.client.ClientRegistry;
+import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
 import org.eclipse.leshan.standalone.heartBeat.Maintain;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,8 +55,15 @@ public class HeartBeatResource extends MQTTResource {
                 Maintain hbMaintain = Maintain.getInstance(clientRegistry);
                 ConcurrentHashMap<String, String> hbMaintainMap =  hbMaintain.getMaintainMap();
                 //not add hbMaintainMap when first receive heart beat
-                if(hbMaintainMap.containsKey(endpoint)&& !clientDeviceBean.isOnlineClientDeviceByEp(endpoint)){
+                ClientDevice device = clientDeviceBean.getClientDeviceByEp(endpoint);
+                if(hbMaintainMap.containsKey(endpoint)&& !device.getIsOnline()){
                    boolean res = clientDeviceBean.setOnlineClientDeviceByEp(endpoint);
+                    //grpc
+                    if(device.getIthingsEnable()!= null&&device.getIthingsEnable().equals("true")){
+                        GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                        grpcImpl.reportAgentState(endpoint, "online", device.getDevName());
+                        grpcImpl.reportIthingsAlertMsg("Connect Status", "device online", 0, device.getEndpoint(), device.getDevName());
+                    }
                     ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(endpoint);
                     sendEmqpEventMsg(endpoint, clientDevice.getDevName(), 4, clientDevice.getDevName()+" online", "info", "online", clientDevice.getTz(), String.valueOf(new Date().getTime()), clientDevice.getDevName(), "");
                    LOG.info("[HeartBeatResource][setOnlineClientDeviceByEp];endpoint="+endpoint + ";res="+res);
@@ -65,6 +73,7 @@ public class HeartBeatResource extends MQTTResource {
                 hbMaintainMap.put(endpoint, String.valueOf(temp));
             }
             exchange.respond(ResponseCode.CHANGED);
+
 
         } catch (NumberFormatException e) {
             exchange.respond(ResponseCode.BAD_REQUEST, "Lifetime parameter must be a valid number");

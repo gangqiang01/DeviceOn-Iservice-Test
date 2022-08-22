@@ -1,6 +1,8 @@
 package org.eclipse.leshan.standalone.servlet;
 
+import com.advantech.mdm.dbmger.bean.SystemConfigBean;
 import com.advantech.mdm.dbmger.bean.UserBean;
+import com.advantech.mdm.dbmger.entity.SystemConfig;
 import com.advantech.mdm.dbmger.entity.User;
 import com.advantech.mdm.dbmger.intf.ISolutionAppBean;
 import com.advantech.mdm.dbmger.intf.IUserBean;
@@ -16,15 +18,20 @@ import org.apache.commons.fileupload.FileUploadException;
 import org.apache.commons.fileupload.disk.DiskFileItemFactory;
 import org.apache.commons.fileupload.servlet.ServletFileUpload;
 import org.apache.commons.lang.StringUtils;
+import org.eclipse.jetty.util.StringUtil;
 import org.eclipse.leshan.ResponseCode;
+import org.eclipse.leshan.standalone.servlet.constant.SystemConfigType;
 import org.eclipse.leshan.standalone.servlet.constant.UserRole;
 import org.eclipse.leshan.standalone.servlet.json.ConfigSerializer;
+import org.eclipse.leshan.standalone.servlet.json.SystemConfigSerializer;
 import org.eclipse.leshan.standalone.utils.ParseRequestBody;
 import org.eclipse.leshan.standalone.utils.RASUtil;
 import org.eclipse.leshan.standalone.utils.VerifyEnsaasLicense;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.mail.Session;
+import javax.mail.Transport;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -35,6 +42,7 @@ import java.util.*;
 public class ConfigServlet extends CommonServlet {
     private static final Logger LOG = LoggerFactory.getLogger(ConfigServlet.class);
     private final Gson gson;
+    private final Gson systemConfigGson;
     private final String publicKey = "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDMIt/Eu8oXDvgmVEOi47TvqSHEjf2y3xw+ZninCFN+G3uPkp1Ve6DEQd1ZXBCBZkgWKQuLFdgrKZj3Oq1yvdbaqYBdcQjoEoYMG8gE4pPNPFUaRy5tVjcVuqyaMzjkUs5GR2RJR7rgYObDnAHWRbTWqLkyMjB0QAy71i/Vqotx/wIDAQAB";
     private final String privateKey = "MIICdwIBADANBgkqhkiG9w0BAQEFAASCAmEwggJdAgEAAoGBAMwi38S7yhcO+CZUQ6LjtO+pIcSN/bLfHD5meKcIU34be4+SnVV7oMRB3VlcEIFmSBYpC4sV2CspmPc6rXK91tqpgF1xCOgShgwbyATik808VRpHLm1WNxW6rJozOORSzkZHZElHuuBg5sOcAdZFtNaouTIyMHRADLvWL9Wqi3H/AgMBAAECgYEAir8pWI5KzWFfSK39Srl6QWqziOT5ipoamE8Nsnn2RcBoOy1rwq5ElyAtUo9AqLLcTDOZpO8z/iJH1cIMIfDmFoJcTz1FSTWIY3DbG3HPXgRycoPB5kUVf5Vdyev9KAF3N/HDEl/TW6X++SB986qOcH88zxzvOgLdUGS46cki8AECQQDltlEmK6HAuSc5rR/QxkpmSEFJC6j+1v4ubUcJgBsW+BqDRajt+4MkRpVD5ujPMkpX0xDa5I9maiWHWckeY+UFAkEA439Hu0xRYkA+q08N0qkBnmpTKfj2UvxjElTYn8AHCOYGYZLVHZOevwwj3U5OVWT3o8PXQxN8eGXJbDU64WoqMwJAIF91SD/V5+cwE/zGAxIu4gNE0BqIkoGSCND1te0L5EzKz709dWyAqtgXqR4dqTWZLI9eTLrxSqmi6FRK97F0UQJANORRxB0hSsuPBnsxxomeo7sqrLaCZpbhXdC2MKYPvKTmVOczf1Xj8Z0b9YcQNVBtNvkAYkr0hHV92BekIeZx+wJBAIAKyQC9WcNFyXTOV4wXdjlX80LQmrajNsUNK6L9PZyCHw38N/lB8sDEzQcToZAv86J3ERswLUPsQzgNmnMxIAU=";
     private static final String adminUser = "admin";
@@ -47,6 +55,10 @@ public class ConfigServlet extends CommonServlet {
         gsonBuilder.registerTypeHierarchyAdapter(User.class, new ConfigSerializer());
         gsonBuilder.setDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX");
         this.gson = gsonBuilder.create();
+
+        GsonBuilder systemConfigGsonBuilder = new GsonBuilder();
+        systemConfigGsonBuilder.registerTypeHierarchyAdapter(SystemConfig.class, new SystemConfigSerializer());
+        this.systemConfigGson = systemConfigGsonBuilder.create();
     }
     private void get_1_getQRCodeData(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         JSONObject json = new JSONObject();
@@ -388,6 +400,17 @@ public class ConfigServlet extends CommonServlet {
         return;
     }
 
+    private void get_1_systemConfig(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        String type = parseRequestBody.getReqBodyValue("type");
+        SystemConfigBean systemConfigBean = new SystemConfigBean();
+        List<SystemConfig> systemConfigs = systemConfigBean.getSystemConfigByType(type);
+        String json = this.systemConfigGson.toJson(systemConfigs);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(json.getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -425,6 +448,9 @@ public class ConfigServlet extends CommonServlet {
                     break;
                 }else if(path[0].equals("partnumberLevel")){
                     get_1_pnlevel(req, resp);
+                    break;
+                }else if(path[0].equals("systemConfig")){
+                    get_1_systemConfig(req, resp, parseRequestBody);
                     break;
                 }
             default:
@@ -560,6 +586,7 @@ public class ConfigServlet extends CommonServlet {
             return;
         }
     }
+    //create qrcode for device on
     private void post_1_createConfigQrcode(HttpServletRequest req, HttpServletResponse resp,ParseRequestBody parseRequestBody) throws ServletException, IOException {
         JSONObject json = new JSONObject();
         String iotKey = parseRequestBody.getReqBodyValue("iotKey");
@@ -621,7 +648,7 @@ public class ConfigServlet extends CommonServlet {
 
         JSONObject toJson = new JSONObject();
         toJson.put("id", "WP.SRP");
-        toJson.put("data", enJson);
+        toJson.put("data", enJson.replace("\r\n",""));
 
         try{
             resp.setContentType("application/json");
@@ -632,6 +659,43 @@ public class ConfigServlet extends CommonServlet {
             e.printStackTrace();
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("Server error")).flush();
+            return;
+        }
+    }
+    private void post_1_addSystenConfig(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException{
+        String cemailserver = parseRequestBody.getReqBodyValue("cemailserver");
+        String username = parseRequestBody.getReqBodyValue("username");
+        String password = parseRequestBody.getReqBodyValue("password");
+        String protocol = parseRequestBody.getReqBodyValue("protocol");
+        String type = parseRequestBody.getReqBodyValue("type");
+        LOG.info(cemailserver+"/"+username+"/"+ password);
+        if(StringUtil.isBlank(type)){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        SystemConfigBean systemConfigBean = new SystemConfigBean();
+        if(systemConfigBean.getSystemConfigByTypeAndUsername(type, username) != null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("This systemConfig already exists")).flush();
+            return;
+
+        }
+        SystemConfig systemConfig = new SystemConfig();
+        systemConfig.setCemailserver(cemailserver);
+        systemConfig.setUsername(username);
+        systemConfig.setPassword(password);
+        systemConfig.setProtocol(protocol);
+        systemConfig.setType(type);
+        JSONObject userResult = new JSONObject();
+        if(systemConfigBean.add(systemConfig)){
+            userResult.put("status", ResponseCode.CHANGED.toString());
+            resp.setStatus(HttpServletResponse.SC_OK);
+            resp.getWriter().println(userResult);
+            return;
+        }else{
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Insert system config to db error")).flush();
             return;
         }
     }
@@ -651,6 +715,9 @@ public class ConfigServlet extends CommonServlet {
                     break;
                 }else if(path[0].equals("createConfigQrcode")){
                     post_1_createConfigQrcode(req, resp, parseRequestBody);
+                    break;
+                }else if(path[0].equals("addSystemConfig")){
+                    post_1_addSystenConfig(req, resp, parseRequestBody);
                     break;
                 }
             default:
@@ -740,6 +807,102 @@ public class ConfigServlet extends CommonServlet {
         }
     }
 
+    private void put_1_setEmaiConfig(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException{
+        String cemailserver = parseRequestBody.getReqBodyValue("cemailserver");
+        String username = parseRequestBody.getReqBodyValue("username");
+        String password = parseRequestBody.getReqBodyValue("password");
+        String protocol = parseRequestBody.getReqBodyValue("protocol");
+
+        boolean res = false;
+        Properties properties = new Properties();
+        properties.setProperty("mail.host", cemailserver);
+        properties.setProperty("mail.transport.protocol", protocol);
+        properties.setProperty("mail.smtp.auth", "true");
+        properties.setProperty("mail.smtp.ssl.enable", "true");
+        try {
+            Session session = Session.getDefaultInstance(properties);
+            Transport transport = session.getTransport();
+            transport.connect(cemailserver, username, password);
+            transport.close();
+        }catch (Exception e){
+            e.printStackTrace();
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("The mailbox configuration is incorrect")).flush();
+            return;
+        }
+        SystemConfigBean systemConfigBean = new SystemConfigBean();
+        List<SystemConfig> systemConfigs = systemConfigBean.getSystemConfigByType(SystemConfigType.EMAIL);
+        if(systemConfigs == null|| systemConfigs.size() == 0){
+            SystemConfig serverEmail = new SystemConfig();
+            serverEmail.setCemailserver(cemailserver);
+            serverEmail.setUsername(username);
+            serverEmail.setPassword(password);
+            serverEmail.setProtocol(protocol);
+            serverEmail.setType(SystemConfigType.EMAIL);
+            res = systemConfigBean.add(serverEmail);
+        }else{
+            SystemConfig serverEmail = systemConfigs.get(0);
+            serverEmail.setCemailserver(cemailserver);
+            serverEmail.setUsername(username);
+            serverEmail.setProtocol(protocol);
+            serverEmail.setType(SystemConfigType.EMAIL);
+            res = systemConfigBean.update(serverEmail);
+        }
+        JSONObject userResult = new JSONObject();
+        if(res){
+            userResult.put("status", ResponseCode.CHANGED.toString());
+            resp.setStatus(HttpServletResponse.SC_OK);
+            resp.getWriter().println(userResult);
+            return;
+        }else{
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Insert mailbox configuration to db error")).flush();
+            return;
+        }
+    }
+
+    private void put_1_systemConfig(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException{
+        String cemailserver = parseRequestBody.getReqBodyValue("cemailserver");
+        String username = parseRequestBody.getReqBodyValue("username");
+        String password = parseRequestBody.getReqBodyValue("password");
+        String protocol = parseRequestBody.getReqBodyValue("protocol");
+        String type = parseRequestBody.getReqBodyValue("type");
+        if(StringUtil.isBlank(type)){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        SystemConfigBean systemConfigBean = new SystemConfigBean();
+        SystemConfig systemConfig = systemConfigBean.getSystemConfigByTypeAndUsername(type, username);
+        boolean res = false;
+        if(systemConfig != null){
+            systemConfig.setCemailserver(cemailserver);
+            systemConfig.setUsername(username);
+            systemConfig.setProtocol(protocol);
+            systemConfig.setPassword(password);
+            res = systemConfigBean.update(systemConfig);
+
+        }else{
+            SystemConfig config = new SystemConfig();
+            config.setCemailserver(cemailserver);
+            config.setUsername(username);
+            config.setPassword(password);
+            config.setProtocol(protocol);
+            config.setType(type);
+            res = systemConfigBean.add(config);
+        }
+        JSONObject userResult = new JSONObject();
+        if(res){
+            userResult.put("status", ResponseCode.CHANGED.toString());
+            resp.setStatus(HttpServletResponse.SC_OK);
+            resp.getWriter().println(userResult);
+            return;
+        }else{
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Update system config to db error")).flush();
+            return;
+        }
+    }
     @Override
     protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -757,11 +920,53 @@ public class ConfigServlet extends CommonServlet {
                 }else if(path[0].equals("setmenubyusername")){
                     put_1_setMenuByusername(req, resp, parseRequestBody);
                     break;
+                }else if(path[0].equals("setEmailConfig")){
+                    put_1_setEmaiConfig(req, resp, parseRequestBody);
+                    break;
+                }else if(path[0].equals("setSystemConfig")){
+                    put_1_systemConfig(req, resp, parseRequestBody);
+                    break;
                 }
+            case 2:
 
             default:
                 resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path");
                 return;
+        }
+    }
+
+    @Override
+    protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String[] path = StringUtils.split(req.getPathInfo(), '/');
+        int length = 0;
+        if(path == null)
+            length = 0;
+        else
+            length = path.length;
+        String func = null;
+        switch (length) {
+            case 1:
+                long id = Long.valueOf(path[0]);
+                delete_1_byId(req, resp, id);
+                break;
+            default:
+                resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path");
+                break;
+        }
+    }
+
+    private void delete_1_byId(HttpServletRequest req, HttpServletResponse resp, long id) throws ServletException, IOException {
+        SystemConfigBean systemConfigBean = new SystemConfigBean();
+        JSONObject result = new JSONObject();
+        if(systemConfigBean.deleteById(id)){
+            result.put("status", ResponseCode.CHANGED.toString());
+            resp.setStatus(HttpServletResponse.SC_OK);
+            resp.getWriter().println(result);
+            return;
+        }else{
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Delete system config error")).flush();
+            return;
         }
     }
 

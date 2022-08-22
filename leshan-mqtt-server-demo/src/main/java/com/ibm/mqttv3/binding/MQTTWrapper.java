@@ -7,6 +7,7 @@ import java.net.InetSocketAddress;
 import java.util.Properties;
 
 import org.eclipse.leshan.standalone.utils.DESUtil;
+import org.eclipse.leshan.standalone.utils.SystemUtil;
 import org.eclipse.leshan.util.StringUtils;
 import org.eclipse.paho.client.mqttv3.*;
 import org.slf4j.Logger;
@@ -20,8 +21,7 @@ public class MQTTWrapper {
 	private static int QOS = 2;
 
 	// "tcp://localhost:1800";
-    private final InetSocketAddress brokerAddress;
-    private final String endpointID;
+    private String clientId;
     
     /* root resource */
     private final Resource root;
@@ -33,14 +33,11 @@ public class MQTTWrapper {
 	private String hostname;
 	private int portNumber;
 
-	public MQTTWrapper(InetSocketAddress brokerAddress, String endpointID) {
-		this.brokerAddress = brokerAddress;
-		this.endpointID = endpointID;
+	public MQTTWrapper() {
 		this.root = new RootResource();
 	}
 
 	public boolean start() {
-
 			MemoryPersistence persistence = new MemoryPersistence();
 			Properties properties = new Properties();
 			FileInputStream in = null;
@@ -59,14 +56,22 @@ public class MQTTWrapper {
 				}
 
 				hostname = properties.getProperty("MQTT_SERVER").trim();
-				if(!org.apache.commons.lang.StringUtils.isEmpty(System.getenv("MQTT_SERVER"))){
+				if(!StringUtils.isEmpty(System.getenv("MQTT_SERVER"))){
 					hostname = System.getenv("MQTT_SERVER").trim();
 				}
 
 				portNumber = Integer.parseInt(properties.getProperty("MQTT_PORT").trim());
-				if(!org.apache.commons.lang.StringUtils.isEmpty(System.getenv("MQTT_PORT"))){
+				if(!StringUtils.isEmpty(System.getenv("MQTT_PORT"))){
 					portNumber = Integer.parseInt(System.getenv("MQTT_PORT").trim());
 				}
+				String serverId = properties.getProperty("SERVER_ID").trim();
+				String mac = SystemUtil.getMac();
+				if(mac == null){
+					clientId = serverId;
+				}else{
+					clientId = mac+ serverId;
+				}
+
 			} catch (IOException e) {
 				e.printStackTrace();
 			} finally {
@@ -81,7 +86,7 @@ public class MQTTWrapper {
 
 		try {
 			String serverURI = "tcp://"+hostname+":"+portNumber;
-			mqttClient = new MqttClient(serverURI, endpointID, persistence);
+			mqttClient = new MqttClient(serverURI, clientId, persistence);
             MqttConnectOptions connOpts = new MqttConnectOptions();
 
             connOpts.setUserName(userName);
@@ -96,7 +101,7 @@ public class MQTTWrapper {
 			and change default value 10 to 20
 			 */
 			connOpts.setMaxInflight(Runtime.getRuntime().availableProcessors()*10);
-            LOG.info("Connecting endpoint "+ endpointID + " to broker: "+serverURI);
+            LOG.info("Connecting clientId "+ clientId + " to broker: "+serverURI);
             mqttClient.connect(connOpts);
             LOG.info("Connected");
             return true;
@@ -111,7 +116,7 @@ public class MQTTWrapper {
 	
 	public void stop() {
 		try {
-            LOG.info("Disconnecting " + endpointID + " from broker");
+            LOG.info("Disconnecting " + clientId + " from broker");
             mqttClient.disconnect();
 		} catch(MqttException me) {
 			LOG.error("reason "+me.getReasonCode());
@@ -209,7 +214,7 @@ public class MQTTWrapper {
 
 	public void destroy() {
 		try {
-            LOG.info("Disconnecting " + endpointID + " from broker");
+            LOG.info("Disconnecting " + clientId + " from broker");
             mqttClient.disconnect();
             mqttClient.close();
 		} catch(MqttException me) {

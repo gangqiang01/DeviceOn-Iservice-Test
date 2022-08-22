@@ -1,8 +1,10 @@
 package org.eclipse.leshan.standalone.heartBeat;
 
 import com.advantech.mdm.dbmger.bean.ClientDeviceBean;
+import com.advantech.mdm.dbmger.entity.ClientDevice;
 import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
 import org.eclipse.leshan.server.client.ClientRegistry;
+import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,7 +59,7 @@ public class Maintain implements Runnable {
                 }
                 continue;
             }
-//            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
 //            LOG.info("maintainMap Length="+maintainMap.keySet().size());
             for(String endpoint: maintainMap.keySet()){
                 Date dt = new Date();
@@ -68,8 +70,12 @@ public class Maintain implements Runnable {
                     Long timeout = timeStamp - Long.valueOf(saveTimeStamp);
                     if(timeout > HEARTBEAT_TIMEOUT){
                         maintainMap.remove(endpoint);
+                        ClientDevice device = clientDeviceBean.getClientDeviceByEp(endpoint);
 //                        LOG.info("[maintain heartbeat]set offline, endpointId = " + endpoint);
                         clientRegistry.deregisterClientByEp(endpoint);
+                        GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                        grpcImpl.reportAgentState(endpoint, "offline", device.getDevName());
+                        grpcImpl.reportIthingsAlertMsg( "Connect Status", "device abnormal offline", 2, device.getEndpoint(), device.getDevName());
                     }
                 }
             }

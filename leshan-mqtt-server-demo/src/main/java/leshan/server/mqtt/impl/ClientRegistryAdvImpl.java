@@ -18,6 +18,7 @@ import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.server.client.ClientRegistry;
 import org.eclipse.leshan.server.client.ClientRegistryListener;
 import org.eclipse.leshan.server.client.ClientUpdate;
+import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
 import org.eclipse.leshan.standalone.servlet.constant.EventMsgType;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.standalone.utils.OtaCode;
@@ -134,6 +135,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         client.setIsOnline(device.getIsOnline());
         client.setBoardName(boardName);
         client.setOs(device.getOs());
+        client.setIthingEnable(device.getIthingsEnable());
         client.setTz(device.getTz());
 
         return client;
@@ -164,6 +166,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         device.setBoardName(client.getBoardName());
         device.setOs(client.getOs());
         device.setIsBind(client.getIsBind());
+        device.setIthingsEnable(client.getIthingEnable());
         device.setTz(client.getTz());
         return device;
     }
@@ -230,6 +233,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         }
 
         deviceCheck = devBean.getClientDeviceByEp(endpoint);
+        final String grpcAlertDescription ;
         if(deviceCheck != null){
             String  objectLinks = null;
             int bindingMode = bindModeToInt(client.getBindingMode());
@@ -258,10 +262,12 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             deviceCheck.setDeviceStatus(client.getDevicestatus());
             deviceCheck.setSoftwarestatus(client.getSoftwarestatus());
             deviceCheck.setIsBind(client.getIsBind());
+            deviceCheck.setIthingsEnable(client.getIthingEnable());
             deviceCheck.setTz(client.getTz());
             // should not update: name and endpoint
             // deviceCheck.setDevName(client.getEndpoint());
             devBean.updateClientDevice(deviceCheck);
+            grpcAlertDescription = "device online";
             //support offline deploy wordorder
             threadPool.execute(new Runnable() {
                 @Override
@@ -311,6 +317,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             deviceGroups.add(group);
             deviceUpdate.setDeviceGroups(deviceGroups);
             devBean.insertClientDevice(deviceUpdate);
+            grpcAlertDescription = "device register";
         }
 
         //add event msg
@@ -319,18 +326,13 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         threadPool.execute(new Runnable() {
             @Override
             public void run() {
-                EventMsg eventMsg = new EventMsg();
-                IEventMsgBean eventMsgBean = new EventMsgBean();
-                eventMsg.setDeviceId(endpoint);
-                eventMsg.setType(EventMsgType.REGISTRATION.ordinal());
-                eventMsg.setDevname(client1.getDevName());
-                eventMsg.setContent("connect");
-                eventMsg.setPkgname(pkgname);
-                eventMsg.setFuncId(funcid);
-                boolean res = eventMsgBean.insertEvent(eventMsg);
-                if(res == false){
-                    LOG.error("[insert register eventMsg] failed,endpoint="+endpoint);
+                //grpc
+                if(client1.getIthingEnable()!= null&&client1.getIthingEnable().equals("true")){
+                    GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                    grpcImpl.reportAgentState(endpoint, "online", client1.getDevName());
+                    grpcImpl.reportIthingsAlertMsg("Connect Status", grpcAlertDescription, 0, endpoint, client1.getDevName());
                 }
+
                 for (ClientRegistryListener l : listeners) {
                     l.registered(client1);
                 }
@@ -392,23 +394,14 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         } else {
             deviceCheck.setIsOnline(false);
             devBean.updateClientDevice(deviceCheck);
-
+            if(deviceCheck.getIthingsEnable()!= null&&deviceCheck.getIthingsEnable().equals("true")){
+                GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                grpcImpl.reportAgentState(deviceCheck.getEndpoint(), "offline", deviceCheck.getDevName());
+                grpcImpl.reportIthingsAlertMsg( "Connect Status", "device offline", 2, deviceCheck.getEndpoint(), deviceCheck.getDevName());
+            }
             Client unregistered = this.device2Client(deviceCheck);
             for (ClientRegistryListener l : listeners) {
                 l.unregistered(unregistered);
-            }
-            //add deregistration event msg
-            EventMsg eventMsg = new EventMsg();
-            IEventMsgBean eventMsgBean = new EventMsgBean();
-            eventMsg.setDeviceId(unregistered.getEndpoint());
-            eventMsg.setType(EventMsgType.DEREGISTRATION.ordinal());
-            eventMsg.setDevname(unregistered.getDevName());
-            eventMsg.setContent("disconnect");
-            eventMsg.setFuncId(funcid);
-            eventMsg.setPkgname(pkgname);
-            boolean res = eventMsgBean.insertEvent(eventMsg);
-            if(res == false){
-                LOG.error("[registrationID insert deregister eventMsg] failed,endpoint="+unregistered.getEndpoint());
             }
             websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
 
@@ -436,20 +429,11 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 deviceCheck.setIsOnline(false);
                 devBean.updateClientDevice(deviceCheck);
                 Client unregistered = this.device2Client(deviceCheck);
-
-                //add deregistration event msg
-                EventMsg eventMsg = new EventMsg();
-                IEventMsgBean eventMsgBean = new EventMsgBean();
-                eventMsg.setDeviceId(endpointId);
-                eventMsg.setType(EventMsgType.DEREGISTRATION.ordinal());
-                eventMsg.setDevname(deviceCheck.getDevName());
-                eventMsg.setContent("disconnect");
-                eventMsg.setFuncId(funcid);
-                eventMsg.setPkgname(pkgname);
-
-                boolean res = eventMsgBean.insertEvent(eventMsg);
-                if(res == false){
-                    LOG.error("[deregisterClientByEp insert deregister eventMsg] failed,endpoint="+endpointId);
+                //grpc
+                if(deviceCheck.getIthingsEnable()!= null&&deviceCheck.getIthingsEnable().equals("true")){
+                    GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                    grpcImpl.reportAgentState(endpointId, "offline", deviceCheck.getDevName());
+                    grpcImpl.reportIthingsAlertMsg("Connect Status", "device offline", 2, deviceCheck.getEndpoint(), deviceCheck.getDevName());
                 }
 
                 for (ClientRegistryListener l : listeners) {

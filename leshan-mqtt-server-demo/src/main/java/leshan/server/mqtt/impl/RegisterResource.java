@@ -58,6 +58,7 @@ public class RegisterResource extends MQTTResource {
     private static final String QUERY_PARAM_TC = "tc";
     private static final String QUERY_PARAM_IOTKEY = "iotkey";
     private static final String QUERY_PARAM_LOCATION = "location";
+    private static final String QUERY_PARAM_ITSENABLE = "its_en";
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
 
     public static final String RESOURCE_NAME = "rd";
@@ -142,6 +143,7 @@ public class RegisterResource extends MQTTResource {
         String os = null;
         String uid = null, iotKey = null, location = null;
         String isbind = null, tc = null, tz = null;
+        String ithingsEnable = null;
         try {
 
             for (String param : getParameters(request)) {
@@ -183,6 +185,8 @@ public class RegisterResource extends MQTTResource {
                 }
                 else if(param.startsWith(QUERY_PARAM_LOCATION)){
                     location = param.substring(9);
+                }else if(param.startsWith(QUERY_PARAM_ITSENABLE)){
+                    ithingsEnable = param.substring(7);
                 }
             }
 
@@ -205,7 +209,9 @@ public class RegisterResource extends MQTTResource {
                 }else{
                     client.setDevName(endpoint);
                 }
-
+                if(ithingsEnable!= null&&ithingsEnable.equals("true")){
+                    client.setIthingEnable("true");
+                }
                 client.setApplicationID(request.getRequestorApplicationID());
                 client.setOrganizationID(request.getOrganizationID());
                 client.setIsOnline(true);

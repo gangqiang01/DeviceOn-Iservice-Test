@@ -1,9 +1,11 @@
 package org.eclipse.leshan.standalone.utils;
 
 import com.auth0.jwt.internal.org.apache.commons.codec.binary.Base64;
+import com.auth0.jwt.internal.org.apache.commons.codec.binary.StringUtils;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import org.eclipse.jetty.util.StringUtil;
 import org.eclipse.leshan.standalone.servlet.CommonServlet;
 
 import javax.crypto.SecretKey;
@@ -29,13 +31,10 @@ public class JwtUtil {
         return builder.compact();
     }
 
-    public static String getSubject(HttpServletRequest req, String jwtTokenCookieName){
+    public static String getSubject(String token){
         SecretKey key = generalKey();
-        String token = req.getHeader(CommonServlet.headerName);
-        if(token == null) return null;
-        return Jwts.parser().setSigningKey(key).parseClaimsJws(jwtTokenCookieName).getBody().getSubject();
+        return Jwts.parser().setSigningKey(key).parseClaimsJws(token).getBody().getSubject();
     }
-
     static private SecretKey generalKey() {
         byte[] encodedKey = Base64.decodeBase64(signingKey);
 

@@ -396,6 +396,39 @@ public class ClientDeviceBean implements IClientDeviceBean{
 	}
 
 	@Override
+	public List<ClientDevice> getClientDeviceAllByIthingsEnable(String ithingsEnable) {
+		List<ClientDevice> list = new ArrayList<ClientDevice>();
+		if(null == ithingsEnable || "" == ithingsEnable)return list;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			list = (List<ClientDevice>)session.createQuery("select d from ClientDevice d  where  d.ithingsEnable=?")
+					.setParameter(0, ithingsEnable).list();
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceAllByIthingsEnable] exception" + ex.toString());
+		}
+		session.close();
+		return list;
+	}
+
+	@Override
+	public List<ClientDevice> getClientDeviceAllByIthingsEnableAndGroup(String ithingsEnable, String deviceGroup) {
+		List<ClientDevice> list = new ArrayList<ClientDevice>();
+		if(null == ithingsEnable || "" == ithingsEnable)return list;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			list = (List<ClientDevice>)session.createQuery("select d from ClientDevice d JOIN d.deviceGroups g where d.ithingsEnable=? and g.name=?")
+					.setParameter(0, ithingsEnable)
+					.setParameter(1, deviceGroup).list();
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceAllByIthingsEnable] exception" + ex.toString());
+		}
+		session.close();
+		return list;
+	}
+
+	@Override
 	public long getClientDeviceAllCountByGroup(String gname){
 		long resCnt = 0;
 		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();

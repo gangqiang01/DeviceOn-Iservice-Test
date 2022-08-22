@@ -22,9 +22,9 @@ public class CommonServlet extends HttpServlet
 {
     public static final String headerName = "accesstoken";
     public static final String srpTokenName = "Srptoken";
-    private final String SEPARATOR = "#";
+    private static final String SEPARATOR = "#";
     public static final String SRPNAME = "apphub";
-    private final long TIMEOUT = 60;//1min
+    private static final long TIMEOUT = 60;//1min
     private static final Logger LOG = LoggerFactory.getLogger(CommonServlet.class);
 
     private boolean isValid(HttpServletRequest httpServletRequest, String token){
@@ -34,7 +34,7 @@ public class CommonServlet extends HttpServlet
             }
             String uname;
             HttpSession session = httpServletRequest.getSession();
-            String username = JwtUtil.getSubject(httpServletRequest, token);
+            String username = JwtUtil.getSubject(token);
             uname = (String)session.getAttribute("username");
             if(username == null){
                 return false;
@@ -76,7 +76,7 @@ public class CommonServlet extends HttpServlet
         }
     }
 
-    private boolean isSrpToken(String srpToken){
+    public static boolean isSrpToken(String srpToken){
         try{
             if(srpToken == null)
                 return false;

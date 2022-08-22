@@ -10,4 +10,8 @@ public interface ISystemConfigBean {
 
     boolean update(SystemConfig systemConfig);
     List<SystemConfig> getAll();
+    List<SystemConfig> getSystemConfigByType(String type);
+    SystemConfig getSystemConfigByTypeAndUsername(String type, String username);
+    SystemConfig getSystemConfigById(int id);
+    boolean deleteById(long id);
 }

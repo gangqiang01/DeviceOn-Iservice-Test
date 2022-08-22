@@ -81,6 +81,13 @@ public class Client {
     private String tz;
     private String iotKey;
     private String location;
+    private String ithingEnable;
+    public String getIthingEnable(){
+        return this.ithingEnable;
+    }
+    public void setIthingEnable(String ithingEnable){
+        this.ithingEnable = ithingEnable;
+    }
     public String getTc(){
         return this.tc;
     }

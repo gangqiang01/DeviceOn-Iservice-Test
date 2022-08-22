@@ -60,6 +60,7 @@ import org.eclipse.leshan.core.response.ValueResponse;
 import org.eclipse.leshan.server.LwM2mServer;
 import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.server.request.ResourceAccessException;
+import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.standalone.servlet.json.*;
 import org.eclipse.leshan.standalone.servlet.log.MqttMessageTracer;
@@ -709,13 +710,16 @@ public class ClientServlet extends CommonServlet {
         }
         String ep = endpoint.replaceAll(":", "");
         FileInputStream fileInputStream = null;
-        String filename = ep+".png";
+        String filename = ep+".jpg";
+//        if(!new File(screenShotDir+"/"+ filename.toLowerCase()).exists()){
+//            filename = ep+ ".png";
+//        }
         try{
             fileInputStream = new FileInputStream(screenShotDir+"/"+ filename.toLowerCase());
             int i = fileInputStream.available();
             byte data[]=new byte[i];
             fileInputStream.read(data);
-            resp.setContentType("image/png");
+            resp.setContentType("image/jpg");
             resp.getOutputStream().write(data);
             resp.setStatus(HttpServletResponse.SC_OK);
             return;
@@ -1152,6 +1156,28 @@ public class ClientServlet extends CommonServlet {
         resp.setStatus(HttpServletResponse.SC_OK);
         return;
     }
+
+    private void get_1_devicesWithSubDevice(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+        List<ClientDevice> deviceList = null;
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        deviceList = clientDeviceBean.getClientDeviceAllByIthingsEnable("true");
+        String json = this.gson.toJson(deviceList);
+        resp.getOutputStream().write(json.getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
+
+    private void get_1_devicesWithSubDeviceByGroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+        String groupName = body.getReqBodyValue("groupName");
+        List<ClientDevice> deviceList = null;
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        deviceList = clientDeviceBean.getClientDeviceAllByIthingsEnableAndGroup("true", groupName);
+        String json = this.gson.toJson(deviceList);
+        resp.getOutputStream().write(json.getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
+
     private void get_1_alldevicestatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body)  throws ServletException, IOException {
         IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
         JSONObject result1 = new JSONObject();
@@ -1307,6 +1333,10 @@ public class ClientServlet extends CommonServlet {
                     get_1_devicesByPageAndBindStatus(req, resp, parseRequestBody);
                 }else if(path[0].equals("bypageandbindstatusingroup")){
                     get_1_devicesByPageAndBindStatusInGroup(req, resp, parseRequestBody);
+                }else if(path[0].equals("withsubdevice")){
+                    get_1_devicesWithSubDevice(req, resp, parseRequestBody);
+                }else if(path[0].equals("withsubdevicebygroup")){
+                    get_1_devicesWithSubDeviceByGroup(req, resp, parseRequestBody);
                 }
                 // get device info by devID
                 else {
@@ -1377,6 +1407,9 @@ public class ClientServlet extends CommonServlet {
                     clientDevice.setDevName(name);
                     Boolean isupdate = devBean.updateClientDevice(clientDevice);
                     if(isupdate){
+                        GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                        String status = clientDevice.getIsOnline()? "online": "offline";
+                        grpcImpl.reportAgentState(endpoint, status, name);
                         response = this.gson.toJson(cResponse);
                         resp.setContentType("application/json");
                         resp.getOutputStream().write(response.getBytes("UTF-8"));
@@ -1532,6 +1565,78 @@ public class ClientServlet extends CommonServlet {
             return;
         }
     }
+
+    protected void put_1_batchExec(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+
+        String clientIds = parseRequestBody.getReqBodyValue("clientIds");
+        String target = parseRequestBody.getReqBodyValue("target");
+        String value = parseRequestBody.getReqBodyValue("value");
+
+        if (StringUtils.isBlank(clientIds)||StringUtils.isBlank(target)) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("parameter error")).flush();
+            return;
+        }
+        List<String> clientIdList = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+        }.getType());
+
+        Iterator<String>  it = clientIdList.iterator();
+        boolean res = false;
+        List<String> clientListRes = new ArrayList<>();
+        while (it.hasNext()){
+            String clientId = it.next();
+            try {
+                Client client = server.getClientRegistry().get(clientId);
+                if (client != null) {
+                    int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+                    LwM2mResponse cResponse = server.send(client, new WriteRequest(target,
+                            new LwM2mResource(rscId, Value.newStringValue(value)), null, true));
+                    if (cResponse == null) {
+                        LOG.error("Mqtt request timeout:"+ client.getDevName());
+                        clientListRes.add(clientId);
+                    } else {
+                        if(cResponse.getCode().equals(ResponseCode.CHANGED)
+                                ||cResponse.getCode().equals(ResponseCode.CONTENT)
+                                ||cResponse.getCode().equals(ResponseCode.CREATED)
+                                ||cResponse.getCode().equals(ResponseCode.DELETED)){
+                            res = true;
+                        }else if(cResponse.getCode().equals(ResponseCode.NOT_FOUND)){
+                            clientListRes.add(clientId);
+                            LOG.error("The current version of the client does not support this function:"+ client.getDevName());
+                        }else if(cResponse.getCode().equals(ResponseCode.SERVER_ERROR)){
+                            clientListRes.add(clientId);
+                            LOG.error("Internal server error:"+client.getDevName());
+                        }else{
+                            clientListRes.add(clientId);
+                            LOG.error("Internal server error:"+ cResponse.getErrmsg());
+                        }
+                    }
+                } else {
+                    clientListRes.add(clientId);
+                    LOG.error("No registered client with id:"+client.getDevName());
+                }
+            } catch (IllegalArgumentException e) {
+                e.printStackTrace();
+                clientListRes.add(clientId);
+            } catch (ResourceAccessException e) {
+                e.printStackTrace();
+                clientListRes.add(clientId);
+            }
+        }
+        if(res){
+            JSONObject repResult = new JSONObject();
+            repResult.put("status", ResponseCode.CHANGED);
+            repResult.put("data", clientListRes);
+            resp.setStatus(HttpServletResponse.SC_OK);
+            resp.getWriter().println(repResult);
+
+        }else{
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Send msg to agent error")).flush();
+            return;
+        }
+    }
+
     protected void put_4_writevalue(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
         String clientEndpoint = path[0];
@@ -1859,6 +1964,8 @@ public class ClientServlet extends CommonServlet {
                     put_1_startNpc(req, resp, parseRequestBody);
                 }else if(path[0].equals("stopNpc")){
                     put_1_stopNpc(req, resp, parseRequestBody);
+                }else if(path[0].equals("batchExec")){
+                    put_1_batchExec(req, resp, parseRequestBody);
                 }
                 break;
             case 2:

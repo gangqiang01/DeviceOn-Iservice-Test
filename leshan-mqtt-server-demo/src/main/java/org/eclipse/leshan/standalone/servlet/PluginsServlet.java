@@ -895,9 +895,9 @@ public class PluginsServlet extends CommonServlet {
         final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/batchsetsoftwaremonitor");
 
 //        LOG.info("action:"+ actions);
-        if(actions.contains("set_isProcessMonitor")){
+        if(actions.contains("set_isProcessMonitor")||actions.contains("update_isProcessMonitor")){
             function = StatusType.SETPROCESSMONITOR;
-        }else if(actions.contains("set_isDockerMonitor")){
+        }else if(actions.contains("set_isDockerMonitor")||actions.contains("update_isDockerMonitor")){
             function = StatusType.SETDOCKERMONITOR;
         }else{
             function = StatusType.SETAPPMONITOR;
@@ -1430,9 +1430,9 @@ public class PluginsServlet extends CommonServlet {
         ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
         type = StatusType.SOFTWARE_MONITOR_BATCH;
 //        LOG.info("action:"+ actions);
-        if(actions.contains("set_isProcessMonitor")){
+        if(actions.contains("set_isProcessMonitor")||actions.contains("update_isProcessMonitor")){
             function = StatusType.SETPROCESSMONITOR;
-        }else if(actions.contains("set_isDockerMonitor")){
+        }else if(actions.contains("set_isDockerMonitor")||actions.contains("update_isDockerMonitor")){
             function = StatusType.SETDOCKERMONITOR;
         }else{
             function = StatusType.SETAPPMONITOR;

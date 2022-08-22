@@ -22,6 +22,8 @@ public class SystemConfig implements java.io.Serializable {
 
     private String password;
 
+    private String protocol;
+
     private String type;
 
     public long getId() {
@@ -54,6 +56,14 @@ public class SystemConfig implements java.io.Serializable {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getProtocol() {
+        return protocol;
+    }
+
+    public void setProtocol(String protocol) {
+        this.protocol = protocol;
     }
 
     public String getType() {

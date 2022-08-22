@@ -51,6 +51,14 @@ public class ClientDevice implements java.io.Serializable {
     public void setTz(String tz) {
         this.tz = tz;
     }
+    private String ithingsEnable;
+    public String getIthingsEnable(){
+        return ithingsEnable;
+    }
+    public void setIthingsEnable(String ithingsEnable){
+        this.ithingsEnable = ithingsEnable;
+    }
+
     private Boolean isBind;
     @Column(name = "isBind", nullable = true)
     public boolean getIsBind(){

@@ -44,7 +44,6 @@ public class SessionFactoryUtil {
 						.addAnnotatedClass(WorkorderItem.class)
 						.addAnnotatedClass(WorkorderStatus.class)
 						.addAnnotatedClass(DeviceDeployFileStatus.class)
-						.addAnnotatedClass(EventMsg.class)
 						.addAnnotatedClass(SolutionApp.class)
 						.addAnnotatedClass(SolutionAppStatus.class)
 						.addAnnotatedClass(PluginsStatus.class)

@@ -115,5 +115,8 @@ public class StatusType {
     static public final String CDS_ORIGIN_APP =  "/80001/0/1007";
     static public final String CDS_DEPLOY_APP = "/80001/0/1008";
     static public final String CDS_RELOAD_APP = "/80001/0/1009";
-
+    static public final String CDS_SECRET_APP =  "/80001/0/1010";
+    static public final String CDS_STARTPLC_APP = "/80001/0/1011";
+    static public final String CDS_STOPPLC_APP = "/80001/0/1012";
+    static public final String CDS_PLCSTATUS_APP = "/80001/0/1013";
 }

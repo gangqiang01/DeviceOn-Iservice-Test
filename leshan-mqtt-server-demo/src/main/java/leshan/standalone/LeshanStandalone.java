@@ -44,6 +44,7 @@ import org.eclipse.jetty.util.thread.QueuedThreadPool;
 import org.eclipse.jetty.servlet.ServletHolder;
 import org.eclipse.jetty.webapp.WebAppContext;
 import org.eclipse.leshan.standalone.deviceonChannel.AMQPServer;
+import org.eclipse.leshan.standalone.grpcImpl.GrpcServer;
 import org.eclipse.leshan.standalone.servlet.*;
 import org.eclipse.leshan.standalone.truelicense.VerifyLicense;
 import org.eclipse.leshan.standalone.utils.VerifyEnsaasLicense;
@@ -103,7 +104,7 @@ public class LeshanStandalone {
     
     public void startMQTTServer() {
     	Properties properties = new Properties();
-		String endpointID = "56781";
+		String serverId = "56781";
 		String applicationID = "ei-server";
 		InetSocketAddress mqttBrokerAddress = new InetSocketAddress("localhost", 1883);
         FileInputStream in = null;
@@ -113,19 +114,10 @@ public class LeshanStandalone {
             in = new FileInputStream("server.conf");
             //properties.load(Thread.currentThread().getContextClassLoader().getResourceAsStream("server.conf"));
 			properties.load(in);
-            endpointID = properties.getProperty("SERVER_ID").trim();
+            serverId = properties.getProperty("SERVER_ID").trim();
 			applicationID = properties.getProperty("SERVER_APPLICATIONID").trim();
-			String hostname = properties.getProperty("MQTT_SERVER").trim();
-            if(!StringUtils.isEmpty(System.getenv("MQTT_SERVER"))){
-                hostname = System.getenv("MQTT_SERVER").trim();
-            }
 			username = properties.getProperty("SERVER_USERNAME").trim();
 			passwd = properties.getProperty("SERVER_PASSWORD").trim();
-			int portNumber = Integer.parseInt(properties.getProperty("MQTT_PORT").trim());
-            if(!StringUtils.isEmpty(System.getenv("MQTT_PORT"))){
-                portNumber = Integer.parseInt(System.getenv("MQTT_PORT").trim());
-            }
-			mqttBrokerAddress = new InetSocketAddress(hostname, portNumber);
 		} catch (IOException e) {
             e.printStackTrace();
 		} finally {
@@ -161,7 +153,7 @@ public class LeshanStandalone {
     	    verifyEnsaasLicense.timerVerifyLicense();
             LOG.error("authcode verify success!");
         }
-    	lwServer = new LeshanServer(mqttBrokerAddress, endpointID, applicationID);
+    	lwServer = new LeshanServer(serverId, applicationID);
     	lwServer.start();
     	lwServer.scheduleDeploy();
     	lwServer.scheduleInstallApk();
@@ -287,7 +279,7 @@ public class LeshanStandalone {
     	printfVersion();
 
         startAMQPServer();
-
+        //start amqp server
     	if(env.equals("COAP")) {
     		this.startCOAPServer();
     	} else {
@@ -296,7 +288,7 @@ public class LeshanStandalone {
 
     	startJettyServer();
 
-    	//start amqp server
+
         Runtime.getRuntime().addShutdownHook(new Thread() {
             @Override
             public void run() {
@@ -306,6 +298,15 @@ public class LeshanStandalone {
                 }
             }
         });
+
+        GrpcServer grpcServer = new GrpcServer(lwServer);
+        try {
+            grpcServer.start();
+        }catch (IOException e){
+            e.printStackTrace();
+        }catch (InterruptedException e){
+            e.printStackTrace();
+        }
     }
     private void startAMQPServer(){
         FileInputStream in = null;
@@ -338,6 +339,7 @@ public class LeshanStandalone {
         }
         AMQPServer.getInstance(AMQP_HOST, AMQP_PORT, AMQP_USERNAME, AMQP_PASSWORD);
     }
+
     private void startJettyServer() {
     	// now prepare and start jetty
         Properties properties = new Properties();

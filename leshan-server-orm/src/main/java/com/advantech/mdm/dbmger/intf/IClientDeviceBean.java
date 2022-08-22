@@ -51,6 +51,9 @@ public interface IClientDeviceBean {
 	public ClientDevice[] getClientDeviceAliveAllByGroupAndOs(String gname, String os);
 	public long getClientDeviceAliveAllCountByGroup(String gname);
 	public List<ClientDevice> getClientDeviceAllByGroup(String gname);
+	//ithingsEnable true or false
+	public List<ClientDevice> getClientDeviceAllByIthingsEnable(String ithingsEnable);
+	public List<ClientDevice> getClientDeviceAllByIthingsEnableAndGroup(String ithingsEnable, String deviceGroup);
 	public long getClientDeviceAllCountByGroup(String gname);
 	public long getDeviceStatusCountByGroup(String gname,long devicestatus);
 
