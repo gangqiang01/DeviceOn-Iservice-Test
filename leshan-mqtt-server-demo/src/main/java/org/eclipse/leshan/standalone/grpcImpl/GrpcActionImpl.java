@@ -32,7 +32,10 @@ import org.slf4j.LoggerFactory;
 
 import java.io.UnsupportedEncodingException;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpEventMsg;
 
 /**
  * @date ：Created in 5/16/22 6:07 PM
@@ -321,14 +324,38 @@ public class GrpcActionImpl {
             List<ClientDevice> deviceList =  clientDeviceBean.getClientDeviceAllByIthingsEnable("true");
             JSONArray deviceArray = new JSONArray();
             for(ClientDevice device: deviceList){
-               if(device.getIsOnline()) {
-                   JSONObject deviceObj = new JSONObject();
-                   deviceObj.put("name", device.getDevName());
-                   deviceObj.put("edgeId", device.getEndpoint());
-                   deviceArray.add(deviceObj);
-               }
+                if(device.getIsOnline()) {
+                    JSONObject deviceObj = new JSONObject();
+                    deviceObj.put("name", device.getDevName());
+                    deviceObj.put("edgeId", device.getEndpoint());
+                    deviceArray.add(deviceObj);
+                }
             }
             return createResponce(200, deviceArray.toString());
+        } else if(tag.equals(GrpcImpl.EVENTAMQP)){
+            if(!json.has("modelName")){
+                return createResponce(500, "ModelName is empty");
+            }
+            if(!json.has("eventName")){
+                return createResponce(500, "EventName is empty");
+            }
+
+            if(!json.has("deviceName")){
+                return createResponce(500, "DeviceName is empty");
+            }
+
+            if(!json.has("time")){
+                return createResponce(500, "DeviceName is empty");
+            }
+            long timeTemp = new Date().getTime();
+            String modelName = json.getString("modelName");
+            String eventName = json.getString("eventName");
+            String deviceName = json.getString("deviceName");
+            if(json.has("time")){
+                timeTemp = json.getLong("time");
+            }
+            sendEmqpEventMsg(endpoint, client.getDevName(), 1, eventName, "peripheral", deviceName, client.getTz(), String.valueOf(timeTemp), modelName, eventName);
+            return createResponce(200, "");
         }else{
             resp = createResponce(500, "Tag error");
 
