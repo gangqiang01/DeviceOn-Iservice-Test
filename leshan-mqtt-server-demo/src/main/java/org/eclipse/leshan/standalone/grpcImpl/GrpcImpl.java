@@ -34,7 +34,7 @@ import java.util.concurrent.ArrayBlockingQueue;
  */
 public class GrpcImpl extends org.eclipse.leshan.standalone.grpc.ISyncGrpc.ISyncImplBase {
     public static final String  GETAGENTSTATUS = "GET_AGENT_STATUS",
-    //Ithings to AppHub msg
+    //Ithings send msg to AppHub
             CONTROL = "control",
             REPORT = "alert",
             NOTIFICATION = "notification",
@@ -45,8 +45,9 @@ public class GrpcImpl extends org.eclipse.leshan.standalone.grpc.ISyncGrpc.ISync
             LOGIN = "login",
             PARENTDEVICE = "allEdgesWithOnline",
             EVENTAMQP = "eventAmqp",
-    //AppHub to Ithings msg
-            ITHINGSMSGALERT = "alert";
+    //AppHub send msg to Ithings
+            ITHINGSMSGALERT = "alert",
+            ITHINGSMSGPERIPHERAL = "deviceOnPeripheral";
 
     private static final Logger LOG = LoggerFactory.getLogger(GrpcImpl.class);
     private StreamObserver<ReportAgentState> reportObserverSend = null;
@@ -96,6 +97,13 @@ public class GrpcImpl extends org.eclipse.leshan.standalone.grpc.ISyncGrpc.ISync
         reportIthingsMsg(ITHINGSMSGALERT, msg.toString());
         GrpcActionImpl.sendNotification(deviceName, alertName, description);
     }
+
+    public void reportIthingsPeripheralMsg(String content, String edgeId){
+        JSONObject msg = new JSONObject();
+        msg.put("content", content);
+        msg.put("edgeId", edgeId);
+        reportIthingsMsg(ITHINGSMSGPERIPHERAL, msg.toString());
+    }
     private String switchAlertFuncId(String funcId){
         String alertName = "";
         switch (funcId){
@@ -133,7 +141,7 @@ public class GrpcImpl extends org.eclipse.leshan.standalone.grpc.ISyncGrpc.ISync
     }
 
 //    send msg to ithings
-    public void reportIthingsMsg(String tag, String msg){
+    private void reportIthingsMsg(String tag, String msg){
         List<String> ithingsMsg = new ArrayList<>();
         ithingsMsg.add(tag);
         ithingsMsg.add(msg);

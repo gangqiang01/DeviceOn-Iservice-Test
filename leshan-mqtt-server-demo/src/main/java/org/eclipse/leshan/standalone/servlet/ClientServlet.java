@@ -734,7 +734,7 @@ public class ClientServlet extends CommonServlet {
         }
 
         resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        resp.getWriter().format(ResponseError.genResponseError("Get log file error")).flush();
+        resp.getWriter().format(ResponseError.genResponseError("Get screen image error")).flush();
         return;
     }
 

@@ -408,7 +408,7 @@ public class PluginsServlet extends CommonServlet {
             length = path.length;
         switch (length) {
             case 4:
-                // eg: /52:54:4a:96:8d:c2/5/0/1 -- write value to some resource
+                // device on with cliendIds  set monitor
                 if(path[0].equals("batch")){
                     put_4_batchSetDeviceStatus(req, resp, parseRequestBody);
                     break;

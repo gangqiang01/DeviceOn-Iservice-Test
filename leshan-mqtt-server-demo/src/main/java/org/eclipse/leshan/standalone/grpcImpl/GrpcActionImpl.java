@@ -354,7 +354,7 @@ public class GrpcActionImpl {
             if(json.has("time")){
                 timeTemp = json.getLong("time");
             }
-            sendEmqpEventMsg(endpoint, client.getDevName(), 1, eventName, "peripheral", deviceName, client.getTz(), String.valueOf(timeTemp), modelName, eventName);
+            sendEmqpEventMsg(endpoint, client.getDevName(), 1, eventName, "peripheral", eventName, client.getTz(), String.valueOf(timeTemp), modelName, deviceName);
             return createResponce(200, "");
         }else{
             resp = createResponce(500, "Tag error");

@@ -161,7 +161,9 @@ public class LeshanStandalone {
     	lwServer.scheduleExec();
     	lwServer.scheduleDeployFile();
     	lwServer.scheduleSolutionApp();
+    	//device on
         lwServer.schedulePluginsSetup();
+        lwServer.scheduleProfile();
     }
     public void initDB(String username, String passwd){
 
@@ -393,6 +395,9 @@ public class LeshanStandalone {
 
         ServletHolder clientServletHolder = new ServletHolder(new ClientServlet(lwServer));
         root.addServlet(clientServletHolder, "/api/devicemgr/*");
+
+        ServletHolder deviceOnServletHolder = new ServletHolder(new DeviceOnServlet(lwServer));
+        root.addServlet(deviceOnServletHolder, "/api/deviceon/*");
 
         ServletHolder groupServletHolder = new ServletHolder(new GroupServlet());
         root.addServlet(groupServletHolder, "/api/groupmgr/*");

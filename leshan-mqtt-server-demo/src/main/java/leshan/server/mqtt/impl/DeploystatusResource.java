@@ -12,6 +12,7 @@ import com.auth0.jwt.internal.org.apache.commons.lang3.StringUtils;
 import com.ibm.mqttv3.binding.MQTTExchange;
 import com.ibm.mqttv3.binding.MQTTResource;
 
+import leshan.server.mqtt.LeshanServer;
 import org.eclipse.leshan.standalone.utils.LockObject;
 
 import org.eclipse.leshan.standalone.utils.OtaCode;
@@ -50,6 +51,7 @@ public class DeploystatusResource  extends MQTTResource {
     private static final String QUERY_PARAM_TC = "tc";
     private static final String QUERY_PARAM_FILENAME = "fname";
     private static final String QUERY_PARAM_PROFILEVERSION = "pver";
+    private static final String QUERY_PARAM_ALL = "all";
 
     private static final String QUERY_PARAM_TARGET = "target=";
 
@@ -67,7 +69,7 @@ public class DeploystatusResource  extends MQTTResource {
         String dpName = null;
         String type = null;
         String version = null;
-        String target = null, tz=null, tc = null, fname = null, pversion = null;
+        String target = null, tz=null, tc = null, fname = null, pversion = null, all=null;
         int status = 0;
         int updstatus = 0;
         int errorcode = 0;
@@ -101,14 +103,20 @@ public class DeploystatusResource  extends MQTTResource {
                     pversion = param.substring(5);
                 }else if(param.startsWith(QUERY_PARAM_FILENAME)){
                     fname = param.substring(6);
+                }else if(param.startsWith(QUERY_PARAM_ALL)){
+                    all = param.substring(4);
                 }
             }
             //
             {
-                if(StringUtils.isEmpty(pversion)){
-                    sendEmqpDeployStatusMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc);
-                }else{
+                if(StringUtils.isEmpty(all)){
                     sendProfileSettingDeployMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, fname, type, version, pversion);
+                }else{
+                    sendEmqpDeployStatusMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc);
+                    String key = String.format("%s%s", endpoint, dpName);
+                    if(LeshanServer.profileMap.containsKey(key)){
+                        LeshanServer.profileMap.remove(key);
+                    }
                 }
                 //bsp deploy
                 if(type.equals(BSP_DEPLOY_NAME)) {

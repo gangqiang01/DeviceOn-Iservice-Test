@@ -31,7 +31,6 @@ package leshan.server.mqtt;
 
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.net.InetSocketAddress;
 import java.io.File;
 import java.util.Date;
 import java.util.Properties;
@@ -69,7 +68,6 @@ import org.eclipse.leshan.standalone.servlet.*;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.standalone.servlet.constant.UserRole;
 import org.eclipse.leshan.standalone.utils.*;
-import org.eclipse.leshan.util.Validate;
 import org.eclipse.leshan.server.client.ClientRegistry;
 import org.eclipse.leshan.server.client.ClientRegistryListener;
 
@@ -175,6 +173,133 @@ public class LeshanServer implements LwM2mServer {
     public ArrayBlockingQueue<SolutionAppContext> getSolutionAppQueue(){
         return solutionAppQueue;
     }
+
+    //device on
+    public static ConcurrentHashMap<String, Boolean> profileMap= new ConcurrentHashMap<String, Boolean>();
+    private ArrayBlockingQueue<DeviceOnProfileContext> profileQueue = null;
+    private ExecutorService profileExecutor = null;
+    private Semaphore profileSemaphore = null;
+
+    public ArrayBlockingQueue<DeviceOnProfileContext> getDeviceOnProfileQueue(){
+        return profileQueue;
+    }
+
+    protected DeviceOnProfileContext getDeviceOnProfileContext(){
+        DeviceOnProfileContext profileContext;
+        try {
+            profileContext = profileQueue.take();
+            return profileContext;
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    public void scheduleProfile(){
+        Thread t = new Thread(new Runnable() {
+            public void run() {
+                while (true) {
+                    final DeviceOnProfileContext deviceOnProfileContext = getDeviceOnProfileContext();
+                    while(deviceOnProfileContext != null) {
+                        boolean canWork = false;
+                        int permits = profileSemaphore.availablePermits();
+                        LOG.info("profileSemaphore(), permits="+permits);
+                        if(permits > 0)
+                            canWork = true;
+                        if (canWork) {
+                            profileExecutor.execute(new Runnable() {
+                                public void run() {// other threads
+                                    try {
+                                        doDeviceOnProfile(deviceOnProfileContext);
+                                    } catch (Throwable t) {
+                                        t.printStackTrace();
+                                    }
+                                }
+                            });
+                            break;
+                        } else {
+                            LOG.info("scheduleProfile(), deploy threads are all busy, sleep 5 seconds");
+                            try {
+                                Thread.sleep(5000);
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
+                            continue;
+                        }
+                    }
+                }
+            }
+        });
+        t.start();
+    }
+    protected  void doDeviceOnProfile(DeviceOnProfileContext deviceOnProfileContext){
+        boolean isSuc = false;
+        Date bdt = new Date();
+        Long bTimeStamp = bdt.getTime();
+        try{
+            profileSemaphore.acquire();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+            return;
+        }
+        LOG.info("deviceOnProfileContext() context="+ deviceOnProfileContext.toString());
+        String target = deviceOnProfileContext.getTarget();
+
+        String deviceId = deviceOnProfileContext.getDeviceId();
+        String dpName = deviceOnProfileContext.getTaskName();
+        String profileVersion = deviceOnProfileContext.getProfileVersion();
+        String content = deviceOnProfileContext.getContent();
+        Client client = this.getClientRegistry().get(deviceId);
+        LwM2mResponse cResponse = null;
+        if(client != null){
+            JSONObject jsonObj = new JSONObject();
+            jsonObj.put("dpname", dpName);
+            jsonObj.put("profileVersion", profileVersion);
+            jsonObj.put("content", content);
+
+            //blob
+            jsonObj.put(MSGBODYITEM, getBlobInfo());
+            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+            cResponse =  this.send(client, new WriteRequest(target,
+                    new LwM2mResource(rscId, Value.newStringValue(jsonObj.toString())), ContentFormat.TEXT, true));
+
+            if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
+                isSuc = true;
+                LOG.info("Ota profile is running , dpName="+dpName);
+            }else{
+                LOG.error("Ota profile is running , dpName="+dpName+"**error:"+ cResponse.toString());
+            }
+        }else{
+            LOG.error("Client null");
+        }
+
+        if(isSuc){
+            while(true) {
+                String mapKey = String.format("%s%s",deviceId, dpName);
+                if(profileMap.containsKey(mapKey)&& profileMap.get(mapKey)){
+                    LOG.info("profile deploying key:"+ mapKey);
+                    Date fdt = new Date();
+                    Long fTimeStamp = fdt.getTime();
+                    if(fTimeStamp - bTimeStamp > AppStatusServlet.INSTALL_TIMEOUT){
+                        break;
+                    }
+                    try {
+                        Thread.sleep(5000);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                    continue;
+                }else{
+                    // deploy is finish, can return now
+                    break;
+                }
+
+            }
+        }
+        profileSemaphore.release();
+    }
+//device on end
+
 
     protected SolutionAppContext getSolutionAppContext(){
         SolutionAppContext solutionAppContext;
@@ -1646,6 +1771,19 @@ public class LeshanServer implements LwM2mServer {
                         Executors.defaultThreadFactory(),
                         new ThreadPoolExecutor.DiscardPolicy());
         solutionAppSemaphore = new Semaphore(solutionAppThreads);
+
+        //deviceon
+        profileQueue = new ArrayBlockingQueue<DeviceOnProfileContext>(appInstQueue);
+        profileExecutor =
+                new ThreadPoolExecutor(
+                        appInstThreads+1,
+                        appInstThreads+1,
+                        3,
+                        TimeUnit.SECONDS,
+                        new LinkedBlockingQueue<Runnable>(10000),
+                        Executors.defaultThreadFactory(),
+                        new ThreadPoolExecutor.DiscardPolicy());
+        profileSemaphore = new Semaphore(appInstThreads);
     }
 
     /**
