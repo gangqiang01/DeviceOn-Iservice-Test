@@ -174,7 +174,7 @@ public class LeshanServer implements LwM2mServer {
         return solutionAppQueue;
     }
 
-    //device on
+    //device on begin
     public static ConcurrentHashMap<String, Boolean> profileMap= new ConcurrentHashMap<String, Boolean>();
     private ArrayBlockingQueue<DeviceOnProfileContext> profileQueue = null;
     private ExecutorService profileExecutor = null;
@@ -243,17 +243,18 @@ public class LeshanServer implements LwM2mServer {
             return;
         }
         LOG.info("deviceOnProfileContext() context="+ deviceOnProfileContext.toString());
-        String target = deviceOnProfileContext.getTarget();
 
         String deviceId = deviceOnProfileContext.getDeviceId();
         String dpName = deviceOnProfileContext.getTaskName();
         String profileVersion = deviceOnProfileContext.getProfileVersion();
         String content = deviceOnProfileContext.getContent();
+        String target = deviceOnProfileContext.getTarget();
         Client client = this.getClientRegistry().get(deviceId);
         LwM2mResponse cResponse = null;
         if(client != null){
             JSONObject jsonObj = new JSONObject();
             jsonObj.put("dpname", dpName);
+            jsonObj.put("target", deviceOnProfileContext.getTarget());
             jsonObj.put("profileVersion", profileVersion);
             jsonObj.put("content", content);
 

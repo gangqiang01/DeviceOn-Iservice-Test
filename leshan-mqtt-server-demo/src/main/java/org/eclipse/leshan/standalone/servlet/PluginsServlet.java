@@ -30,6 +30,8 @@ import org.eclipse.leshan.core.response.ValueResponse;
 import org.eclipse.leshan.server.LwM2mServer;
 import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.server.request.ResourceAccessException;
+import org.eclipse.leshan.standalone.grpcImpl.GrpcActionImpl;
+import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.standalone.servlet.json.*;
 import org.eclipse.leshan.standalone.utils.*;
@@ -412,6 +414,7 @@ public class PluginsServlet extends CommonServlet {
                 if(path[0].equals("batch")){
                     put_4_batchSetDeviceStatus(req, resp, parseRequestBody);
                     break;
+                    //{'cpu_usage':true,'warn':85,'error':95},{'memory_usage':true,'warn':80,'error':95},{'storage_usage':true,'warn':90,'error':97}
                 } else if(path[0].equals("batchsetthreshold")) {
                     put_4_batchSetThresholdStatus(req, resp, parseRequestBody);
                     break;
@@ -819,6 +822,16 @@ public class PluginsServlet extends CommonServlet {
         List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
         }.getType());
 
+        //deviceOn Peripherals
+        final List<Object> peripherals = new ArrayList<>();
+        JSONObject actionJson = JSONObject.fromObject(actions);
+        JSONArray  thresholdJson = actionJson.getJSONArray("set_threshold");
+        for (int i = 0;  i<thresholdJson.size(); i++){
+            if(thresholdJson.get(i).toString().contains("printer")|| thresholdJson.get(i).toString().contains("screen")){
+                JSONObject peripheralJson = JSONObject.fromObject(thresholdJson.get(i));
+                peripherals.add(peripheralJson);
+            }
+        }
         final Iterator<String> it = clientIdlist.iterator();
         Thread pluginSetup = new Thread(new Runnable() {
             @Override
@@ -826,6 +839,9 @@ public class PluginsServlet extends CommonServlet {
                 while(it.hasNext()){
                     String clientEndpoint = it.next();
                     String devname = "";
+                    //deviceOn peripherals
+                    GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                    grpcImpl.reportIthingsPeripheralMsg(peripherals.toString(), clientEndpoint);
                     int errorCode = OtaCode.NO_ERROR;
                     PluginsStatus pluginsStatus = new PluginsStatus();
                     pluginsStatus.setActions(actions);
