@@ -22,7 +22,7 @@ public class AMQPExchange {
     }
     public void send(String queueName, String msg){
         try{
-            LOG.info("send amqp msg:"+ msg);
+            LOG.info("send amqp msg:"+ msg+"**queueName:"+ queueName);
             Connection connection = connectionFactory.newConnection();
             Channel channel = connection.createChannel();
             channel.queueDeclare(queueName, true, false, false, null);

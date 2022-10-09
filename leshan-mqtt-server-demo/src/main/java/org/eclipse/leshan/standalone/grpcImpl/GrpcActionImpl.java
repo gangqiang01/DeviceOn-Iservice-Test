@@ -36,6 +36,7 @@ import java.util.Date;
 import java.util.List;
 
 import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpEventMsg;
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendProfileSettingStatusMsg;
 
 /**
  * @date ：Created in 5/16/22 6:07 PM
@@ -332,29 +333,37 @@ public class GrpcActionImpl {
                 }
             }
             return createResponce(200, deviceArray.toString());
-        } else if(tag.equals(GrpcImpl.EVENTAMQP)){
-            if(!json.has("modelName")){
-                return createResponce(500, "ModelName is empty");
-            }
-            if(!json.has("eventName")){
-                return createResponce(500, "EventName is empty");
-            }
+        } else if(tag.equals(GrpcImpl.AMQP)){
+            if(json.getString("type").equals("event")){
+                if(!json.has("modelName")){
+                    return createResponce(500, "ModelName is empty");
+                }
+                if(!json.has("eventName")){
+                    return createResponce(500, "EventName is empty");
+                }
 
-            if(!json.has("deviceName")){
-                return createResponce(500, "DeviceName is empty");
-            }
+                if(!json.has("deviceName")){
+                    return createResponce(500, "DeviceName is empty");
+                }
 
-            if(!json.has("time")){
-                return createResponce(500, "DeviceName is empty");
+                if(!json.has("time")){
+                    return createResponce(500, "Time is empty");
+                }
+                long timeTemp = new Date().getTime();
+                String modelName = json.getString("modelName");
+                String eventName = json.getString("eventName");
+                String deviceName = json.getString("deviceName");
+                if(json.has("time")){
+                    timeTemp = json.getLong("time");
+                }
+                sendEmqpEventMsg(endpoint, client.getDevName(), 1, eventName, "peripheral", eventName, client.getTz(), String.valueOf(timeTemp), modelName, deviceName);
+//            body:{"type":"peripheral","version":"1.0.0","status":1,"msgType":3}
+            }else if(json.getString("type").equals("peripheral")){
+                String version = json.getString("version");
+                int status = json.getInt("status");
+                int type = json.getInt("msgType");
+                sendProfileSettingStatusMsg(endpoint,  status, client.getTz(), String.valueOf(new Date().getTime()), version, type);
             }
-            long timeTemp = new Date().getTime();
-            String modelName = json.getString("modelName");
-            String eventName = json.getString("eventName");
-            String deviceName = json.getString("deviceName");
-            if(json.has("time")){
-                timeTemp = json.getLong("time");
-            }
-            sendEmqpEventMsg(endpoint, client.getDevName(), 1, eventName, "peripheral", eventName, client.getTz(), String.valueOf(timeTemp), modelName, deviceName);
             return createResponce(200, "");
         }else{
             resp = createResponce(500, "Tag error");

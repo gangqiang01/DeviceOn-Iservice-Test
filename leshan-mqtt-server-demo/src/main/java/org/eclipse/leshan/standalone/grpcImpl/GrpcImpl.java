@@ -44,7 +44,7 @@ public class GrpcImpl extends org.eclipse.leshan.standalone.grpc.ISyncGrpc.ISync
             VERIFYTOKEN = "verifyToken",
             LOGIN = "login",
             PARENTDEVICE = "allEdgesWithOnline",
-            EVENTAMQP = "eventAmqp",
+            AMQP = "amqp",
     //AppHub send msg to Ithings
             ITHINGSMSGALERT = "alert",
             ITHINGSMSGPERIPHERAL = "deviceOnPeripheral";

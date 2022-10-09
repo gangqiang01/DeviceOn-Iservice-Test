@@ -13,23 +13,12 @@ import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.*;
  * @description：
  */
 public class AMQPSender {
-    public static void sendProfileSettingStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target, String tz, String tc, String version, int type){
+    public static void sendProfileSettingStatusMsg(String endpoint, int status, String tz, String tc, String version, int type){
         //report deviceon
-        int handleCode = 0;
-        if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS|| errorcode == 208){
-            handleCode = 200;
-        }else if(updstatus == OtaCode.OTA_UPDATE_STATUS_FAIL){
-            handleCode = 500;
-        }
 
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
-        json.put("taskName", dpName);
-        json.put("handleCode", handleCode);
-        json.put("errorCode", errorcode);
-        json.put("handleMsg", "");
-        json.put("handleTz", new Date().getTime());
-        json.put("actionCode", target);
+        json.put("status", status);
         json.put("tz",tz);
         json.put("tc", tc);
         json.put("type", type);
