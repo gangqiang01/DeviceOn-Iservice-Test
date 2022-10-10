@@ -23,6 +23,7 @@ public class MessageBuilder {
     public static String callback_queue_name = "callback_notice";
     public static String profile_setting_status = "profile_setting_status";
     public static String profile_setting_deploy = "profile_setting_deploy";
+    public static String profile_setting_undeploy = "profile_setting_undeploy";
 
 
     public String getRequestMsg(String deviceId, JSONObject agentMessageJson){

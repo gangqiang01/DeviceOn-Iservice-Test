@@ -56,6 +56,10 @@ public class HeartBeatResource extends MQTTResource {
                 ConcurrentHashMap<String, String> hbMaintainMap =  hbMaintain.getMaintainMap();
                 //not add hbMaintainMap when first receive heart beat
                 ClientDevice device = clientDeviceBean.getClientDeviceByEp(endpoint);
+                if(device == null){
+                    exchange.respond(ResponseCode.BAD_REQUEST, "Device does not exist");
+                    return;
+                }
                 if(hbMaintainMap.containsKey(endpoint)&& !device.getIsOnline()){
                    boolean res = clientDeviceBean.setOnlineClientDeviceByEp(endpoint);
                     //grpc

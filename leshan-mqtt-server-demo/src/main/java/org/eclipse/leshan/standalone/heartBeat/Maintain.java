@@ -11,6 +11,8 @@ import org.slf4j.LoggerFactory;
 import java.util.Date;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpEventMsg;
+
 /**
  * @date ：Created in 11/22/19 11:01 AM
  * @description：maintain heartbeat
@@ -71,7 +73,8 @@ public class Maintain implements Runnable {
                     if(timeout > HEARTBEAT_TIMEOUT){
                         maintainMap.remove(endpoint);
                         ClientDevice device = clientDeviceBean.getClientDeviceByEp(endpoint);
-//                        LOG.info("[maintain heartbeat]set offline, endpointId = " + endpoint);
+                        LOG.info("[maintain heartbeat]set offline, endpointId = " + endpoint);
+                        sendEmqpEventMsg(device.getEndpoint(), device.getDevName(), 4, device.getDevName()+" offline", "info", "offline",  device.getTz(),  String.valueOf(new Date().getTime()), device.getDevName(), "");
                         clientRegistry.deregisterClientByEp(endpoint);
                         GrpcImpl grpcImpl = GrpcImpl.getInstance();
                         grpcImpl.reportAgentState(endpoint, "offline", device.getDevName());

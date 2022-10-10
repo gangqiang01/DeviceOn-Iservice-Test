@@ -265,9 +265,27 @@ public class LeshanServer implements LwM2mServer {
                     new LwM2mResource(rscId, Value.newStringValue(jsonObj.toString())), ContentFormat.TEXT, true));
 
             if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
+                //set all tsBegin
                 isSuc = true;
-                LOG.info("Ota profile is running , dpName="+dpName);
+                LOG.info("Ota profile() is running , devId="+deviceId);
+
             }else{
+                int errorcode = OtaCode.NO_ERROR;
+                if (cResponse == null) {
+                    errorcode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                    LOG.error("Deploy DeviceOnProfile() error: response null , devId="+deviceId);
+                }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
+                    errorcode = OtaCode.NOT_SUPPORT;
+                    LOG.error("Deploy DeviceOnProfile()  error: get fail resp not support, devId="+deviceId);
+                }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
+                    errorcode =  OtaCode.ERROR_REQUEST_TIMEOUT;
+                    LOG.error("Deploy DeviceOnProfile()  error: get fail request timeout, devId="+deviceId);
+                }else{
+                    errorcode = OtaCode.ERROR_INITIAL_PHASE;
+                    // it is sure fail, so update status to fail
+                    LOG.error("Deploy DeviceOnProfile()  error: get fail resp , devId="+deviceId);
+                }
+                sendEmqpDeployStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()));
                 LOG.error("Ota profile is running , dpName="+dpName+"**error:"+ cResponse.toString());
             }
         }else{

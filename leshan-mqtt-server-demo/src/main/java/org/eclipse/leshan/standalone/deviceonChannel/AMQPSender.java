@@ -55,7 +55,12 @@ public class AMQPSender {
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
-        amqpExchange.send(profile_setting_deploy, msg);
+        if(target.equals("/40004/0/30002")||target.equals("/50001/0/30002")|| target.equals("/60001/0/30002")){
+            amqpExchange.send(profile_setting_undeploy, msg);
+        }else{
+            amqpExchange.send(profile_setting_deploy, msg);
+        }
+
     }
 
     public static void sendEmqpDeployStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target, String tz, String tc){

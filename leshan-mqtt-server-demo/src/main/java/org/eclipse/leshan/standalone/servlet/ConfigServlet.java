@@ -807,7 +807,7 @@ public class ConfigServlet extends CommonServlet {
         }
     }
 
-    private void put_1_setEmaiConfig(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException{
+    private void put_1_setEmailConfig(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException{
         String cemailserver = parseRequestBody.getReqBodyValue("cemailserver");
         String username = parseRequestBody.getReqBodyValue("username");
         String password = parseRequestBody.getReqBodyValue("password");
@@ -921,7 +921,7 @@ public class ConfigServlet extends CommonServlet {
                     put_1_setMenuByusername(req, resp, parseRequestBody);
                     break;
                 }else if(path[0].equals("setEmailConfig")){
-                    put_1_setEmaiConfig(req, resp, parseRequestBody);
+                    put_1_setEmailConfig(req, resp, parseRequestBody);
                     break;
                 }else if(path[0].equals("setSystemConfig")){
                     put_1_systemConfig(req, resp, parseRequestBody);
