@@ -269,45 +269,45 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             devBean.updateClientDevice(deviceCheck);
             grpcAlertDescription = "device online";
             //support offline deploy wordorder
-            threadPool.execute(new Runnable() {
-                @Override
-                public void run() {
-                    WorkorderStatusBean workorderStatusBean = new WorkorderStatusBean();
-                    List<WorkorderStatus> workorderStatus = workorderStatusBean.getStatusByDevIdAndIsSupOffline(endpoint, OtaCode.OTA_UPDATE_STATUS_WAITING, OtaCode.ERROR_DEVICE_OFFLINE);
-                    if(workorderStatus != null){
-                        List<WorkorderContext> wdInstallContextList = new CopyOnWriteArrayList<>();
-                        List<WorkorderContext> wdKioskContextList = new CopyOnWriteArrayList<>();
-                        List<WorkorderContext> wdBootanimationContextList = new CopyOnWriteArrayList<>();
-                        for(WorkorderStatus workorderStatus1: workorderStatus){
-
-                            WorkorderContext workorderContext = new WorkorderContext(workorderStatus1.getAddress());
-                            workorderContext.setEndpoint(workorderStatus1.getDeviceId());
-                            workorderContext.setVersionCode(workorderStatus1.getVersioncode());
-                            workorderContext.setTaskName(workorderStatus1.getTaskname());
-                            workorderContext.setTarget(workorderStatus1.getTarget());
-                            workorderContext.setPkgName(workorderStatus1.getPkgname());
-                            workorderContext.setVersionName(workorderStatus1.getVersionname());
-                            String tg = workorderStatus1.getTarget();
-                            if(tg.equals(StatusType.INSTALL_WD_TARGET)){
-                                wdInstallContextList.add(workorderContext);
-                            }else if(tg.equals(StatusType.KIOSK_WD_TARGET)){
-                                wdKioskContextList.add(workorderContext);
-                            }else{
-                                wdBootanimationContextList.add(workorderContext);
-                            }
-                        }
-                        if(wdKioskContextList.size() > 0)
-                            wdInstallContextList.addAll(wdKioskContextList);
-                        if(wdBootanimationContextList.size() > 0)
-                            wdInstallContextList.addAll(wdBootanimationContextList);
-                        boolean installRet = LeshanServer.workorderQueue.offer(wdInstallContextList);
-                        if (installRet == false ) {
-                            LOG.error("wd batch deploy error: queue offer() fail, clientId=" + endpoint);
-                            //isChecked = false;
-                        }
-                    }
-                }
-            });
+//            threadPool.execute(new Runnable() {
+//                @Override
+//                public void run() {
+//                    WorkorderStatusBean workorderStatusBean = new WorkorderStatusBean();
+//                    List<WorkorderStatus> workorderStatus = workorderStatusBean.getStatusByDevIdAndIsSupOffline(endpoint, OtaCode.OTA_UPDATE_STATUS_WAITING, OtaCode.ERROR_DEVICE_OFFLINE);
+//                    if(workorderStatus != null){
+//                        List<WorkorderContext> wdInstallContextList = new CopyOnWriteArrayList<>();
+//                        List<WorkorderContext> wdKioskContextList = new CopyOnWriteArrayList<>();
+//                        List<WorkorderContext> wdBootanimationContextList = new CopyOnWriteArrayList<>();
+//                        for(WorkorderStatus workorderStatus1: workorderStatus){
+//
+//                            WorkorderContext workorderContext = new WorkorderContext(workorderStatus1.getAddress());
+//                            workorderContext.setEndpoint(workorderStatus1.getDeviceId());
+//                            workorderContext.setVersionCode(workorderStatus1.getVersioncode());
+//                            workorderContext.setTaskName(workorderStatus1.getTaskname());
+//                            workorderContext.setTarget(workorderStatus1.getTarget());
+//                            workorderContext.setPkgName(workorderStatus1.getPkgname());
+//                            workorderContext.setVersionName(workorderStatus1.getVersionname());
+//                            String tg = workorderStatus1.getTarget();
+//                            if(tg.equals(StatusType.INSTALL_WD_TARGET)){
+//                                wdInstallContextList.add(workorderContext);
+//                            }else if(tg.equals(StatusType.KIOSK_WD_TARGET)){
+//                                wdKioskContextList.add(workorderContext);
+//                            }else{
+//                                wdBootanimationContextList.add(workorderContext);
+//                            }
+//                        }
+//                        if(wdKioskContextList.size() > 0)
+//                            wdInstallContextList.addAll(wdKioskContextList);
+//                        if(wdBootanimationContextList.size() > 0)
+//                            wdInstallContextList.addAll(wdBootanimationContextList);
+//                        boolean installRet = LeshanServer.workorderQueue.offer(wdInstallContextList);
+//                        if (installRet == false ) {
+//                            LOG.error("wd batch deploy error: queue offer() fail, clientId=" + endpoint);
+//                            //isChecked = false;
+//                        }
+//                    }
+//                }
+//            });
 
         } else{
             // add device
@@ -336,7 +336,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 for (ClientRegistryListener l : listeners) {
                     l.registered(client1);
                 }
-                websocketRegistry.reportData(endpoint, client1.getDevName(), "register", "register", "connect", 0);
+//                websocketRegistry.reportData(endpoint, client1.getDevName(), "register", "register", "connect", 0);
 
                 //report deviceon
                 if(deviceCheck == null){
@@ -374,7 +374,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             for (ClientRegistryListener l : listeners) {
                 l.updated(clientUpdated);
             }
-            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "register", "register", "connect", 0);
+//            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "register", "register", "connect", 0);
             sendEmqpEventMsg(deviceCheck.getEndpoint(), deviceCheck.getDevName(), 4, deviceCheck.getDevName()+" online", "info", "online", deviceCheck.getTz(), String.valueOf(new Date().getTime()), deviceCheck.getDevName(), "");
             return clientUpdated;
         }
@@ -403,7 +403,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             for (ClientRegistryListener l : listeners) {
                 l.unregistered(unregistered);
             }
-            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
+//            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
 
             //report deviceon offline
             sendEmqpEventMsg(unregistered.getEndpoint(), unregistered.getDevName(), 4, unregistered.getDevName()+" offline", "info", "offline",  unregistered.getTz(),  String.valueOf(new Date().getTime()), unregistered.getDevName(), "");
@@ -439,7 +439,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 for (ClientRegistryListener l : listeners) {
                     l.unregistered(unregistered);
                 }
-                websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
+//                websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
 //                LOG.info("Deregistered client: {}", unregistered);
 
                 //report deviceon offline
