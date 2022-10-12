@@ -60,154 +60,154 @@ public class AutoReportResource  extends MQTTResource {
             new ThreadPoolExecutor.DiscardPolicy());
     @Override
     public void handlePOST(MQTTExchange exchange){
-//        final Request request = exchange.getRequest();
-//
-////        LOG.info("AutoReportResource POST received : {}", request);
-//        executor.execute(new Runnable() {
-//            @Override
-//            public void run() {
-//                String endpoint = null;
-//                String appName = null;
-//                String funcId = null;
-//                String content = null, tz=null, tc = null, targetName = null, pid = null;
-//                Integer type = null;
-//                try {
-//
-//                    for (String param : getParameters(request)) {
-//                        if (param.startsWith(QUERY_PARAM_ENDPOINT)) {
-//                            endpoint = param.substring(3);
-//                        } else if (param.startsWith(QUERY_PARAM_RESNAME)) {
-//                            appName = param.substring(4);
-//                        } else if (param.startsWith(QUERY_PARAM_IDNAME)) {
-//                            funcId = param.substring(3);
-//                        } else if (param.startsWith(QUERY_PARAM_VALNAME)) {
-//                            content = param.substring(4);
-//                        } else if (param.startsWith(QUERY_PARAM_TYPE)) {
-//                            type = Integer.valueOf(param.substring(5));
-//                        }else if(param.startsWith(QUERY_PARAM_TC)){
-//                            tc = param.substring(3);
-//                        }else if(param.startsWith(QUERY_PARAM_TZ)){
-//                            tz = param.substring(3);
-//                        }else if(param.startsWith(QUERY_PARAM_TARGETNAME)){
-//                            targetName = param.substring(7);
-//                        }else if(param.startsWith(QUERY_PARAM_PID)){
-//                            pid = param.substring(4);
-//                        }
-//                    }
-//
-////            LOG.info("endpoint:"+endpoint+"; appname:"+appName+"; id:"+funcId+"; content:"+content+"type:"+type);
-//                    if(funcId.equals("overview")){
-//                        IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-//                        if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
-//                            LOG.error("Client does not exist in AppHub server");
-//                            return;
-//                        }
-//                        ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(endpoint);
-//                        long oldStatus = clientDevice.getDeviceStatus();
-//                        if(appName.equals("software")){
-//                            clientDevice.setSoftwarestatus(type);
-//                        }else if(appName.equals("hardware")){
-//                            clientDevice.setHardwarestatus(type);
-//                        }
-//                        if(clientDevice.getHardwarestatus()==1 || clientDevice.getSoftwarestatus() ==1){
-//                            clientDevice.setDeviceStatus(1);
-//                        }else if(clientDevice.getHardwarestatus()==2 || clientDevice.getSoftwarestatus() ==2){
-//                            clientDevice.setDeviceStatus(2);
-//                        }else{
-//                            clientDevice.setDeviceStatus(0);
-//                        }
-//                        boolean res = clientDeviceBean.updateClientDevice(clientDevice);
-//                        if(!res){
-//                            LOG.error("[AutoReportResource]update clientDeviceStatus error:"+ res);
-//                        }
+        final Request request = exchange.getRequest();
+
+//        LOG.info("AutoReportResource POST received : {}", request);
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                String endpoint = null;
+                String appName = null;
+                String funcId = null;
+                String content = null, tz=null, tc = null, targetName = null, pid = null;
+                Integer type = null;
+                try {
+
+                    for (String param : getParameters(request)) {
+                        if (param.startsWith(QUERY_PARAM_ENDPOINT)) {
+                            endpoint = param.substring(3);
+                        } else if (param.startsWith(QUERY_PARAM_RESNAME)) {
+                            appName = param.substring(4);
+                        } else if (param.startsWith(QUERY_PARAM_IDNAME)) {
+                            funcId = param.substring(3);
+                        } else if (param.startsWith(QUERY_PARAM_VALNAME)) {
+                            content = param.substring(4);
+                        } else if (param.startsWith(QUERY_PARAM_TYPE)) {
+                            type = Integer.valueOf(param.substring(5));
+                        }else if(param.startsWith(QUERY_PARAM_TC)){
+                            tc = param.substring(3);
+                        }else if(param.startsWith(QUERY_PARAM_TZ)){
+                            tz = param.substring(3);
+                        }else if(param.startsWith(QUERY_PARAM_TARGETNAME)){
+                            targetName = param.substring(7);
+                        }else if(param.startsWith(QUERY_PARAM_PID)){
+                            pid = param.substring(4);
+                        }
+                    }
+
+//            LOG.info("endpoint:"+endpoint+"; appname:"+appName+"; id:"+funcId+"; content:"+content+"type:"+type);
+                    if(funcId.equals("overview")){
+                        IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+                        if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
+                            LOG.error("Client does not exist in AppHub server");
+                            return;
+                        }
+                        ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(endpoint);
+                        long oldStatus = clientDevice.getDeviceStatus();
+                        if(appName.equals("software")){
+                            clientDevice.setSoftwarestatus(type);
+                        }else if(appName.equals("hardware")){
+                            clientDevice.setHardwarestatus(type);
+                        }
+                        if(clientDevice.getHardwarestatus()==1 || clientDevice.getSoftwarestatus() ==1){
+                            clientDevice.setDeviceStatus(1);
+                        }else if(clientDevice.getHardwarestatus()==2 || clientDevice.getSoftwarestatus() ==2){
+                            clientDevice.setDeviceStatus(2);
+                        }else{
+                            clientDevice.setDeviceStatus(0);
+                        }
+                        boolean res = clientDeviceBean.updateClientDevice(clientDevice);
+                        if(!res){
+                            LOG.error("[AutoReportResource]update clientDeviceStatus error:"+ res);
+                        }
 //                        long newStatus = clientDevice.getDeviceStatus();
 //                        if(oldStatus != newStatus){
 //                            String devname = clientDeviceBean.getDevnameByDevId(endpoint);
 //                            autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
-////                    websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
+//                    websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
 //                        }
-//                    }else{
-//                        //type 0: info, 1: error, 2: warning
-//                        if(appName.equals("software") || appName.equals("hardware")){
-//                            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-//                            if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
-//                                LOG.error("Client does not exist in AppHub server");
-//                                return;
-//                            }
-//                            String devname = clientDeviceBean.getDevnameByDevId(endpoint);
-//                            //report deviceon event
-//                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid);
-//
+                    }else{
+                        //type 0: info, 1: error, 2: warning
+                        if(appName.equals("software") || appName.equals("hardware")){
+                            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+                            if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
+                                LOG.error("Client does not exist in AppHub server");
+                                return;
+                            }
+                            String devname = clientDeviceBean.getDevnameByDevId(endpoint);
+                            //report deviceon event
+                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid);
+
 //                            autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
 //                            websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
-//
-//                            //grpc alert msg
+
+                            //grpc alert msg
 //                            GrpcImpl grpcImpl = GrpcImpl.getInstance();
 //                            grpcImpl.reportIthingsAlertMsg(funcId, content, switchGrpcAlertLevel(type), endpoint, devname);
-//                        }else if(appName.equals("peripheral")){
-//                            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-//                            if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
-//                                LOG.error( "Client does not exist in AppHub server");
-//                                return;
-//                            }
-//                            String[] list = content.split(" ");
-//                            for(int i = 0; i < list.length; i++){
-//                                if(list[i].contains(":")){
-//                                    String[] usb = list[i].split(":");
-//                                    UsbAnalyse usbAnalyse = new UsbAnalyse();
-//                                    String usbname= usbAnalyse.usbAnalyse(usb[0], usb[1]);
-//                                    content = content.replace(list[i], usbname);
-//                                }else{
-//                                    continue;
-//                                }
-//                            }
-//                            String devname = clientDeviceBean.getDevnameByDevId(endpoint);
-//                            //report deviceon event
-//                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid);
-//
+                        }else if(appName.equals("peripheral")){
+                            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+                            if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
+                                LOG.error( "Client does not exist in AppHub server");
+                                return;
+                            }
+                            String[] list = content.split(" ");
+                            for(int i = 0; i < list.length; i++){
+                                if(list[i].contains(":")){
+                                    String[] usb = list[i].split(":");
+                                    UsbAnalyse usbAnalyse = new UsbAnalyse();
+                                    String usbname= usbAnalyse.usbAnalyse(usb[0], usb[1]);
+                                    content = content.replace(list[i], usbname);
+                                }else{
+                                    continue;
+                                }
+                            }
+                            String devname = clientDeviceBean.getDevnameByDevId(endpoint);
+                            //report deviceon event
+                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid);
+
 //                            autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
 //                            websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
-//
-//                            //grpc alert msg
+
+                            //grpc alert msg
 //                            GrpcImpl grpcImpl = GrpcImpl.getInstance();
 //                            grpcImpl.reportIthingsAlertMsg(funcId, content, switchGrpcAlertLevel(type), endpoint, devname);
-//                        }else if(appName.equals("status")){
-//                            if(funcId.equals("isBind")){
-//                                IClientDeviceBean deviceBean = new ClientDeviceBean();
-//                                ClientDevice clientDevice = deviceBean.getClientDeviceByEp(endpoint);
-//                                String devname = clientDevice.getDevName();
-//                                if(content.equals("true")){
-//                                    clientDevice.setIsBind(true);
-//                                }else{
-//                                    clientDevice.setIsBind(false);
-//                                }
-//                                deviceBean.updateClientDevice(clientDevice);
+                        }else if(appName.equals("status")){
+                            if(funcId.equals("isBind")){
+                                IClientDeviceBean deviceBean = new ClientDeviceBean();
+                                ClientDevice clientDevice = deviceBean.getClientDeviceByEp(endpoint);
+                                String devname = clientDevice.getDevName();
+                                if(content.equals("true")){
+                                    clientDevice.setIsBind(true);
+                                }else{
+                                    clientDevice.setIsBind(false);
+                                }
+                                deviceBean.updateClientDevice(clientDevice);
 //                                autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
-//                            }
-//                        }else{
-//                            ISolutionAppBean solutionAppBean = new SolutionAppBean();
-//                            boolean isAdd = solutionAppBean.isExistSolutionAppByAppname(appName);
-//                            if(!isAdd){
-//                                LOG.error( "Solution app does not exist in AndroidDM server");
-//                                return;
-//                            }
-//                            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-//                            if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
-//                                LOG.error("Client does not exist in AndroidDM server");
-//                                return;
-//                            }
+                            }
+                        }else{
+                            ISolutionAppBean solutionAppBean = new SolutionAppBean();
+                            boolean isAdd = solutionAppBean.isExistSolutionAppByAppname(appName);
+                            if(!isAdd){
+                                LOG.error( "Solution app does not exist in AndroidDM server");
+                                return;
+                            }
+                            IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+                            if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
+                                LOG.error("Client does not exist in AndroidDM server");
+                                return;
+                            }
 //                            String devname = clientDeviceBean.getDevnameByDevId(endpoint);
 //                            autoReportRegistry.reportData(endpoint, devname, appName, funcId, content.replace("\"", "\'" ), type);
-//                        }
-//                    }
-//                } catch (NumberFormatException | IOException e) {
-//                    e.printStackTrace();
-//                } catch (Exception e) {
-//                    e.printStackTrace();
-//                }
-//            }
-//
-//        });
+                        }
+                    }
+                } catch (NumberFormatException | IOException e) {
+                    e.printStackTrace();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+
+        });
         exchange.respond(ResponseCode.CHANGED);
     }
     private List<String> getParameters(Request request) {
