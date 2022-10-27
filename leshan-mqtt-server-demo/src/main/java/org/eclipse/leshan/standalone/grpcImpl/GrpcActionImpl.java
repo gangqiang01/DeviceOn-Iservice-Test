@@ -334,7 +334,7 @@ public class GrpcActionImpl {
             }
             return createResponce(200, deviceArray.toString());
         } else if(tag.equals(GrpcImpl.AMQP)){
-            if(json.getString("type").equals("event")){
+            if(json.getString("type").equals("event")|| json.getString("type").equals("recover")){
                 if(!json.has("modelName")){
                     return createResponce(500, "ModelName is empty");
                 }
@@ -356,7 +356,12 @@ public class GrpcActionImpl {
                 if(json.has("time")){
                     timeTemp = json.getLong("time");
                 }
-                sendEmqpEventMsg(endpoint, client.getDevName(), 1, eventName, "peripheral", eventName, client.getTz(), String.valueOf(timeTemp), modelName, deviceName);
+                if(json.getString("type").equals("event")){
+                    sendEmqpEventMsg(endpoint, client.getDevName(), 1, eventName, "peripheral", eventName, client.getTz(), String.valueOf(timeTemp), deviceName, deviceName);
+                }else{
+                    sendEmqpEventMsg(endpoint, client.getDevName(), 0, eventName, "peripheral", eventName, client.getTz(), String.valueOf(timeTemp), deviceName, deviceName);
+                }
+
 //            body:{"type":"peripheral","version":"1.0.0","status":1,"msgType":3}
             }else if(json.getString("type").equals("peripheral")){
                 String version = json.getString("version");
