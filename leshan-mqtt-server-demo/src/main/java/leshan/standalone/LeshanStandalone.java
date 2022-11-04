@@ -47,6 +47,7 @@ import org.eclipse.leshan.standalone.deviceonChannel.AMQPServer;
 import org.eclipse.leshan.standalone.grpcImpl.GrpcServer;
 import org.eclipse.leshan.standalone.servlet.*;
 import org.eclipse.leshan.standalone.truelicense.VerifyLicense;
+import org.eclipse.leshan.standalone.utils.SystemUtil;
 import org.eclipse.leshan.standalone.utils.VerifyEnsaasLicense;
 import org.eclipse.leshan.standalone.utils.VerifyWpLicense;
 import org.slf4j.Logger;
@@ -327,6 +328,19 @@ public class LeshanStandalone {
                 AMQP_PORT = Integer.valueOf(properties.getProperty("AMQP_PORT").trim());
                 AMQP_USERNAME = properties.getProperty("AMQP_USERNAME").trim();
                 AMQP_PASSWORD = properties.getProperty("AMQP_PASSWORD").trim();
+
+                if(!StringUtils.isEmpty(System.getenv("AMQP_HOST"))){
+                    AMQP_HOST = System.getenv("AMQP_HOST");
+                }
+                if(!StringUtils.isEmpty(System.getenv("AMQP_PORT"))){
+                    AMQP_PORT = Integer.valueOf(System.getenv("AMQP_PORT"));
+                }
+                if(!StringUtils.isEmpty(System.getenv("AMQP_USERNAME"))){
+                    AMQP_USERNAME = System.getenv("AMQP_USERNAME");
+                }
+                if(!StringUtils.isEmpty(System.getenv("AMQP_PASSWORD"))){
+                    AMQP_PASSWORD = System.getenv("AMQP_PASSWORD");
+                }
             }
         } catch (IOException e) {
             e.printStackTrace();
