@@ -174,7 +174,8 @@ public class LeshanServer implements LwM2mServer {
         return solutionAppQueue;
     }
 
-    //device on begin
+
+    //device on begin/////////////////////////////////////
     public static ConcurrentHashMap<String, Boolean> profileMap= new ConcurrentHashMap<String, Boolean>();
     private ArrayBlockingQueue<DeviceOnProfileContext> profileQueue = null;
     private ExecutorService profileExecutor = null;
@@ -312,12 +313,11 @@ public class LeshanServer implements LwM2mServer {
                     // deploy is finish, can return now
                     break;
                 }
-
             }
         }
         profileSemaphore.release();
     }
-//device on end
+//device on end//////////////////////////////////////
 
 
     protected SolutionAppContext getSolutionAppContext(){

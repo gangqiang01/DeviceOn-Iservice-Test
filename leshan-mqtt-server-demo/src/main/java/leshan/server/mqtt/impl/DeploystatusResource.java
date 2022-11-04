@@ -107,8 +107,9 @@ public class DeploystatusResource  extends MQTTResource {
                     all = param.substring(4);
                 }
             }
-            //
+
             {
+                //deviceon profile
                 if(StringUtils.isEmpty(all)){
                     sendProfileSettingDeployMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, fname, type, version, pversion);
                 }else{
@@ -118,6 +119,7 @@ public class DeploystatusResource  extends MQTTResource {
                         LeshanServer.profileMap.remove(key);
                     }
                 }
+
                 //bsp deploy
                 if(type.equals(BSP_DEPLOY_NAME)) {
                     // for bsp update

@@ -121,6 +121,56 @@ public class DeviceOnServlet  extends CommonServlet{
         return;
     }
 
+    private void post_1_profile_set_value(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        final String taskname = parseRequestBody.getReqBodyValue("taskname");
+        final String deviceIdsList = parseRequestBody.getReqBodyValue("deviceIds");
+        final String target =  parseRequestBody.getReqBodyValue("target");
+        final String profileVersion = parseRequestBody.getReqBodyValue("version");
+        final String value = parseRequestBody.getReqBodyValue("value");
+        List<String> deviceIdArray = this.gson.fromJson(deviceIdsList, new TypeToken<List<String>>() {
+        }.getType());
+
+        final Iterator<String> otaIt = deviceIdArray.iterator();
+
+        Thread otaTh = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (otaIt.hasNext()){
+                    String deviceId = otaIt.next();
+                    DeviceOnProfileContext deviceOnProfileContext = new DeviceOnProfileContext();
+                    deviceOnProfileContext.setDeviceId(deviceId);
+                    deviceOnProfileContext.setTaskName(taskname);
+                    deviceOnProfileContext.setTarget(target);
+                    deviceOnProfileContext.setContent(value);
+                    deviceOnProfileContext.setProfileVersion(profileVersion);
+                    if (server instanceof LeshanServer) {
+                        boolean installRet = ((LeshanServer) server).getDeviceOnProfileQueue().offer(deviceOnProfileContext);
+                        if (installRet) {
+                            LeshanServer.profileMap.put(String.format("%s%s",deviceId, taskname), true);
+                        }else{
+                            LOG.error("Profile ota error: queue offer() fail, clientId=" + deviceId);
+                        }
+                    }else {
+                        LOG.error("[post_1_profile ota] thread:server type unknown");
+                    }
+                }
+            }
+        });
+        otaTh.start();
+
+        try{
+            Thread.sleep(3000);
+
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+        JSONObject repResult = new JSONObject();
+        repResult.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+        return;
+    }
+
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -137,6 +187,9 @@ public class DeviceOnServlet  extends CommonServlet{
                     break;
                 }else if(path[0].equals("setPeripheral")){
                     post_1_set_periptheral(req, resp, parseRequestBody);
+                    break;
+                }else if(path[0].equals("setValue")){
+                    post_1_profile_set_value(req, resp, parseRequestBody);
                     break;
                 }else {
                     resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path or parameter");
