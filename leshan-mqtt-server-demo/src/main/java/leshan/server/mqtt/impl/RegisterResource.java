@@ -58,6 +58,8 @@ public class RegisterResource extends MQTTResource {
     private static final String QUERY_PARAM_TC = "tc";
     private static final String QUERY_PARAM_IOTKEY = "iotkey";
     private static final String QUERY_PARAM_LOCATION = "location";
+    private static final String QUERY_PARAM_MODE = "mode";
+    private static final String QUERY_PARAM_TENANTID = "tenantId";
     private static final String QUERY_PARAM_ITSENABLE = "its_en";
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
 
@@ -141,7 +143,7 @@ public class RegisterResource extends MQTTResource {
         String boardName = null;
         String devname = null;
         String os = null;
-        String uid = null, iotKey = null, location = null;
+        String uid = null, iotKey = null, location = null, mode = null, tenentId = null;
         String isbind = null, tc = null, tz = null;
         String ithingsEnable = null;
         try {
@@ -187,6 +189,10 @@ public class RegisterResource extends MQTTResource {
                     location = param.substring(9);
                 }else if(param.startsWith(QUERY_PARAM_ITSENABLE)){
                     ithingsEnable = param.substring(7);
+                }else if(param.startsWith(QUERY_PARAM_TENANTID)){
+                    tenentId = param.substring(9);
+                }else if(param.startsWith(QUERY_PARAM_MODE)){
+                    mode = param.substring(5);
                 }
             }
 
@@ -228,6 +234,8 @@ public class RegisterResource extends MQTTResource {
                 client.setTz(tz);
                 client.setIotKey(iotKey);
                 client.setLocation(location);
+                client.setMode(mode);
+                client.setTenantId(tenentId);
                 if(os != null){
                     client.setOs(os);
                 }else{

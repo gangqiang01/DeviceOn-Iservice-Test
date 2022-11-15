@@ -148,7 +148,9 @@ public class AMQPSender {
             String tz,
             String tc,
             String iotKey,
-            String location){
+            String location,
+            String tenantId,
+            String mode){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
@@ -156,6 +158,8 @@ public class AMQPSender {
         json.put("boardname", boardname);
         json.put("iotKey", iotKey);
         json.put("location", location);
+        json.put("tenantId", tenantId);
+        json.put("mode", mode);
         json.put("osType", os);
         json.put("tz",tz);
         json.put("tc", tc);

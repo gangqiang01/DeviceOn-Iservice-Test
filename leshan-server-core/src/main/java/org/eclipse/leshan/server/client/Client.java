@@ -81,6 +81,8 @@ public class Client {
     private String tz;
     private String iotKey;
     private String location;
+    private String tenantId;
+    private String mode;
     private String ithingEnable;
     public String getIthingEnable(){
         return this.ithingEnable;
@@ -112,6 +114,20 @@ public class Client {
     public void setLocation(String location){
         this.location = location;
     }
+
+    public String getTenantId(){
+        return this.tenantId;
+    }
+    public void setTenantId(String tenantId){
+        this.tenantId = tenantId;
+    }
+    public String getMode(){
+        return this.mode;
+    }
+    public void setMode(String mode){
+        this.mode = mode;
+    }
+
 
     public boolean getIsBind(){
         return this.isBind;

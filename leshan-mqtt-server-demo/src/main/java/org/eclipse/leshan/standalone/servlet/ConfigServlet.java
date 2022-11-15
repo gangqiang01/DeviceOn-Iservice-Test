@@ -591,6 +591,8 @@ public class ConfigServlet extends CommonServlet {
         JSONObject json = new JSONObject();
         String iotKey = parseRequestBody.getReqBodyValue("iotKey");
         String location = parseRequestBody.getReqBodyValue("location");
+        String tenantId = parseRequestBody.getReqBodyValue("tenantId");
+        String mode = parseRequestBody.getReqBodyValue("mode");
         JSONArray configurationJsonArray = new JSONArray();
         JSONObject mqttJson = new JSONObject();
         IUserBean userServer = new UserBean();
@@ -642,6 +644,8 @@ public class ConfigServlet extends CommonServlet {
         mqttJson.put("sid", serverId);
         mqttJson.put("iotkey", iotKey);
         mqttJson.put("location", location);
+        mqttJson.put("tenantId", tenantId);
+        mqttJson.put("mode", mode);
         configurationJsonArray.add(mqttJson);
         json.put("services", configurationJsonArray);
         String enJson = RASUtil.encrypt(json.toString(), publicKey);

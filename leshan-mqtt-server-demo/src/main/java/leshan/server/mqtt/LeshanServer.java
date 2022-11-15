@@ -267,7 +267,12 @@ public class LeshanServer implements LwM2mServer {
 
             if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
                 //set all tsBegin
-                isSuc = true;
+                if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)){
+                    sendProfileSettingDeployMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "", "", deviceOnProfileContext.getProfileVersion());
+                }else{
+                    isSuc = true;
+                }
+
                 LOG.info("Ota profile() is running , devId="+deviceId);
 
             }else{
@@ -286,8 +291,13 @@ public class LeshanServer implements LwM2mServer {
                     // it is sure fail, so update status to fail
                     LOG.error("Deploy DeviceOnProfile()  error: get fail resp , devId="+deviceId);
                 }
-                sendEmqpDeployStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()));
-                LOG.error("Ota profile is running , dpName="+dpName+"**error:"+ cResponse.toString());
+                if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)){
+                    sendProfileSettingDeployMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "", "", deviceOnProfileContext.getProfileVersion());
+                }else{
+                    sendEmqpDeployStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                    LOG.error("Ota profile is running , dpName="+dpName+"**error:"+ cResponse.toString());
+                }
+
             }
         }else{
             LOG.error("Client null");

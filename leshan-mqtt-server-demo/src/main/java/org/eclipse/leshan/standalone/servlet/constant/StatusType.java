@@ -119,4 +119,9 @@ public class StatusType {
     static public final String CDS_STARTPLC_APP = "/80001/0/1011";
     static public final String CDS_STOPPLC_APP = "/80001/0/1012";
     static public final String CDS_PLCSTATUS_APP = "/80001/0/1013";
+
+
+//    deviceon target
+    static public final String DEVICEON_SYSTEMSETTING = "/5/1/20";
 }
+
