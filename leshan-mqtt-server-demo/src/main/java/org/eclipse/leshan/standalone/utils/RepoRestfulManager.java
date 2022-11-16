@@ -22,7 +22,7 @@ public class RepoRestfulManager {
     private String repoIp = "127.0.0.1";
     private String repoPort = "30001";
     private final String PROTOCOL = "http://";
-    private final String SRPNAME = "astore";
+    private final String SRPNAME = "apphub";
     public RepoRestfulManager(){
         String port = System.getenv("apphub_repo_port");
         if(port != null){
@@ -55,7 +55,7 @@ public class RepoRestfulManager {
 
     public String createSrptoken(){
         String url =  PROTOCOL+ repoIp+ ":"+ repoPort + "/configMap/time";
-        String skey = "androidlink/astore%#$abc";
+        String skey = "androidlink/apphub%#$abc";
         Map<String, String> setHeader = new HashMap<String, String>();
         long nowTime = System.currentTimeMillis()/1000;
         String res = HttpUtil.doGet(url, setHeader);

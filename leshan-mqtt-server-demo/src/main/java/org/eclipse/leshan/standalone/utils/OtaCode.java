@@ -35,4 +35,8 @@ public class OtaCode {
     public static int NOT_SUPPORT = 36;//old version agent is not support
     public static int ERROR_SCHEDULETIME = 40;
     public static int ERROR_EXEC_ERROR = 41;
+
+    //deviceon profile setting status
+    public static int PROFILE_SETTING_STATUS_SUCCESS = 1;
+    public static int PROFILE_SETTING_STATUS_FAIL = 0;
 }

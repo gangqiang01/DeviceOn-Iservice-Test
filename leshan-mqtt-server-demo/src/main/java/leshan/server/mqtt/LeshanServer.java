@@ -268,7 +268,7 @@ public class LeshanServer implements LwM2mServer {
             if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
                 //set all tsBegin
                 if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)){
-                    sendProfileSettingDeployMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "", "", deviceOnProfileContext.getProfileVersion());
+                    sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_SUCCESS, client.getTz(), String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4);
                 }else{
                     isSuc = true;
                 }
@@ -292,9 +292,9 @@ public class LeshanServer implements LwM2mServer {
                     LOG.error("Deploy DeviceOnProfile()  error: get fail resp , devId="+deviceId);
                 }
                 if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)){
-                    sendProfileSettingDeployMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "", "", deviceOnProfileContext.getProfileVersion());
+                    sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, client.getTz(), String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4);
                 }else{
-                    sendEmqpDeployStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                    sendProfileSettingDeployMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "", "", deviceOnProfileContext.getProfileVersion());
                     LOG.error("Ota profile is running , dpName="+dpName+"**error:"+ cResponse.toString());
                 }
 
@@ -676,18 +676,6 @@ public class LeshanServer implements LwM2mServer {
         t.start();
     }
     public static  String getBlobInfo(){
-        IUserBean userServer = new UserBean();
-        List<User> users = userServer.getUserByRole(UserRole.ADMINISTRATOR.ordinal());
-        if(users ==null){
-            LOG.error("Admin user is empty");
-            return null;
-        }
-        User u = users.get(0);
-        if(u == null){
-            LOG.error("User is illegal");
-            return null;
-        }
-
         RepoRestfulManager repoRestfulManager = new RepoRestfulManager();
         String resp = repoRestfulManager.doGet("/configMap");
         if(resp == null){
@@ -1245,7 +1233,7 @@ public class LeshanServer implements LwM2mServer {
                 if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
                     sendEmqpDeployStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()));
                 }else{
-                    sendProfileSettingStatusMsg(clientEndpoint, 1,  client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType());
+                    sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_SUCCESS,  client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType());
                 }
 
                 LOG.info("[doPluginsScheduleSetup] is success , devId="+clientEndpoint+","+"taskname="+taskname);
@@ -1273,7 +1261,7 @@ public class LeshanServer implements LwM2mServer {
                 if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
                     sendEmqpDeployStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()));
                 }else{
-                    sendProfileSettingStatusMsg(clientEndpoint, 0 , client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType());
+                    sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_FAIL , client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType());
                 }
 
                 pluginsStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
