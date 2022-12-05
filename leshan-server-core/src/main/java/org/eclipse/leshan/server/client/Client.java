@@ -90,6 +90,15 @@ public class Client {
     public void setIthingEnable(String ithingEnable){
         this.ithingEnable = ithingEnable;
     }
+
+    private String battery;
+    public String getBattery(){
+        return this.battery;
+    }
+    public void setBattery(String battery){
+        this.battery = battery;
+    }
+
     public String getTc(){
         return this.tc;
     }

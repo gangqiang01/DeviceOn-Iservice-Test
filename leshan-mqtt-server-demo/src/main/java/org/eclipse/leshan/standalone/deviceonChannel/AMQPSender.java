@@ -150,7 +150,8 @@ public class AMQPSender {
             String iotKey,
             String location,
             String tenantId,
-            String mode){
+            String mode,
+            String battery){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
@@ -163,6 +164,11 @@ public class AMQPSender {
         json.put("osType", os);
         json.put("tz",tz);
         json.put("tc", tc);
+        if(battery!= null&& battery.equals("true")){
+            json.put("battery", true);
+        }else{
+            json.put("battery", false);
+        }
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);

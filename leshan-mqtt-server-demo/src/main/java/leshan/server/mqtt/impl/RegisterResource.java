@@ -61,6 +61,7 @@ public class RegisterResource extends MQTTResource {
     private static final String QUERY_PARAM_MODE = "mode";
     private static final String QUERY_PARAM_TENANTID = "tenantId";
     private static final String QUERY_PARAM_ITSENABLE = "its_en";
+    private static final String QUERY_PARAM_BATTERY = "bat";
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
 
     public static final String RESOURCE_NAME = "rd";
@@ -145,7 +146,7 @@ public class RegisterResource extends MQTTResource {
         String os = null;
         String uid = null, iotKey = null, location = null, mode = null, tenentId = null;
         String isbind = null, tc = null, tz = null;
-        String ithingsEnable = null;
+        String ithingsEnable = null, battery = null;
         try {
 
             for (String param : getParameters(request)) {
@@ -193,6 +194,8 @@ public class RegisterResource extends MQTTResource {
                     tenentId = param.substring(9);
                 }else if(param.startsWith(QUERY_PARAM_MODE)){
                     mode = param.substring(5);
+                }else if(param.startsWith(QUERY_PARAM_BATTERY)){
+                    battery = param.substring(4);
                 }
             }
 
@@ -241,6 +244,8 @@ public class RegisterResource extends MQTTResource {
                 }else{
                     client.setOs("android");
                 }
+
+                client.setBattery(battery);
 //                LOG.info("New registered client: {}", client);
                 ret = clientRegistry.registerClient(client);
 
