@@ -4,8 +4,6 @@ package leshan.server.mqtt.impl;
 import com.advantech.mdm.dbmger.bean.*;
 import com.advantech.mdm.dbmger.entity.*;
 
-import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
-
 import com.advantech.mdm.dbmger.intf.IDeviceDeployFileStatusBean;
 import com.advantech.mdm.dbmger.intf.IWorkorderStatusBean;
 import com.auth0.jwt.internal.org.apache.commons.lang3.StringUtils;
@@ -15,7 +13,6 @@ import com.ibm.mqttv3.binding.MQTTResource;
 import leshan.server.mqtt.LeshanServer;
 import org.eclipse.leshan.standalone.utils.LockObject;
 
-import org.eclipse.leshan.standalone.utils.OtaCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,7 +27,7 @@ import com.advantech.mdm.dbmger.intf.IDeviceUpgradeStatusBean;
 
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 
-import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpDeployStatusMsg;
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpCallBackStatusMsg;
 import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendProfileSettingDeployMsg;
 
 /**
@@ -54,6 +51,7 @@ public class DeploystatusResource  extends MQTTResource {
     private static final String QUERY_PARAM_ALL = "all";
 
     private static final String QUERY_PARAM_TARGET = "target=";
+    private static final String QUERY_PARAM_EXTRA = "extra";
 
     public DeploystatusResource() {
         super(RESOURCE_NAME);
@@ -69,12 +67,11 @@ public class DeploystatusResource  extends MQTTResource {
         String dpName = null;
         String type = null;
         String version = null;
-        String target = null, tz=null, tc = null, fname = null, pversion = null, all=null;
+        String target = null, tz=null, tc = null, fname = null, pversion = null, all=null, extra = null;
         int status = 0;
         int updstatus = 0;
         int errorcode = 0;
         boolean ret = false;
-        
 
         try {
 
@@ -105,15 +102,17 @@ public class DeploystatusResource  extends MQTTResource {
                     fname = param.substring(6);
                 }else if(param.startsWith(QUERY_PARAM_ALL)){
                     all = param.substring(4);
+                }else if(param.startsWith(QUERY_PARAM_EXTRA)){
+                    extra = param.substring(6);
                 }
             }
 
             {
                 //deviceon profile
                 if(StringUtils.isEmpty(all)){
-                    sendProfileSettingDeployMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, fname, type, version, pversion);
+                    sendProfileSettingDeployMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, fname, type, version, pversion, extra);
                 }else{
-                    sendEmqpDeployStatusMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc);
+                    sendEmqpCallBackStatusMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc);
                     String key = String.format("%s%s", endpoint, dpName);
                     if(LeshanServer.profileMap.containsKey(key)){
                         LeshanServer.profileMap.remove(key);

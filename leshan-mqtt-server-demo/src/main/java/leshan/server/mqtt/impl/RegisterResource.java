@@ -7,8 +7,11 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Date;
 
+import com.advantech.mdm.dbmger.bean.ClientDeviceBean;
 import com.advantech.mdm.dbmger.bean.UserBean;
+import com.advantech.mdm.dbmger.entity.ClientDevice;
 import com.advantech.mdm.dbmger.entity.User;
+import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
 import com.advantech.mdm.dbmger.intf.IUserBean;
 import org.eclipse.leshan.LinkObject;
 import org.eclipse.leshan.standalone.heartBeat.Maintain;
@@ -19,6 +22,7 @@ import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.server.client.ClientRegistry;
 import org.eclipse.leshan.server.client.ClientUpdate;
 
+import org.eclipse.leshan.util.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -62,6 +66,7 @@ public class RegisterResource extends MQTTResource {
     private static final String QUERY_PARAM_TENANTID = "tenantId";
     private static final String QUERY_PARAM_ITSENABLE = "its_en";
     private static final String QUERY_PARAM_BATTERY = "bat";
+    private static final String QUERY_PARAM_RESOURCE = "src";
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
 
     public static final String RESOURCE_NAME = "rd";
@@ -146,7 +151,7 @@ public class RegisterResource extends MQTTResource {
         String os = null;
         String uid = null, iotKey = null, location = null, mode = null, tenentId = null;
         String isbind = null, tc = null, tz = null;
-        String ithingsEnable = null, battery = null;
+        String ithingsEnable = null, battery = null, resource = null;
         try {
 
             for (String param : getParameters(request)) {
@@ -196,6 +201,8 @@ public class RegisterResource extends MQTTResource {
                     mode = param.substring(5);
                 }else if(param.startsWith(QUERY_PARAM_BATTERY)){
                     battery = param.substring(4);
+                }else if(param.startsWith(QUERY_PARAM_RESOURCE)){
+                    resource = param.substring(4);
                 }
             }
 
@@ -204,6 +211,14 @@ public class RegisterResource extends MQTTResource {
             if (endpoint == null || endpoint.isEmpty()) {
                 exchange.respond(ResponseCode.BAD_REQUEST, "Client must specify an endpoint identifier");
             } else {
+                if(resource!= null&& resource.equals("conf")){
+                    IClientDeviceBean devBean = new ClientDeviceBean();
+                    ClientDevice device = devBean.getClientDeviceByEp(endpoint);
+                    if(device == null){
+                        exchange.respond(ResponseCode.UNAUTHORIZED, "clear config");
+                        return;
+                    }
+                }
                 // register
                 String registrationId = RegisterResource.createRegistrationId();
                 byte[] objects = getObjects(request);

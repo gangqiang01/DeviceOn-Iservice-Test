@@ -28,12 +28,26 @@ public class AMQPSender {
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
         amqpExchange.send(profile_setting_status, msg);
     }
-
-    public static void sendProfileSettingDeployMsg(String endpoint, String dpName, int updstatus, int errorcode, String target, String tz, String tc, String fileName, String pkgName, String version, String profileVersion){
+//profileSetting status
+    public static void sendProfileSettingDeployMsg(
+            String endpoint,
+            String dpName,
+            int updstatus,
+            int errorcode,
+            String target,
+            String tz,
+            String tc,
+            String fileName,
+            String pkgName,
+            String version,
+            String profileVersion,
+            String pkgExtraInfo){
         //report deviceon
         int handleCode = 0;
-        if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS|| errorcode == 208){
+        if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS){
             handleCode = 200;
+        }else if(errorcode == 208|| errorcode == 24){
+            handleCode = 400;
         }else if(updstatus == OtaCode.OTA_UPDATE_STATUS_FAIL){
             handleCode = 500;
         }
@@ -52,6 +66,7 @@ public class AMQPSender {
         json.put("pkgName",pkgName);
         json.put("version", version);
         json.put("profileVersion", profileVersion);
+        json.put("pkgExtraInfo", pkgExtraInfo);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
@@ -62,12 +77,14 @@ public class AMQPSender {
         }
 
     }
-
-    public static void sendEmqpDeployStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target, String tz, String tc){
+//callBack status
+    public static void sendEmqpCallBackStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target, String tz, String tc){
         //report deviceon
         int handleCode = 0;
-        if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS|| errorcode == 208){
+        if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS){
             handleCode = 200;
+        }else if(errorcode == 208|| errorcode == 24){
+            handleCode = 400;
         }else if(updstatus == OtaCode.OTA_UPDATE_STATUS_FAIL){
             handleCode = 500;
         }

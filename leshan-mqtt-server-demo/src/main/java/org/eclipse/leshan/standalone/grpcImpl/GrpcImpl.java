@@ -34,19 +34,25 @@ import java.util.concurrent.ArrayBlockingQueue;
  */
 public class GrpcImpl extends org.eclipse.leshan.standalone.grpc.ISyncGrpc.ISyncImplBase {
     public static final String  GETAGENTSTATUS = "GET_AGENT_STATUS",
-    //Ithings send msg to AppHub
+    //Ithings to AppHub msg
             CONTROL = "control",
             REPORT = "alert",
             NOTIFICATION = "notification",
             DEVICENAME = "deviceName",
             BATCHDEVICENAME = "batchDeviceName",
             DEVICETOPODATA = "deviceTopoData",
+            EDGEBYGROUPNAME = "edgeIdByGroupName",
             VERIFYTOKEN = "verifyToken",
             LOGIN = "login",
             PARENTDEVICE = "allEdgesWithOnline",
+            SUBDEVICEHEALTH = "subDeviceHealth",
+    //dashboard
+            OVERVIEW = "overview",
+            INFORMATION = "information",
             AMQP = "amqp",
     //AppHub send msg to Ithings
             ITHINGSMSGALERT = "alert",
+            DELETEEDGE = "deleteEdge",
             ITHINGSMSGPERIPHERAL = "deviceOnPeripheral";
 
     private static final Logger LOG = LoggerFactory.getLogger(GrpcImpl.class);
@@ -104,6 +110,13 @@ public class GrpcImpl extends org.eclipse.leshan.standalone.grpc.ISyncGrpc.ISync
         msg.put("edgeId", edgeId);
         reportIthingsMsg(ITHINGSMSGPERIPHERAL, msg.toString());
     }
+// send delete edge to ithings
+    public void reportIthingsDeleteEdgeMsg(String deviceId){
+        JSONObject msg = new JSONObject();
+        msg.put("edgeId", deviceId);
+        reportIthingsMsg(DELETEEDGE, msg.toString());
+    }
+
     private String switchAlertFuncId(String funcId){
         String alertName = "";
         switch (funcId){
@@ -123,13 +136,13 @@ public class GrpcImpl extends org.eclipse.leshan.standalone.grpc.ISyncGrpc.ISync
                 alertName = "Battery Usage";
                 break;
             case "usb":
-                alertName = "USB Connection Status";
+                alertName = "USB";
                 break;
             case "Process":
-                alertName = "Process Monitor";
+                alertName = "Process";
                 break;
             case "Docker":
-                alertName = "Docker Monitor";
+                alertName = "Docker";
                 break;
             case "app":
                 alertName = "App Monitor";
@@ -141,7 +154,7 @@ public class GrpcImpl extends org.eclipse.leshan.standalone.grpc.ISyncGrpc.ISync
     }
 
 //    send msg to ithings
-    private void reportIthingsMsg(String tag, String msg){
+    public void reportIthingsMsg(String tag, String msg){
         List<String> ithingsMsg = new ArrayList<>();
         ithingsMsg.add(tag);
         ithingsMsg.add(msg);
@@ -184,7 +197,7 @@ public class GrpcImpl extends org.eclipse.leshan.standalone.grpc.ISyncGrpc.ISync
                                 io.grpc.stub.StreamObserver<AppHubResponse> responseObserver) {
         AppHubResponse.Builder builder = AppHubResponse.newBuilder();
         GrpcActionImpl grpcAction = GrpcActionImpl.getInstance();
-        JSONObject result = grpcAction.actionAgent(appHubRequest.getTag(), appHubRequest.getBody());
+        JSONObject result = grpcAction.handleGrpcMsg(appHubRequest.getTag(), appHubRequest.getBody());
         builder.setStatusCode(result.getString("code"));
         builder.setMsg(result.getString("msg"));
         AppHubResponse response = builder.build();

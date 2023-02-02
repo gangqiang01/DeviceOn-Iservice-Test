@@ -4,12 +4,8 @@ package org.eclipse.leshan.standalone.grpcImpl;
 import com.advantech.mdm.dbmger.bean.*;
 import com.advantech.mdm.dbmger.entity.*;
 import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
-import com.advantech.mdm.dbmger.intf.IEventMsgBean;
-import com.advantech.mdm.dbmger.intf.IPluginsStatusBean;
-import com.fasterxml.jackson.annotation.JsonRawValue;
-import com.google.gson.JsonArray;
-import io.jsonwebtoken.Jwts;
-import leshan.server.mqtt.LeshanServer;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import leshan.server.mqtt.impl.AutoReportResource;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
@@ -19,17 +15,20 @@ import org.eclipse.leshan.ResponseCode;
 import org.eclipse.leshan.core.node.LwM2mResource;
 import org.eclipse.leshan.core.node.Value;
 import org.eclipse.leshan.core.request.ContentFormat;
+import org.eclipse.leshan.core.request.ReadParamRequest;
 import org.eclipse.leshan.core.request.WriteRequest;
 import org.eclipse.leshan.core.response.LwM2mResponse;
 import org.eclipse.leshan.server.LwM2mServer;
 import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.standalone.servlet.CommonServlet;
 import org.eclipse.leshan.standalone.servlet.constant.SystemConfigType;
+import org.eclipse.leshan.standalone.servlet.json.ResponseSerializer;
 import org.eclipse.leshan.standalone.utils.*;
 import org.eclipse.leshan.util.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.util.ArrayList;
 import java.util.Date;
@@ -46,8 +45,12 @@ public class GrpcActionImpl {
     private static final Logger LOG = LoggerFactory.getLogger(GrpcActionImpl.class);
     private  LwM2mServer server = null;
     private static volatile GrpcActionImpl instance = null;
+    private Gson gson;
     private GrpcActionImpl(LwM2mServer server){
         this.server = server;
+        GsonBuilder gsonBuilder = new GsonBuilder();
+        gsonBuilder.registerTypeHierarchyAdapter(LwM2mResponse.class, new ResponseSerializer());
+        this.gson = gsonBuilder.create();
     }
     private GrpcActionImpl(){
     }
@@ -80,18 +83,65 @@ public class GrpcActionImpl {
         json.put("msg", msg);
         return json;
     }
-    private JSONObject sendMsgToAgent(String msg, String clientEndpoint, String target){
+    private JSONObject sendMsgToAgent(String msg, String clientEndpoint, String target, String method){
         JSONObject resp = new JSONObject();
+        LwM2mResponse cResponse;
+        String responce = "";
         Client client = server.getClientRegistry().get(clientEndpoint);
-        int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
-        LwM2mResponse cResponse =  server.send(client, new WriteRequest(target,
-                new LwM2mResource(rscId, Value.newStringValue(msg)), ContentFormat.TEXT, true));
+        if(client == null) {
+            return createResponce(500, "Client is null");
+        }
+        if(method.equals("GET")){
+            ReadParamRequest request = new ReadParamRequest(target, msg);
+            cResponse = server.send(client, request);
+;
+        }else{
+            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+            cResponse =  server.send(client, new WriteRequest(target,
+                    new LwM2mResource(rscId, Value.newStringValue(msg)), ContentFormat.TEXT, true));
+        }
+
         if (cResponse == null) {
             // may success, so I can't update to fail now
             resp = createResponce(500, "Request time out");
         } else{
-            if (cResponse.getCode() == ResponseCode.CHANGED) {
+            if (cResponse.getCode().equals(ResponseCode.CHANGED)
+                    ||cResponse.getCode().equals(ResponseCode.CREATED)
+                    ||cResponse.getCode().equals(ResponseCode.DELETED)) {
                 resp = createResponce(200, "success");
+            }else if (cResponse.getCode().equals(ResponseCode.CONTENT)){
+                responce = this.gson.toJson(cResponse);
+                JSONObject respBody = JSONObject.fromObject(responce);
+                JSONObject content = respBody.getJSONObject("content");
+                JSONArray values = content.getJSONArray("values");
+                JSONObject valueJson = JSONObject.fromObject(values.get(0));
+                String value = valueJson.getString("value");
+                if(msg.indexOf("get_usb_status")>-1){
+                    JSONArray jsonArray = JSONArray.fromObject(value);
+                    List usbList = new ArrayList();
+                    try {
+                        for(int i = 0; i < jsonArray.size(); i++){
+                            JSONObject usbJson = JSONObject.fromObject(jsonArray.get(i));
+                            String usb = usbJson.getString("usb");
+                            String status = usbJson.getString("status");
+                            String[] usbData = usb.split(":");
+                            JSONObject result = new JSONObject();
+                            result.put("status", status);
+                            result.put("usb", usb);
+                            UsbAnalyse usbAnalyse = new UsbAnalyse();
+                            String vidpid = usbAnalyse.usbAnalyse(usbData[0], usbData[1]);
+                            String[] usbname = vidpid.split(":");
+                            result.put("manufacturer", usbname[0]);
+                            result.put("peripheral", usbname[1]);
+                            usbList.add(result);
+                        }
+                        value = usbList.toString();
+                    }catch (IOException e){
+                        LOG.error("Read Usb info error:"+e.getMessage());
+                        return resp = createResponce(500, "Read Usb info error");
+                    }
+                }
+                resp = createResponce(200, value);
             }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
                 resp = createResponce(500, "Not found");
             }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
@@ -116,8 +166,8 @@ public class GrpcActionImpl {
     }
 
 
-    public JSONObject actionAgent(String tag, String msg){
-        LOG.info("tag:"+tag+"##body:"+msg);
+    public JSONObject handleGrpcMsg(String tag, String msg){
+//        LOG.info("tag:"+tag+"##body:"+msg);
         JSONObject json = null, resp = null;
         String endpoint = "", action = "";
         ClientDevice client = null;
@@ -150,10 +200,10 @@ public class GrpcActionImpl {
 
             if(taction.equals("shutdown")){
                 action = "{\"pluginname\":\"devicecontrol\",\"actions\":\"{\\\"shutdown\\\":true}\"}";
-                return sendMsgToAgent(action, endpoint, "/40008/0/27601");
+                return sendMsgToAgent(action, endpoint, "/40008/0/27601", "PUT");
             }else if(taction.equals("reboot")){
                 action = "{\"pluginname\":\"devicecontrol\",\"actions\":\"{\\\"reboot\\\":true}\"}";
-                return sendMsgToAgent(action, endpoint, "/40008/0/27601");
+                return sendMsgToAgent(action, endpoint, "/40008/0/27601", "PUT");
             }
         }else if(tag.equals(GrpcImpl.REPORT)){
             int type = 0;
@@ -174,6 +224,7 @@ public class GrpcActionImpl {
             String content = json.getString("details");
             String subDeviceName = json.getString("deviceName");
             String appName = "event";
+            content = content.replaceAll("\n"," ");
             boolean res = this.reportMsg(endpoint, appName, funcId, content, type, subDeviceName);
             if(res){
                 resp = createResponce(200, "success");
