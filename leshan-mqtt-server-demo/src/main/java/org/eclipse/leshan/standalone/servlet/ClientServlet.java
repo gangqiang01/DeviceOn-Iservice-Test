@@ -40,6 +40,7 @@ import com.google.gson.reflect.TypeToken;
 import com.ibm.mqttv3.binding.Response;
 import com.ibm.mqttv3.binding.ResponseError;
 import leshan.server.mqtt.LeshanServer;
+import net.sf.json.JSON;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
 import org.apache.commons.fileupload.FileItem;
@@ -1444,6 +1445,139 @@ public class ClientServlet extends CommonServlet {
         }
 
     }
+
+    protected void put_2_deactivateDevice(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String[] path = StringUtils.split(req.getPathInfo(), '/');
+        String endpoint = path[0];
+        JSONObject repResult = new JSONObject();
+        if(endpoint == null ){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        try {
+            ClientDeviceBean deviceBean = new ClientDeviceBean();
+            ClientDevice clientDevice = deviceBean.getClientDeviceByEp(endpoint);
+            if(clientDevice.getIsOnline()) {
+                Client client = server.getClientRegistry().get(endpoint);
+                if (client != null) {
+                    int rscId = Integer.valueOf(StatusType.SLEEP_DEVICE_TARGET.substring(StatusType.SLEEP_DEVICE_TARGET.lastIndexOf("/") + 1));
+                    LwM2mResponse cResponse = server.send(client, new WriteRequest(StatusType.SLEEP_DEVICE_TARGET,
+                            new LwM2mResource(rscId, Value.newStringValue("")), ContentFormat.TEXT, true));
+                    if(cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED){
+                        clientDevice.setRunningStatus(StatusType.DEVICE_STATUS_SLEEP);
+                        if(deviceBean.updateClientDevice(clientDevice)){
+                            resp.setContentType("application/json");
+                            repResult.put("status", ResponseCode.CHANGED);
+                            resp.setStatus(HttpServletResponse.SC_OK);
+                            resp.getWriter().println(repResult);
+                            return;
+                        }else{
+                            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                            resp.getWriter().format(ResponseError.genResponseError("Deactivate device db fail")).flush();
+                            return;
+                        }
+                    }else{
+                        resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                        resp.getWriter().format(ResponseError.genResponseError("Internal server error")).flush();
+                        return;
+                    }
+                }else {
+                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                    resp.getWriter().format(ResponseError.genResponseError("No registered client with id '%s'"), endpoint).flush();
+                }
+            }else{
+                clientDevice.setRunningStatus(StatusType.DEVICE_STATUS_SLEEP);
+                if(deviceBean.updateClientDevice(clientDevice)){
+                    resp.setContentType("application/json");
+                    repResult.put("status", ResponseCode.CHANGED);
+                    resp.setStatus(HttpServletResponse.SC_OK);
+                    resp.getWriter().println(repResult);
+                    return;
+                }else{
+                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                    resp.getWriter().format(ResponseError.genResponseError("Deactivate device db fail")).flush();
+                    return;
+                }
+            }
+        } catch (IllegalArgumentException e) {
+            LOG.warn("Invalid request", e);
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().append(ResponseError.genResponseError(e.getMessage())).flush();
+        } catch (ResourceAccessException e) {
+            LOG.warn(String.format("Error accessing resource %s%s.", req.getServletPath(), req.getPathInfo()), e);
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().append(e.getMessage()).flush();
+        }
+    }
+
+    protected void put_2_activateDevice(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String[] path = StringUtils.split(req.getPathInfo(), '/');
+        String endpoint = path[0];
+        JSONObject repResult = new JSONObject();
+        if(endpoint == null ){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        try {
+            ClientDeviceBean deviceBean = new ClientDeviceBean();
+            ClientDevice clientDevice = deviceBean.getClientDeviceByEp(endpoint);
+            if(clientDevice.getIsOnline()){
+                Client client = server.getClientRegistry().get(endpoint);
+                if (client != null) {
+                    int rscId = Integer.valueOf(StatusType.AWAKEN_DEVICE_TARGET.substring(StatusType.AWAKEN_DEVICE_TARGET.lastIndexOf("/") + 1));
+                    LwM2mResponse cResponse = server.send(client, new WriteRequest(StatusType.AWAKEN_DEVICE_TARGET,
+                            new LwM2mResource(rscId, Value.newStringValue("")), ContentFormat.TEXT, true));
+
+                    if(cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED){
+                        clientDevice.setRunningStatus(StatusType.DEVICE_STATUS_AWAKEN);
+                        if(deviceBean.updateClientDevice(clientDevice)){
+                            resp.setContentType("application/json");
+                            repResult.put("status", ResponseCode.CHANGED);
+                            resp.setStatus(HttpServletResponse.SC_OK);
+                            resp.getWriter().println(repResult);
+                            return;
+                        }else{
+                            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                            resp.getWriter().format(ResponseError.genResponseError("Activate device db fail")).flush();
+                            return;
+                        }
+                    }else{
+                        resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                        resp.getWriter().format(ResponseError.genResponseError("Internal server error")).flush();
+                        return;
+                    }
+
+                }else {
+                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                    resp.getWriter().format(ResponseError.genResponseError("No registered client with id '%s'"), endpoint).flush();
+                }
+            }else{
+                clientDevice.setRunningStatus(StatusType.DEVICE_STATUS_AWAKEN);
+                if(deviceBean.updateClientDevice(clientDevice)){
+                    resp.setContentType("application/json");
+                    repResult.put("status", ResponseCode.CHANGED);
+                    resp.setStatus(HttpServletResponse.SC_OK);
+                    resp.getWriter().println(repResult);
+                    return;
+                }else{
+                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                    resp.getWriter().format(ResponseError.genResponseError("Activate device db fail")).flush();
+                    return;
+                }
+            }
+        } catch (IllegalArgumentException e) {
+            LOG.warn("Invalid request", e);
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().append(ResponseError.genResponseError(e.getMessage())).flush();
+        } catch (ResourceAccessException e) {
+            LOG.warn(String.format("Error accessing resource %s%s.", req.getServletPath(), req.getPathInfo()), e);
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().append(e.getMessage()).flush();
+        }
+
+    }
     protected void put_1_setdev2group(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
         String endpoint = parseRequestBody.getReqBodyValue("endpoint");
@@ -1972,6 +2106,10 @@ public class ClientServlet extends CommonServlet {
                 // eg: /52:54:4a:96:8d:c2/devname -- set device name
                 if("devname".equals(path[path.length - 1])){
                     put_2_setdevname(req, resp, parseRequestBody);
+                }else if(path[1].equals("deactivate")){
+                    put_2_deactivateDevice(req, resp);
+                }else if(path[1].equals("activate")){
+                    put_2_activateDevice(req, resp);
                 }
                 break;
             case 4:
@@ -4231,10 +4369,7 @@ public class ClientServlet extends CommonServlet {
     private void post_1_batchdelete(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
         String clientEndpoint = null;
-        String target = null;
-        String dpname = null, version = null, bspimageurl, comment = "";
         clientEndpoint = path[0];
-        target = StringUtils.removeStart(req.getPathInfo(), "/" + clientEndpoint);
         String endpointsJson = parseRequestBody.getReqBodyValue("endpoints");
         if (endpointsJson == null || endpointsJson.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -4246,14 +4381,23 @@ public class ClientServlet extends CommonServlet {
 
         if (endpointlist.size() == 0) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().format(ResponseError.genResponseError("Not support batch delete online devices")).flush();
+            resp.getWriter().format(ResponseError.genResponseError("The deleted device is empty")).flush();
             return;
         }
         try {
             boolean isDelete = false;
             for (String endpoint : endpointlist) {
-                ClientDeviceBean clientDevice = new ClientDeviceBean();
-                isDelete = clientDevice.deleteClientDeviceByEp(endpoint);
+                ClientDeviceBean deviceBean = new ClientDeviceBean();
+                ClientDevice device = deviceBean.getClientDeviceByEp(endpoint);
+                if (device.getIsOnline()){
+                    Client client = server.getClientRegistry().get(clientEndpoint);
+                    if (client != null) {
+                        int rscId = Integer.valueOf(StatusType.FORCE_OFFLINE_AGENT.substring(StatusType.FORCE_OFFLINE_AGENT.lastIndexOf("/") + 1));
+                        server.send(client, new WriteRequest(StatusType.FORCE_OFFLINE_AGENT,
+                                new LwM2mResource(rscId, Value.newStringValue("")), ContentFormat.TEXT, true));
+                    }
+                }
+                isDelete = deviceBean.deleteClientDeviceByEp(endpoint);
             }
             JSONObject repResult = new JSONObject();
             if (isDelete) {
@@ -5600,9 +5744,18 @@ public class ClientServlet extends CommonServlet {
     private void delete_1_deletedevice(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
         String clientEndpoint = path[0];
-        ClientDeviceBean clientDevice = new ClientDeviceBean();
         JSONObject repResult = new JSONObject();
-        Boolean isDelete = clientDevice.deleteClientDeviceByEp(clientEndpoint);
+        ClientDeviceBean deviceBean = new ClientDeviceBean();
+        ClientDevice device = deviceBean.getClientDeviceByEp(clientEndpoint);
+        if (device.getIsOnline()){
+            Client client = server.getClientRegistry().get(clientEndpoint);
+            if (client != null) {
+                int rscId = Integer.valueOf(StatusType.FORCE_OFFLINE_AGENT.substring(StatusType.FORCE_OFFLINE_AGENT.lastIndexOf("/") + 1));
+                server.send(client, new WriteRequest(StatusType.FORCE_OFFLINE_AGENT,
+                        new LwM2mResource(rscId, Value.newStringValue("")), ContentFormat.TEXT, true));
+            }
+        }
+        Boolean isDelete = deviceBean.deleteClientDeviceByEp(clientEndpoint);
         if(isDelete){
             repResult.put("status", ResponseCode.CHANGED.toString());
             resp.setStatus(HttpServletResponse.SC_OK);

@@ -11,6 +11,7 @@ import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.server.client.ClientRegistry;
 import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
 import org.eclipse.leshan.standalone.heartBeat.Maintain;
+import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,7 +58,7 @@ public class HeartBeatResource extends MQTTResource {
                 //not add hbMaintainMap when first receive heart beat
                 ClientDevice device = clientDeviceBean.getClientDeviceByEp(endpoint);
                 if(device == null){
-                    exchange.respond(ResponseCode.BAD_REQUEST, "Device does not exist");
+                    exchange.respond(ResponseCode.UNAUTHORIZED, "clear config");
                     return;
                 }
                 if(hbMaintainMap.containsKey(endpoint)&& !device.getIsOnline()){
@@ -75,10 +76,15 @@ public class HeartBeatResource extends MQTTResource {
                 Date dt = new Date();
                 Long temp = dt.getTime();
                 hbMaintainMap.put(endpoint, String.valueOf(temp));
+                if(device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_SLEEP)){
+                    exchange.respond(ResponseCode.CHANGED, "deactivated");
+                    return;
+                }else if(device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_AWAKEN)){
+                    exchange.respond(ResponseCode.CHANGED, "activate");
+                    return;
+                }
             }
             exchange.respond(ResponseCode.CHANGED);
-
-
         } catch (NumberFormatException e) {
             exchange.respond(ResponseCode.BAD_REQUEST, "Lifetime parameter must be a valid number");
         }

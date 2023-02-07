@@ -67,7 +67,15 @@ public class ClientDevice implements java.io.Serializable {
     public void setIsBind(boolean isBind){
         this.isBind = isBind;
     }
+//stop/start
+    private String runningStatus;
+    public String getRunningStatus() {
+        return runningStatus;
+    }
 
+    public void setRunningStatus(String runningStatus) {
+        this.runningStatus = runningStatus;
+    }
     public String getOs() {
         return os;
     }

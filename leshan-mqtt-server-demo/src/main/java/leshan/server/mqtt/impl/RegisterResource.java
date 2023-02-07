@@ -13,8 +13,10 @@ import com.advantech.mdm.dbmger.entity.ClientDevice;
 import com.advantech.mdm.dbmger.entity.User;
 import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
 import com.advantech.mdm.dbmger.intf.IUserBean;
+import net.sf.json.JSONObject;
 import org.eclipse.leshan.LinkObject;
 import org.eclipse.leshan.standalone.heartBeat.Maintain;
+import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.util.RandomStringUtils;
 
 import org.eclipse.leshan.core.request.BindingMode;
@@ -211,9 +213,9 @@ public class RegisterResource extends MQTTResource {
             if (endpoint == null || endpoint.isEmpty()) {
                 exchange.respond(ResponseCode.BAD_REQUEST, "Client must specify an endpoint identifier");
             } else {
+                IClientDeviceBean devBean = new ClientDeviceBean();
+                ClientDevice device = devBean.getClientDeviceByEp(endpoint);
                 if(resource!= null&& resource.equals("conf")){
-                    IClientDeviceBean devBean = new ClientDeviceBean();
-                    ClientDevice device = devBean.getClientDeviceByEp(endpoint);
                     if(device == null){
                         exchange.respond(ResponseCode.UNAUTHORIZED, "clear config");
                         return;
@@ -273,7 +275,16 @@ public class RegisterResource extends MQTTResource {
                     hbMaintainMap.put(endpoint, String.valueOf(temp));
 
 //                    createAndWriteVnctoken(endpoint);
-                    exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId());
+
+                    if(device != null){
+                        if (device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_SLEEP)){
+                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&deactivated");
+                        }else if(device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_AWAKEN)){
+                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&activate");
+                        }else{
+                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId());
+                        }
+                    }
                 } else {
                     exchange.respond(ResponseCode.BAD_REQUEST, "quantity in excess of permit");
                 }

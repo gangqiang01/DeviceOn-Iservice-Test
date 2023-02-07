@@ -35,6 +35,9 @@ public class StatusType {
     static public final String SETAPPMONITOR = "Set APP Monitor";
     static public final String SETPROCESSMONITOR = "Set Process Monitor";
     static public final String SETDOCKERMONITOR = "Set Docker Monitor";
+
+    static public final String DEVICE_STATUS_SLEEP = "sleep";
+    static public final String DEVICE_STATUS_AWAKEN = "awaken";
 //  deploy status
     final int UPDATE_STAUTS_IDLE = 0;
     final int UPDATE_STAUTS_FAIL = 1;
@@ -120,6 +123,10 @@ public class StatusType {
     static public final String CDS_STOPPLC_APP = "/80001/0/1012";
     static public final String CDS_PLCSTATUS_APP = "/80001/0/1013";
 
+    static public final String FORCE_OFFLINE_AGENT = "/40001/0/27013";
+    //The client does not send messages to server
+    static public final String SLEEP_DEVICE_TARGET = "/40001/0/27020";
+    static public final String AWAKEN_DEVICE_TARGET = "/40001/0/27021";
 
 //    deviceon target
     static public final String DEVICEON_SYSTEMSETTING = "/5/1/20";
