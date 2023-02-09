@@ -97,29 +97,29 @@ public class AutoReportResource  extends MQTTResource {
 
 //            LOG.info("endpoint:"+endpoint+"; appname:"+appName+"; id:"+funcId+"; content:"+content+"type:"+type);
                     if(funcId.equals("overview")){
-                        IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-                        if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
-                            LOG.error("Client does not exist in AppHub server");
-                            return;
-                        }
-                        ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(endpoint);
-                        long oldStatus = clientDevice.getDeviceStatus();
-                        if(appName.equals("software")){
-                            clientDevice.setSoftwarestatus(type);
-                        }else if(appName.equals("hardware")){
-                            clientDevice.setHardwarestatus(type);
-                        }
-                        if(clientDevice.getHardwarestatus()==1 || clientDevice.getSoftwarestatus() ==1){
-                            clientDevice.setDeviceStatus(1);
-                        }else if(clientDevice.getHardwarestatus()==2 || clientDevice.getSoftwarestatus() ==2){
-                            clientDevice.setDeviceStatus(2);
-                        }else{
-                            clientDevice.setDeviceStatus(0);
-                        }
-                        boolean res = clientDeviceBean.updateClientDevice(clientDevice);
-                        if(!res){
-                            LOG.error("[AutoReportResource]update clientDeviceStatus error:"+ res);
-                        }
+//                        IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+//                        if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
+//                            LOG.error("Client does not exist in AppHub server");
+//                            return;
+//                        }
+//                        ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(endpoint);
+//                        long oldStatus = clientDevice.getDeviceStatus();
+//                        if(appName.equals("software")){
+//                            clientDevice.setSoftwarestatus(type);
+//                        }else if(appName.equals("hardware")){
+//                            clientDevice.setHardwarestatus(type);
+//                        }
+//                        if(clientDevice.getHardwarestatus()==1 || clientDevice.getSoftwarestatus() ==1){
+//                            clientDevice.setDeviceStatus(1);
+//                        }else if(clientDevice.getHardwarestatus()==2 || clientDevice.getSoftwarestatus() ==2){
+//                            clientDevice.setDeviceStatus(2);
+//                        }else{
+//                            clientDevice.setDeviceStatus(0);
+//                        }
+//                        boolean res = clientDeviceBean.updateClientDevice(clientDevice);
+//                        if(!res){
+//                            LOG.error("[AutoReportResource]update clientDeviceStatus error:"+ res);
+//                        }
 //                        long newStatus = clientDevice.getDeviceStatus();
 //                        if(oldStatus != newStatus){
 //                            String devname = clientDeviceBean.getDevnameByDevId(endpoint);

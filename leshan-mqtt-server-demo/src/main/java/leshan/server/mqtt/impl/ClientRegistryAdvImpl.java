@@ -226,11 +226,11 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         DeviceGroup group = null;
 
         //license check
-        count = devBean.getOnlineClientDeviceCount();
-        if(count >= getMaxAgent()){
-            LOG.error("quantity in excess of permit");
-            return false;
-        }
+//        count = devBean.getOnlineClientDeviceCount();
+//        if(count >= getMaxAgent()){
+//            LOG.error("quantity in excess of permit");
+//            return false;
+//        }
 
         deviceCheck = devBean.getClientDeviceByEp(endpoint);
         final String grpcAlertDescription ;
