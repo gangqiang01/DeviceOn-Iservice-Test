@@ -133,27 +133,27 @@ public class LeshanStandalone {
         // init db
         initDB(username, passwd);
     	//verify wp license
-        VerifyEnsaasLicense verifyEnsaasLicense = new VerifyEnsaasLicense();
-    	boolean res = verifyEnsaasLicense.verifyWithActiveInfo();
-    	if(res == false){
-    	    LOG.info("authcode verify fail!");
-    	    //verify local license
-            boolean ret = false;
-            File file = new File(VerifyLicense.licPath);
-            if(file.exists()) {
-                ret = verifyLicense();
-                if (ret == false) {
-                    LOG.error("file license verify fail!");
-                } else {
-                    LOG.info("file license verify success!");
-                }
-            } else {
-                LOG.error("no license found!");
-            }
-        }else{
-    	    verifyEnsaasLicense.timerVerifyLicense();
-            LOG.error("authcode verify success!");
-        }
+//        VerifyEnsaasLicense verifyEnsaasLicense = new VerifyEnsaasLicense();
+//    	boolean res = verifyEnsaasLicense.verifyWithActiveInfo();
+//    	if(res == false){
+//    	    LOG.info("authcode verify fail!");
+//    	    //verify local license
+//            boolean ret = false;
+//            File file = new File(VerifyLicense.licPath);
+//            if(file.exists()) {
+//                ret = verifyLicense();
+//                if (ret == false) {
+//                    LOG.error("file license verify fail!");
+//                } else {
+//                    LOG.info("file license verify success!");
+//                }
+//            } else {
+//                LOG.error("no license found!");
+//            }
+//        }else{
+//    	    verifyEnsaasLicense.timerVerifyLicense();
+//            LOG.error("authcode verify success!");
+//        }
     	lwServer = new LeshanServer(serverId, applicationID);
     	lwServer.start();
     	lwServer.scheduleDeploy();
