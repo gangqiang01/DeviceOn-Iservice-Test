@@ -62,6 +62,8 @@ public interface IClientDeviceBean {
 	 * @return ClientDevice Object {@link ClientDevice}
 	*/
 	public ClientDevice getClientDeviceByEp(String endpoint);
+
+	public ClientDevice getClientDeviceByEpWithException(String endpoint) throws Exception;
 	public ClientDevice getClientDeviceByRegID(String registrationId);
 	public ClientDevice getClientDeviceByDevname(String devname);
 	public ClientDevice[] getClientDeviceLikeName(String devname);

@@ -214,7 +214,14 @@ public class RegisterResource extends MQTTResource {
                 exchange.respond(ResponseCode.BAD_REQUEST, "Client must specify an endpoint identifier");
             } else {
                 IClientDeviceBean devBean = new ClientDeviceBean();
-                ClientDevice device = devBean.getClientDeviceByEp(endpoint);
+                ClientDevice device = null;
+                try {
+                    device  = devBean.getClientDeviceByEpWithException(endpoint);
+                }catch (Exception e){
+                    LOG.error("Device register error:"+ e.getMessage());
+                    exchange.respond(ResponseCode.BAD_REQUEST, "Sql error");
+                    return;
+                }
                 if(resource!= null&& resource.equals("conf")){
                     if(device == null){
                         exchange.respond(ResponseCode.UNAUTHORIZED, "clear config");
@@ -291,10 +298,7 @@ public class RegisterResource extends MQTTResource {
             }
         } catch (NumberFormatException e) {
             exchange.respond(ResponseCode.BAD_REQUEST, "Lifetime parameter must be a valid number");
-        } /*catch (ClientRegistrationException e) {
-            LOG.debug("Registration failed for client " + endpoint, e);
-            exchange.respond(ResponseCode.BAD_REQUEST);
-        }*/
+        }
     }
 
     private byte[] getObjects(Request request) {

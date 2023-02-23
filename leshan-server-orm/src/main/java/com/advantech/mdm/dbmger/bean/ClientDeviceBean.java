@@ -460,6 +460,20 @@ public class ClientDeviceBean implements IClientDeviceBean{
         session.close();
 		return dev;
 	}
+
+	@Override
+	public ClientDevice getClientDeviceByEpWithException(String endpoint) throws Exception {
+		List<ClientDevice> list = new ArrayList<ClientDevice>();
+		ClientDevice dev = null;
+		if(null == endpoint || "" == endpoint)return dev;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		list = (List<ClientDevice>)session.createQuery("select d from ClientDevice d where d.endpoint=?").setString(0, endpoint).list();
+		if(list.size()>0) dev = list.get(0);
+		session.close();
+		return dev;
+	}
+
 	@Override
 	public ClientDevice getClientDeviceByRegID(String registrationId){
 		List<ClientDevice> list = new ArrayList<ClientDevice>();
