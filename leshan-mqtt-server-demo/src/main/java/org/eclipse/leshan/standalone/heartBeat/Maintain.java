@@ -71,14 +71,16 @@ public class Maintain implements Runnable {
                 if(saveTimeStamp != null){
                     Long timeout = timeStamp - Long.valueOf(saveTimeStamp);
                     if(timeout > HEARTBEAT_TIMEOUT){
-                        maintainMap.remove(endpoint);
                         ClientDevice device = clientDeviceBean.getClientDeviceByEp(endpoint);
-                        LOG.info("[maintain heartbeat]set offline, endpointId = " + endpoint);
-                        sendEmqpEventMsg(device.getEndpoint(), device.getDevName(), 4, device.getDevName()+" offline", "info", "offline",  device.getTz(),  String.valueOf(new Date().getTime()), device.getDevName(), "");
-                        clientRegistry.deregisterClientByEp(endpoint);
-                        GrpcImpl grpcImpl = GrpcImpl.getInstance();
-                        grpcImpl.reportAgentState(endpoint, "offline", device.getDevName());
-                        grpcImpl.reportIthingsAlertMsg( "Connect Status", "device abnormal offline", 2, device.getEndpoint(), device.getDevName());
+                        if(device != null&& device.getIsOnline() == true){
+                            maintainMap.remove(endpoint);
+                            LOG.info("[maintain heartbeat]set offline, endpointId = " + endpoint);
+                            sendEmqpEventMsg(device.getEndpoint(), device.getDevName(), 4, device.getDevName()+" offline", "info", "offline",  device.getTz(),  String.valueOf(new Date().getTime()), device.getDevName(), "");
+                            clientRegistry.deregisterClientByEp(endpoint);
+                            GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                            grpcImpl.reportAgentState(endpoint, "offline", device.getDevName());
+                            grpcImpl.reportIthingsAlertMsg( "Connect Status", "device abnormal offline", 2, device.getEndpoint(), device.getDevName());
+                        }
                     }
                 }
             }

@@ -233,8 +233,12 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
 //        }
 
         deviceCheck = devBean.getClientDeviceByEp(endpoint);
-        final String grpcAlertDescription ;
+        final String onlineDescription ;
+        boolean isReport = false;
         if(deviceCheck != null){
+            if(deviceCheck.getIsOnline() == false){
+                isReport = true;
+            }
             String  objectLinks = null;
             int bindingMode = bindModeToInt(client.getBindingMode());
             Gson gson = new Gson();
@@ -267,47 +271,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             // should not update: name and endpoint
             // deviceCheck.setDevName(client.getEndpoint());
             devBean.updateClientDevice(deviceCheck);
-            grpcAlertDescription = "device online";
-            //support offline deploy wordorder
-//            threadPool.execute(new Runnable() {
-//                @Override
-//                public void run() {
-//                    WorkorderStatusBean workorderStatusBean = new WorkorderStatusBean();
-//                    List<WorkorderStatus> workorderStatus = workorderStatusBean.getStatusByDevIdAndIsSupOffline(endpoint, OtaCode.OTA_UPDATE_STATUS_WAITING, OtaCode.ERROR_DEVICE_OFFLINE);
-//                    if(workorderStatus != null){
-//                        List<WorkorderContext> wdInstallContextList = new CopyOnWriteArrayList<>();
-//                        List<WorkorderContext> wdKioskContextList = new CopyOnWriteArrayList<>();
-//                        List<WorkorderContext> wdBootanimationContextList = new CopyOnWriteArrayList<>();
-//                        for(WorkorderStatus workorderStatus1: workorderStatus){
-//
-//                            WorkorderContext workorderContext = new WorkorderContext(workorderStatus1.getAddress());
-//                            workorderContext.setEndpoint(workorderStatus1.getDeviceId());
-//                            workorderContext.setVersionCode(workorderStatus1.getVersioncode());
-//                            workorderContext.setTaskName(workorderStatus1.getTaskname());
-//                            workorderContext.setTarget(workorderStatus1.getTarget());
-//                            workorderContext.setPkgName(workorderStatus1.getPkgname());
-//                            workorderContext.setVersionName(workorderStatus1.getVersionname());
-//                            String tg = workorderStatus1.getTarget();
-//                            if(tg.equals(StatusType.INSTALL_WD_TARGET)){
-//                                wdInstallContextList.add(workorderContext);
-//                            }else if(tg.equals(StatusType.KIOSK_WD_TARGET)){
-//                                wdKioskContextList.add(workorderContext);
-//                            }else{
-//                                wdBootanimationContextList.add(workorderContext);
-//                            }
-//                        }
-//                        if(wdKioskContextList.size() > 0)
-//                            wdInstallContextList.addAll(wdKioskContextList);
-//                        if(wdBootanimationContextList.size() > 0)
-//                            wdInstallContextList.addAll(wdBootanimationContextList);
-//                        boolean installRet = LeshanServer.workorderQueue.offer(wdInstallContextList);
-//                        if (installRet == false ) {
-//                            LOG.error("wd batch deploy error: queue offer() fail, clientId=" + endpoint);
-//                            //isChecked = false;
-//                        }
-//                    }
-//                }
-//            });
+            onlineDescription = "device online";
 
         } else{
             // add device
@@ -317,38 +281,39 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             deviceGroups.add(group);
             deviceUpdate.setDeviceGroups(deviceGroups);
             devBean.insertClientDevice(deviceUpdate);
-            grpcAlertDescription = "device register";
+            onlineDescription = "device register";
+            isReport = true;
         }
 
         //add event msg
 
         final Client client1 = client;
-        threadPool.execute(new Runnable() {
-            @Override
-            public void run() {
-                //grpc
-                GrpcImpl grpcImpl = GrpcImpl.getInstance();
-                if(client1.getIthingEnable()!= null&&client1.getIthingEnable().equals("true")){
-                    grpcImpl.reportAgentState(endpoint, "online", client1.getDevName());
-                }
-                grpcImpl.reportIthingsAlertMsg("Connect Status", grpcAlertDescription, 0, endpoint, client1.getDevName());
-                for (ClientRegistryListener l : listeners) {
-                    l.registered(client1);
-                }
-//                websocketRegistry.reportData(endpoint, client1.getDevName(), "register", "register", "connect", 0);
+        if(isReport){
+            threadPool.execute(new Runnable() {
+                @Override
+                public void run() {
+                    //grpc
+                    GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                    if(client1.getIthingEnable()!= null&&client1.getIthingEnable().equals("true")){
+                        grpcImpl.reportAgentState(endpoint, "online", client1.getDevName());
+                    }
+                    grpcImpl.reportIthingsAlertMsg("Connect Status", onlineDescription, 0, endpoint, client1.getDevName());
+                    for (ClientRegistryListener l : listeners) {
+                        l.registered(client1);
+                    }
+    //                websocketRegistry.reportData(endpoint, client1.getDevName(), "register", "register", "connect", 0);
 
-                //report deviceon
-                if(deviceCheck == null){
-//                    register
-                    sendEmqpRegistryMsg(endpoint, client.getDevName(), client.getAddress().getHostAddress(), client.getBoardName(),client.getOs(), client.getTz(), client.getTc(), client.getIotKey(), client.getLocation(), client.getTenantId(), client.getMode(), client.getBattery());
-                }else{
-                    //online
-                    sendEmqpEventMsg(endpoint, client.getDevName(), 4, client.getDevName()+" online", "info", "online", client.getTz(), client.getTc(), deviceCheck.getDevName(), "");
+                    //report deviceon
+                    if(deviceCheck == null){
+    //                    register
+                        sendEmqpRegistryMsg(endpoint, client.getDevName(), client.getAddress().getHostAddress(), client.getBoardName(),client.getOs(), client.getTz(), client.getTc(), client.getIotKey(), client.getLocation(), client.getTenantId(), client.getMode(), client.getBattery());
+                    }else{
+                        //online
+                        sendEmqpEventMsg(endpoint, client.getDevName(), 4, client.getDevName()+" online", "info", "online", client.getTz(), client.getTc(), deviceCheck.getDevName(), "");
+                    }
                 }
-            }
-        });
-
-
+            });
+        }
         return true;
     }
 
@@ -391,21 +356,25 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         if (deviceCheck == null) {
             return null;
         } else {
+            boolean isOnline = deviceCheck.getIsOnline();
             deviceCheck.setIsOnline(false);
             devBean.updateClientDevice(deviceCheck);
-            GrpcImpl grpcImpl = GrpcImpl.getInstance();
-            if(deviceCheck.getIthingsEnable()!= null&&deviceCheck.getIthingsEnable().equals("true")){
-                grpcImpl.reportAgentState(deviceCheck.getEndpoint(), "offline", deviceCheck.getDevName());
-            }
-            grpcImpl.reportIthingsAlertMsg( "Connect Status", "device offline", 2, deviceCheck.getEndpoint(), deviceCheck.getDevName());
             Client unregistered = this.device2Client(deviceCheck);
-            for (ClientRegistryListener l : listeners) {
-                l.unregistered(unregistered);
-            }
-//            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
+            if(isOnline){
+                GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                if(deviceCheck.getIthingsEnable()!= null&&deviceCheck.getIthingsEnable().equals("true")){
+                    grpcImpl.reportAgentState(deviceCheck.getEndpoint(), "offline", deviceCheck.getDevName());
+                }
+                grpcImpl.reportIthingsAlertMsg( "Connect Status", "device offline", 2, deviceCheck.getEndpoint(), deviceCheck.getDevName());
 
-            //report deviceon offline
-            sendEmqpEventMsg(unregistered.getEndpoint(), unregistered.getDevName(), 4, unregistered.getDevName()+" offline", "info", "offline",  unregistered.getTz(),  String.valueOf(new Date().getTime()), unregistered.getDevName(), "");
+                for (ClientRegistryListener l : listeners) {
+                    l.unregistered(unregistered);
+                }
+//            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
+                //report deviceon offline
+                sendEmqpEventMsg(unregistered.getEndpoint(), unregistered.getDevName(), 4, unregistered.getDevName()+" offline", "info", "offline",  unregistered.getTz(),  String.valueOf(new Date().getTime()), unregistered.getDevName(), "");
+            }
+
 
             return unregistered;
         }
@@ -425,24 +394,26 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             if (deviceCheck == null) {
                 return null;
             } else {
+                boolean isOnline = deviceCheck.getIsOnline();
                 deviceCheck.setIsOnline(false);
                 devBean.updateClientDevice(deviceCheck);
                 Client unregistered = this.device2Client(deviceCheck);
                 //grpc
-                GrpcImpl grpcImpl = GrpcImpl.getInstance();
-                if(deviceCheck.getIthingsEnable()!= null&&deviceCheck.getIthingsEnable().equals("true")){
-                    grpcImpl.reportAgentState(endpointId, "offline", deviceCheck.getDevName());
-                }
-                grpcImpl.reportIthingsAlertMsg("Connect Status", "device offline", 2, deviceCheck.getEndpoint(), deviceCheck.getDevName());
-                for (ClientRegistryListener l : listeners) {
-                    l.unregistered(unregistered);
-                }
-//                websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
-//                LOG.info("Deregistered client: {}", unregistered);
+                if(isOnline == true){
+                    GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                    if(deviceCheck.getIthingsEnable()!= null&&deviceCheck.getIthingsEnable().equals("true")){
+                        grpcImpl.reportAgentState(endpointId, "offline", deviceCheck.getDevName());
+                    }
+                    grpcImpl.reportIthingsAlertMsg("Connect Status", "device offline", 2, deviceCheck.getEndpoint(), deviceCheck.getDevName());
+                    for (ClientRegistryListener l : listeners) {
+                        l.unregistered(unregistered);
+                    }
+    //                websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
+    //                LOG.info("Deregistered client: {}", unregistered);
 
-                //report deviceon offline
-                sendEmqpEventMsg(endpointId, deviceCheck.getDevName(), 4, deviceCheck.getDevName()+" offline", "info", "offline", deviceCheck.getTz(), String.valueOf(new Date().getTime()), deviceCheck.getDevName(), "");
-
+                    //report deviceon offline
+                    sendEmqpEventMsg(endpointId, deviceCheck.getDevName(), 4, deviceCheck.getDevName()+" offline", "info", "offline", deviceCheck.getTz(), String.valueOf(new Date().getTime()), deviceCheck.getDevName(), "");
+                }
                 return unregistered;
             }
         }
