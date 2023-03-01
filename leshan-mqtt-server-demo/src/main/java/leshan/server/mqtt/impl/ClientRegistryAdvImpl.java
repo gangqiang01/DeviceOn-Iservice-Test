@@ -304,7 +304,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     //                websocketRegistry.reportData(endpoint, client1.getDevName(), "register", "register", "connect", 0);
 
                     //report deviceon
-                    if(deviceCheck == null){
+                    if(deviceCheck == null|| client.getResurce().equals("net")){
     //                    register
                         sendEmqpRegistryMsg(endpoint, client.getDevName(), client.getAddress().getHostAddress(), client.getBoardName(),client.getOs(), client.getTz(), client.getTc(), client.getIotKey(), client.getLocation(), client.getTenantId(), client.getMode(), client.getBattery());
                     }else{

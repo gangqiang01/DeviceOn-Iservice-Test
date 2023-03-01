@@ -98,5 +98,4 @@ public class CommonServlet extends HttpServlet
         }
         return false;
     }
-
 }

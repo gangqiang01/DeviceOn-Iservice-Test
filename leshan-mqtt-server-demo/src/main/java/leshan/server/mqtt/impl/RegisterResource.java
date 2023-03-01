@@ -252,6 +252,7 @@ public class RegisterResource extends MQTTResource {
                 client.setDevicestatus(0);
                 client.setHardwarestatus(0);
                 client.setSoftwarestatus(0);
+                client.setResurce(resource);
                 if(isbind!= null&& isbind.equals("true")){
                     client.setIsBind(true);
                 }else{

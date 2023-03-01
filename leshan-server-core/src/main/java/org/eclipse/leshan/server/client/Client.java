@@ -91,6 +91,14 @@ public class Client {
         this.ithingEnable = ithingEnable;
     }
 
+    private String resource;
+    public String getResurce(){
+        return this.resource;
+    }
+    public void setResurce(String resource){
+        this.resource = resource;
+    }
+
     private String battery;
     public String getBattery(){
         return this.battery;
