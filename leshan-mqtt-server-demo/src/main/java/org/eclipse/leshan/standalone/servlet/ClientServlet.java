@@ -4368,8 +4368,6 @@ public class ClientServlet extends CommonServlet {
 
     private void post_1_batchdelete(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
-        String clientEndpoint = null;
-        clientEndpoint = path[0];
         String endpointsJson = parseRequestBody.getReqBodyValue("endpoints");
         if (endpointsJson == null || endpointsJson.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -4390,7 +4388,7 @@ public class ClientServlet extends CommonServlet {
                 ClientDeviceBean deviceBean = new ClientDeviceBean();
                 ClientDevice device = deviceBean.getClientDeviceByEp(endpoint);
                 if (device.getIsOnline()){
-                    Client client = server.getClientRegistry().get(clientEndpoint);
+                    Client client = server.getClientRegistry().get(endpoint);
                     if (client != null) {
                         int rscId = Integer.valueOf(StatusType.FORCE_OFFLINE_AGENT.substring(StatusType.FORCE_OFFLINE_AGENT.lastIndexOf("/") + 1));
                         server.send(client, new WriteRequest(StatusType.FORCE_OFFLINE_AGENT,
