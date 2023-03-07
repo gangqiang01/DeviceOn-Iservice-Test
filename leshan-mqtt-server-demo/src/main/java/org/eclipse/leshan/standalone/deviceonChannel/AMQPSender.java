@@ -105,7 +105,7 @@ public class AMQPSender {
         amqpExchange.send(callback_queue_name, msg);
     }
 
-    public static void sendEmqpEventMsg(String endpoint, String devname, int type, String content, String appname, String funcId, String tz, String tc, String targetName, String value){
+    public static void sendEmqpEventMsg(String endpoint, String devname, int type, String content, String appname, String funcId, String tz, String tc, String targetName, String value, String agentVersion){
 //        switch appname to category
         int category = 1;
         switch (appname){
@@ -150,6 +150,7 @@ public class AMQPSender {
         json.put("ruleText","");
         json.put("tz",tz);
         json.put("tc", tc);
+        json.put("agentVersion", agentVersion);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);

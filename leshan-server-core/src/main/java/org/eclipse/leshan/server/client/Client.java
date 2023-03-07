@@ -91,6 +91,14 @@ public class Client {
         this.ithingEnable = ithingEnable;
     }
 
+    private String agentVersion;
+    public String getAgentVersion(){
+        return this.agentVersion;
+    }
+    public void setAgentVersion(String agentVersion){
+        this.agentVersion = agentVersion;
+    }
+
     private String resource;
     public String getResurce(){
         return this.resource;

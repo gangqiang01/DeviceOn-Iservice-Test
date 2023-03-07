@@ -295,7 +295,6 @@ public class LeshanServer implements LwM2mServer {
                     sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()));
                     LOG.error("Ota profile is running , dpName="+dpName+"**error:"+ cResponse.toString());
                 }
-
             }
         }else{
             LOG.error("Client null");
