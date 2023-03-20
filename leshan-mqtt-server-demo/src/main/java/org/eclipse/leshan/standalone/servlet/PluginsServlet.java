@@ -553,7 +553,7 @@ public class PluginsServlet extends CommonServlet {
         return;
 
     }
-
+    //deviceOn
     protected void put_4_batchScheduleSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
@@ -665,7 +665,7 @@ public class PluginsServlet extends CommonServlet {
 
         return;
     }
-
+//deviceOn
     protected void put_4_batchSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
@@ -794,7 +794,7 @@ public class PluginsServlet extends CommonServlet {
 
         return;
     }
-
+    //deviceOn
     protected void put_4_batchSetThresholdStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
@@ -898,7 +898,7 @@ public class PluginsServlet extends CommonServlet {
 
         return;
     }
-
+    //deviceOn
     protected void put_4_batchSetSoftwareMonitorStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");

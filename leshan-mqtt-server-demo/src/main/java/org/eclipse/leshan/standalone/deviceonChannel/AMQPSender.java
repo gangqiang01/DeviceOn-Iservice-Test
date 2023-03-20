@@ -169,7 +169,8 @@ public class AMQPSender {
             String location,
             String tenantId,
             String mode,
-            String battery){
+            String battery,
+            String agentVersion){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
@@ -182,6 +183,7 @@ public class AMQPSender {
         json.put("osType", os);
         json.put("tz",tz);
         json.put("tc", tc);
+        json.put("agentVersion", agentVersion);
         if(battery!= null&& battery.equals("true")){
             json.put("battery", true);
         }else{
