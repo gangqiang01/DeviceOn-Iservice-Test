@@ -71,6 +71,7 @@ public class RegisterResource extends MQTTResource {
     private static final String QUERY_PARAM_RESOURCE = "src";
 
     private static final String QUERY_PARAM_AGENT_VERSION = "agent_ver";
+    private static final String QUERY_PARAM_AGENT_SIGN = "signInfo";
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
 
     public static final String RESOURCE_NAME = "rd";
@@ -155,7 +156,7 @@ public class RegisterResource extends MQTTResource {
         String os = null;
         String uid = null, iotKey = null, location = null, mode = null, tenentId = null;
         String isbind = null, tc = null, tz = null;
-        String ithingsEnable = null, battery = null, resource = null, agentVersion = null;
+        String ithingsEnable = null, battery = null, resource = null, agentVersion = null, sign = null;
         try {
 
             for (String param : getParameters(request)) {
@@ -209,6 +210,9 @@ public class RegisterResource extends MQTTResource {
                     resource = param.substring(4);
                 }else if(param.startsWith(QUERY_PARAM_AGENT_VERSION)){
                     agentVersion  = param.substring(10);
+                }else if(param.startsWith(QUERY_PARAM_AGENT_SIGN)){
+                    //客户端的签名信息
+                    sign = param.substring(9);
                 }
             }
 
@@ -276,6 +280,7 @@ public class RegisterResource extends MQTTResource {
 
                 client.setBattery(battery);
                 client.setAgentVersion(agentVersion);
+                client.setSign(sign);
 //                LOG.info("New registered client: {}", client);
                 ret = clientRegistry.registerClient(client);
 

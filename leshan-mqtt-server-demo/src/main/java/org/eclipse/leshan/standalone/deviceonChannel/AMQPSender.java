@@ -105,7 +105,19 @@ public class AMQPSender {
         amqpExchange.send(callback_queue_name, msg);
     }
 
-    public static void sendEmqpEventMsg(String endpoint, String devname, int type, String content, String appname, String funcId, String tz, String tc, String targetName, String value, String agentVersion){
+    public static void sendEmqpEventMsg(
+            String endpoint,
+            String devname,
+            int type,
+            String content,
+            String appname,
+            String funcId,
+            String tz,
+            String tc,
+            String targetName,
+            String value,
+            String agentVersion,
+            String sign){
 //        switch appname to category
         int category = 1;
         switch (appname){
@@ -151,6 +163,7 @@ public class AMQPSender {
         json.put("tz",tz);
         json.put("tc", tc);
         json.put("agentVersion", agentVersion);
+        json.put("signInfo", sign);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
@@ -170,7 +183,8 @@ public class AMQPSender {
             String tenantId,
             String mode,
             String battery,
-            String agentVersion){
+            String agentVersion,
+            String sign){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
@@ -184,6 +198,7 @@ public class AMQPSender {
         json.put("tz",tz);
         json.put("tc", tc);
         json.put("agentVersion", agentVersion);
+        json.put("signInfo", sign);
         if(battery!= null&& battery.equals("true")){
             json.put("battery", true);
         }else{

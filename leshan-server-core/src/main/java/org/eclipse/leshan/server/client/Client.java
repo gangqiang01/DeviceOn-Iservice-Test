@@ -99,6 +99,14 @@ public class Client {
         this.agentVersion = agentVersion;
     }
 
+    private String sign;
+    public String getSign(){
+        return this.sign;
+    }
+    public void setSign(String sign){
+        this.sign = sign;
+    }
+
     private String resource;
     public String getResurce(){
         return this.resource;
