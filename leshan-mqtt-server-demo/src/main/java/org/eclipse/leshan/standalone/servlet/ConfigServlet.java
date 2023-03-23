@@ -85,6 +85,10 @@ public class ConfigServlet extends CommonServlet {
                 serverHost = user.getServerIp();
             }
         }
+
+        if(!StringUtils.isBlank(System.getenv("SERVER_HOST"))){
+            serverHost = System.getenv("SERVER_HOST");
+        }
  	    Properties properties = new Properties();
         FileInputStream stream = null;
         String serverId="";
@@ -156,6 +160,9 @@ public class ConfigServlet extends CommonServlet {
             if(user.getServerIp() != null && !user.getServerIp().equals("")){
                 serverHost = user.getServerIp();
             }
+        }
+        if(!StringUtils.isBlank(System.getenv("SERVER_HOST"))){
+            serverHost = System.getenv("SERVER_HOST");
         }
         Properties properties = new Properties();
         FileInputStream stream = null;
@@ -306,7 +313,9 @@ public class ConfigServlet extends CommonServlet {
             }
         }
 
-
+        if(!StringUtils.isBlank(System.getenv("SERVER_HOST"))){
+            serverHost = System.getenv("SERVER_HOST");
+        }
         JSONObject toJson = new JSONObject();
         toJson.put("serverHost",serverHost);
         toJson.put("serverPort",  LeshanStandalone.PORT);
@@ -615,6 +624,9 @@ public class ConfigServlet extends CommonServlet {
             if(user.getServerIp() != null && !user.getServerIp().equals("")){
                 serverHost = user.getServerIp();
             }
+        }
+        if(!StringUtils.isBlank(System.getenv("SERVER_HOST"))){
+            serverHost = System.getenv("SERVER_HOST");
         }
         Properties properties = new Properties();
         FileInputStream stream = null;

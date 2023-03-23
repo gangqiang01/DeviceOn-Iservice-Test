@@ -1818,6 +1818,10 @@ public class ClientServlet extends CommonServlet {
                 serverHost = user.getServerIp();
             }
         }
+
+        if(!StringUtils.isBlank(System.getenv("SERVER_HOST"))){
+            serverHost = System.getenv("SERVER_HOST");
+        }
         String terminalIp = serverHost;
         String endpoint = body.getReqBodyValue("endpoint");
         String target = body.getReqBodyValue("target");

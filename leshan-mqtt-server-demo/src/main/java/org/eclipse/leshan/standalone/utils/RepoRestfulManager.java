@@ -37,6 +37,9 @@ public class RepoRestfulManager {
                 repoIp = ip;
             }
         }
+        if(!org.apache.commons.lang.StringUtils.isBlank(System.getenv("SERVER_HOST"))){
+            repoIp = System.getenv("SERVER_HOST");
+        }
     }
     public String doGet (String path){
         String url =  PROTOCOL+ repoIp+ ":"+ repoPort+  path;
