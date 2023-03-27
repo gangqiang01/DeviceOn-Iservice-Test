@@ -13,12 +13,13 @@ import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.*;
  * @description：
  */
 public class AMQPSender {
-    public static void sendProfileSettingStatusMsg(String endpoint, int status, String tz, String tc, String version, int type){
+    public static void sendProfileSettingStatusMsg(String endpoint, int status, String tz, String tc, String version, int type, int errorcode){
         //report deviceon
 
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("status", status);
+        json.put("errorCode", errorcode);
         json.put("tz",tz);
         json.put("tc", tc);
         json.put("type", type);
