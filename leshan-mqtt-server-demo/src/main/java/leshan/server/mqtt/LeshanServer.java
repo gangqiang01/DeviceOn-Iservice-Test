@@ -824,7 +824,7 @@ public class LeshanServer implements LwM2mServer {
                              errorCode = OtaCode.ERROR_EXEC_ERROR;
                              LOG.error("workorder() error: get fail resp, exec error , devId=" + clientEndpoint);
                          }else {
-                             errorCode = OtaCode.ERROR_INITIAL_PHASE;
+                             errorCode = OtaCode.ERROR_EXEC_ERROR;
 
                             // it is sure fail, so update status to fail
                             LOG.error("workorder() error: get fail resp , devId=" + clientEndpoint);
@@ -964,7 +964,7 @@ public class LeshanServer implements LwM2mServer {
                     errorcode=OtaCode.ERROR_REQUEST_TIMEOUT;
                     LOG.error("doDeployFile() error: get fail request timeout, devId="+clientEndpoint);
                 }else {
-                    errorcode=OtaCode.ERROR_INITIAL_PHASE;
+                    errorcode=OtaCode.ERROR_EXEC_ERROR;
                     // it is sure fail, so update status to fail
                     LOG.error("doDeployFile() error: get fail resp , devId="+clientEndpoint);
                 }
@@ -1130,7 +1130,7 @@ public class LeshanServer implements LwM2mServer {
                     errorcode =  OtaCode.ERROR_REQUEST_TIMEOUT;
                     LOG.error("installApk() error: get fail request timeout, devId="+clientEndpoint);
                 }else{
-                   errorcode = OtaCode.ERROR_INITIAL_PHASE;
+                   errorcode = OtaCode.ERROR_EXEC_ERROR;
                     // it is sure fail, so update status to fail
                     LOG.error("installApk() error: get fail resp , devId="+clientEndpoint);
                 }
@@ -1333,7 +1333,7 @@ public class LeshanServer implements LwM2mServer {
 
                 }else{
                     statusCode = OtaCode.OTA_UPDATE_STATUS_FAIL;
-                    errorCode = OtaCode.ERROR_INITIAL_PHASE;
+                    errorCode = OtaCode.ERROR_EXEC_ERROR;
                     LOG.error("[doexec] error: get fail resp , devId="+clientEndpoint);
                 }
             }
@@ -1438,7 +1438,7 @@ public class LeshanServer implements LwM2mServer {
                 }else{
 
                     solutionAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                    solutionAppStatus.setErrorCode(OtaCode.ERROR_INITIAL_PHASE);
+                    solutionAppStatus.setErrorCode(OtaCode.ERROR_EXEC_ERROR);
                     Date dt = new Date();
                     solutionAppStatus.setTsEnd(dt.getTime());
                     solutionAppSatusBean.updateStatus(solutionAppStatus);
@@ -1504,8 +1504,8 @@ public class LeshanServer implements LwM2mServer {
                 } else {
                     // it is sure fail, so update status to fail
                     LOG.error("doDeploy() error: get fail resp , devId="+clientEndpoint);
-                    sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL, OtaCode.ERROR_INITIAL_PHASE,target, client.getTz(), String.valueOf(new Date().getTime()));
-                    upbean.updateStatus(clientEndpoint, dpname, type, version, 0, 1, OtaCode.ERROR_INITIAL_PHASE);
+                    sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL, OtaCode.ERROR_EXEC_ERROR,target, client.getTz(), String.valueOf(new Date().getTime()));
+                    upbean.updateStatus(clientEndpoint, dpname, type, version, 0, 1, OtaCode.ERROR_EXEC_ERROR);
                 }
             }
 

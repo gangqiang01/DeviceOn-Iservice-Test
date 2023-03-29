@@ -383,8 +383,6 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     @Override
     public Client deregisterClientByEp(String endpointId) {
         Validate.notNull(endpointId);
-        String pkgname = "connect";
-        String funcid = "deregister";
         LOG.info("Deregistering client with endpoint: {}", endpointId);
 
         IClientDeviceBean devBean = new ClientDeviceBean();

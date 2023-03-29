@@ -1459,27 +1459,31 @@ public class ClientServlet extends CommonServlet {
             ClientDeviceBean deviceBean = new ClientDeviceBean();
             ClientDevice clientDevice = deviceBean.getClientDeviceByEp(endpoint);
             if(clientDevice.getIsOnline()) {
-                Client client = server.getClientRegistry().get(endpoint);
-                if (client != null) {
-                    int rscId = Integer.valueOf(StatusType.SLEEP_DEVICE_TARGET.substring(StatusType.SLEEP_DEVICE_TARGET.lastIndexOf("/") + 1));
-                    LwM2mResponse cResponse = server.send(client, new WriteRequest(StatusType.SLEEP_DEVICE_TARGET,
-                            new LwM2mResource(rscId, Value.newStringValue("")), ContentFormat.TEXT, true));
-                    if(cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED){
-                        clientDevice.setRunningStatus(StatusType.DEVICE_STATUS_SLEEP);
-                        if(deviceBean.updateClientDevice(clientDevice)){
-                            resp.setContentType("application/json");
-                            repResult.put("status", ResponseCode.CHANGED);
-                            resp.setStatus(HttpServletResponse.SC_OK);
-                            resp.getWriter().println(repResult);
-                            return;
-                        }else{
-                            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                            resp.getWriter().format(ResponseError.genResponseError("Deactivate device db fail")).flush();
-                            return;
+                final Client client = server.getClientRegistry().get(endpoint);
+                if (clientDevice != null) {
+                    new Thread(){
+                        @Override
+                        public void run() {
+                            int rscId = Integer.valueOf(StatusType.SLEEP_DEVICE_TARGET.substring(StatusType.SLEEP_DEVICE_TARGET.lastIndexOf("/") + 1));
+                            LwM2mResponse cResponse = server.send(client, new WriteRequest(StatusType.SLEEP_DEVICE_TARGET,
+                                    new LwM2mResource(rscId, Value.newStringValue("")), ContentFormat.TEXT, true));
+                            if(cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED){
+                                LOG.info("Send deactive device success");
+                            }else{
+                                LOG.error("Send deactive device error");
+                            }
                         }
+                    }.start();
+                    clientDevice.setRunningStatus(StatusType.DEVICE_STATUS_SLEEP);
+                    if(deviceBean.updateClientDevice(clientDevice)){
+                        resp.setContentType("application/json");
+                        repResult.put("status", ResponseCode.CHANGED);
+                        resp.setStatus(HttpServletResponse.SC_OK);
+                        resp.getWriter().println(repResult);
+                        return;
                     }else{
                         resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                        resp.getWriter().format(ResponseError.genResponseError("Internal server error")).flush();
+                        resp.getWriter().format(ResponseError.genResponseError("Deactivate device db fail")).flush();
                         return;
                     }
                 }else {
@@ -1524,28 +1528,32 @@ public class ClientServlet extends CommonServlet {
             ClientDeviceBean deviceBean = new ClientDeviceBean();
             ClientDevice clientDevice = deviceBean.getClientDeviceByEp(endpoint);
             if(clientDevice.getIsOnline()){
-                Client client = server.getClientRegistry().get(endpoint);
+                final Client client = server.getClientRegistry().get(endpoint);
                 if (client != null) {
-                    int rscId = Integer.valueOf(StatusType.AWAKEN_DEVICE_TARGET.substring(StatusType.AWAKEN_DEVICE_TARGET.lastIndexOf("/") + 1));
-                    LwM2mResponse cResponse = server.send(client, new WriteRequest(StatusType.AWAKEN_DEVICE_TARGET,
-                            new LwM2mResource(rscId, Value.newStringValue("")), ContentFormat.TEXT, true));
+                    new Thread(){
+                        @Override
+                        public void run() {
+                            int rscId = Integer.valueOf(StatusType.AWAKEN_DEVICE_TARGET.substring(StatusType.AWAKEN_DEVICE_TARGET.lastIndexOf("/") + 1));
+                            LwM2mResponse cResponse = server.send(client, new WriteRequest(StatusType.AWAKEN_DEVICE_TARGET,
+                                    new LwM2mResource(rscId, Value.newStringValue("")), ContentFormat.TEXT, true));
 
-                    if(cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED){
-                        clientDevice.setRunningStatus(StatusType.DEVICE_STATUS_AWAKEN);
-                        if(deviceBean.updateClientDevice(clientDevice)){
-                            resp.setContentType("application/json");
-                            repResult.put("status", ResponseCode.CHANGED);
-                            resp.setStatus(HttpServletResponse.SC_OK);
-                            resp.getWriter().println(repResult);
-                            return;
-                        }else{
-                            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                            resp.getWriter().format(ResponseError.genResponseError("Activate device db fail")).flush();
-                            return;
+                            if(cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED){
+                                LOG.info("Send active device success");
+                            }else{
+                                LOG.error("Send active device error");
+                            }
                         }
+                    }.start();
+                    clientDevice.setRunningStatus(StatusType.DEVICE_STATUS_AWAKEN);
+                    if(deviceBean.updateClientDevice(clientDevice)){
+                        resp.setContentType("application/json");
+                        repResult.put("status", ResponseCode.CHANGED);
+                        resp.setStatus(HttpServletResponse.SC_OK);
+                        resp.getWriter().println(repResult);
+                        return;
                     }else{
                         resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                        resp.getWriter().format(ResponseError.genResponseError("Internal server error")).flush();
+                        resp.getWriter().format(ResponseError.genResponseError("Activate device db fail")).flush();
                         return;
                     }
 
