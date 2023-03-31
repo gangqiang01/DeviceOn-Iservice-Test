@@ -794,7 +794,7 @@ public class PluginsServlet extends CommonServlet {
 
         return;
     }
-    //deviceOn
+    //deviceOn set cpu memory peripheral
     protected void put_4_batchSetThresholdStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
@@ -824,14 +824,6 @@ public class PluginsServlet extends CommonServlet {
 
         //deviceOn Peripherals
         final List<Object> peripherals = new ArrayList<>();
-        JSONObject actionJson = JSONObject.fromObject(actions);
-        JSONArray  thresholdJson = actionJson.getJSONArray("set_threshold");
-        for (int i = 0;  i<thresholdJson.size(); i++){
-            if(thresholdJson.get(i).toString().contains("printer")|| thresholdJson.get(i).toString().contains("screen")){
-                JSONObject peripheralJson = JSONObject.fromObject(thresholdJson.get(i));
-                peripherals.add(peripheralJson);
-            }
-        }
         final Iterator<String> it = clientIdlist.iterator();
         Thread pluginSetup = new Thread(new Runnable() {
             @Override
@@ -840,8 +832,24 @@ public class PluginsServlet extends CommonServlet {
                     String clientEndpoint = it.next();
                     String devname = "";
                     //deviceOn peripherals
-                    GrpcImpl grpcImpl = GrpcImpl.getInstance();
-                    grpcImpl.reportIthingsPeripheralMsg(peripherals.toString(), clientEndpoint);
+                    JSONObject actionJson = JSONObject.fromObject(actions);
+                    if(actionJson.containsKey("clear_peripheral_monitor")){
+                        GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                        grpcImpl.reportIthingsCancelPeripheralMsg("", clientEndpoint);
+                    }else if(actionJson.containsKey("clear_rule")){
+                        GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                        grpcImpl.reportIthingsStopPeripheralMsg("", clientEndpoint);
+                    }else{
+                        JSONArray  thresholdJson = actionJson.getJSONArray("set_threshold");
+                        for (int i = 0;  i<thresholdJson.size(); i++){
+                            if(thresholdJson.get(i).toString().contains("printer")|| thresholdJson.get(i).toString().contains("screen")){
+                                JSONObject peripheralJson = JSONObject.fromObject(thresholdJson.get(i));
+                                peripherals.add(peripheralJson);
+                            }
+                        }
+                        GrpcImpl grpcImpl = GrpcImpl.getInstance();
+                        grpcImpl.reportIthingsPeripheralMsg(peripherals.toString(), clientEndpoint);
+                    }
                     int errorCode = OtaCode.NO_ERROR;
                     PluginsStatus pluginsStatus = new PluginsStatus();
                     pluginsStatus.setActions(actions);
@@ -898,7 +906,7 @@ public class PluginsServlet extends CommonServlet {
 
         return;
     }
-    //deviceOn
+    //deviceOn  set android appp, process docker
     protected void put_4_batchSetSoftwareMonitorStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");

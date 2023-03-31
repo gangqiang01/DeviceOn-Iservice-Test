@@ -265,7 +265,7 @@ public class LeshanServer implements LwM2mServer {
             int errorcode = OtaCode.NO_ERROR;
             if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
                 //set all tsBegin
-                if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)){
+                if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)|| target.equals(StatusType.CANCEL_DEVICEON_SYSTEMSETTING)){
                     sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_SUCCESS, client.getTz(), String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4, errorcode);
                 }else{
                     isSuc = true;
@@ -292,7 +292,7 @@ public class LeshanServer implements LwM2mServer {
                     // it is sure fail, so update status to fail
                     LOG.error("Deploy DeviceOnProfile()  error: get fail resp , devId="+deviceId);
                 }
-                if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)){
+                if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)|| target.equals(StatusType.CANCEL_DEVICEON_SYSTEMSETTING)){
                     sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, client.getTz(), String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4, errorcode);
                 }else{
                     sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()));

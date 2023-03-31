@@ -130,5 +130,6 @@ public class StatusType {
 
 //    deviceon target
     static public final String DEVICEON_SYSTEMSETTING = "/5/1/20";
+    static public final String CANCEL_DEVICEON_SYSTEMSETTING = "/5/1/21";
 }
 

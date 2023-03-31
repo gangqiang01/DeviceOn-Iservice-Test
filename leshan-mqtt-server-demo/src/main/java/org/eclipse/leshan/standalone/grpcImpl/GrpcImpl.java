@@ -53,7 +53,9 @@ public class GrpcImpl extends org.eclipse.leshan.standalone.grpc.ISyncGrpc.ISync
     //AppHub send msg to Ithings
             ITHINGSMSGALERT = "alert",
             DELETEEDGE = "deleteEdge",
-            ITHINGSMSGPERIPHERAL = "deviceOnPeripheral";
+            ITHINGSMSGPERIPHERAL = "deviceOnPeripheral",
+            CANCELITHINGSMSGPERIPHERAL = "cancelDeviceOnPeripheral",
+            STOPITHINGSMSGPERIPHERAL = "stopDeviceOnPeripheral";
 
     private static final Logger LOG = LoggerFactory.getLogger(GrpcImpl.class);
     private StreamObserver<ReportAgentState> reportObserverSend = null;
@@ -109,6 +111,20 @@ public class GrpcImpl extends org.eclipse.leshan.standalone.grpc.ISyncGrpc.ISync
         msg.put("content", content);
         msg.put("edgeId", edgeId);
         reportIthingsMsg(ITHINGSMSGPERIPHERAL, msg.toString());
+    }
+
+    public void reportIthingsCancelPeripheralMsg(String content, String edgeId){
+        JSONObject msg = new JSONObject();
+        msg.put("content", content);
+        msg.put("edgeId", edgeId);
+        reportIthingsMsg(CANCELITHINGSMSGPERIPHERAL, msg.toString());
+    }
+
+    public void reportIthingsStopPeripheralMsg(String content, String edgeId){
+        JSONObject msg = new JSONObject();
+        msg.put("content", content);
+        msg.put("edgeId", edgeId);
+        reportIthingsMsg(STOPITHINGSMSGPERIPHERAL, msg.toString());
     }
 // send delete edge to ithings
     public void reportIthingsDeleteEdgeMsg(String deviceId){
