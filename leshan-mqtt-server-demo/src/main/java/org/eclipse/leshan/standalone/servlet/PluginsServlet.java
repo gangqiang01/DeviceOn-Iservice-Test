@@ -421,6 +421,9 @@ public class PluginsServlet extends CommonServlet {
                 } else if(path[0].equals("batchsetsoftwaremonitor")) {
                     put_4_batchSetSoftwareMonitorStatus(req, resp, parseRequestBody);
                     break;
+                } else if(path[0].equals("batchsetperipheralmonitor")) {
+                    put_4_batchSetPeripheralMonitorStatus(req, resp, parseRequestBody);
+                    break;
                 } else if(path[0].equals("batchschedule")){
                     put_4_batchScheduleSetDeviceStatus(req, resp, parseRequestBody);
                     break;
@@ -662,7 +665,6 @@ public class PluginsServlet extends CommonServlet {
         repResult.put("status", ResponseCode.CHANGED);
         resp.setStatus(HttpServletResponse.SC_OK);
         resp.getWriter().println(repResult);
-
         return;
     }
 //deviceOn
@@ -798,7 +800,7 @@ public class PluginsServlet extends CommonServlet {
     protected void put_4_batchSetThresholdStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
-        final String type= StatusType.SOFTWARE_MONITOR_BATCH;
+        final String type= StatusType.RULE_MONITOR_BATCH;
         final String function = StatusType.SETTHRESHOLD;
         JSONObject pluginValueJson = JSONObject.fromObject(value);
         final String taskname =pluginValueJson.getString("taskname");
@@ -840,13 +842,16 @@ public class PluginsServlet extends CommonServlet {
                         GrpcImpl grpcImpl = GrpcImpl.getInstance();
                         grpcImpl.reportIthingsStopPeripheralMsg("", clientEndpoint);
                     }else{
-                        JSONArray  thresholdJson = actionJson.getJSONArray("set_threshold");
-                        for (int i = 0;  i<thresholdJson.size(); i++){
-                            if(thresholdJson.get(i).toString().contains("printer")|| thresholdJson.get(i).toString().contains("screen")){
-                                JSONObject peripheralJson = JSONObject.fromObject(thresholdJson.get(i));
-                                peripherals.add(peripheralJson);
+                        if(actionJson.containsKey("set_threshold")){
+                            JSONArray  thresholdJson = actionJson.getJSONArray("set_threshold");
+                            for (int i = 0;  i<thresholdJson.size(); i++){
+                                if(thresholdJson.get(i).toString().contains("printer")|| thresholdJson.get(i).toString().contains("screen")){
+                                    JSONObject peripheralJson = JSONObject.fromObject(thresholdJson.get(i));
+                                    peripherals.add(peripheralJson);
+                                }
                             }
                         }
+
                         GrpcImpl grpcImpl = GrpcImpl.getInstance();
                         grpcImpl.reportIthingsPeripheralMsg(peripherals.toString(), clientEndpoint);
                     }
@@ -906,7 +911,7 @@ public class PluginsServlet extends CommonServlet {
 
         return;
     }
-    //deviceOn  set android appp, process docker
+    //deviceOn  set android appp, process docker software
     protected void put_4_batchSetSoftwareMonitorStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
@@ -915,7 +920,11 @@ public class PluginsServlet extends CommonServlet {
         JSONObject pluginValueJson = JSONObject.fromObject(value);
         final String taskname =pluginValueJson.getString("taskname");
         final String actions = pluginValueJson.getString("actions");
-        final String pkgname = pluginValueJson.getString("pkgname");
+        String pkgString = "";
+        if(pluginValueJson.containsKey("pkgname")){
+            pkgString = pluginValueJson.getString("pkgname");
+        }
+        final String pkgname = pkgString;
         final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/batchsetsoftwaremonitor");
 
 //        LOG.info("action:"+ actions);
@@ -984,6 +993,104 @@ public class PluginsServlet extends CommonServlet {
                         }
                     }else {
                         LOG.error("[put_5_batchSetSoftwareMonitorStatus] thread:server type unknown");
+                    }
+                }
+            }
+        });
+        pluginSetup.start();
+
+        try{
+            if(clientIdlist.size()>500){
+                Thread.sleep(2000);
+            }else {
+                Thread.sleep(1000);
+            }
+
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+
+        JSONObject repResult = new JSONObject();
+        repResult.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+
+        return;
+    }
+//deviceon Peripheral
+    protected void put_4_batchSetPeripheralMonitorStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        final String value =parseRequestBody.getReqBodyValue("value");
+        final String version = parseRequestBody.getReqBodyValue("version");
+        final String type= StatusType.PERIPHERAL_MONITOR_BATCH;
+        final String function;
+        JSONObject pluginValueJson = JSONObject.fromObject(value);
+        final String taskname =pluginValueJson.getString("taskname");
+        final String actions = pluginValueJson.getString("actions");
+        String pkgString = "";
+        if(pluginValueJson.containsKey("pkgname")){
+            pkgString = pluginValueJson.getString("pkgname");
+        }
+        final String pkgname = pkgString;
+        final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/batchsetperipheralmonitor");
+
+        function = StatusType.SETAPPMONITOR;
+        final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
+        boolean ret1  = pluginsStatusBean.isExistByTaskname(taskname, type);
+        if (ret1 == true) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
+            return;
+        }
+        final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
+        if (clientIds == null|| clientIds.equals("")) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("ClientIds empty")).flush();
+            return;
+        }
+
+        List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+        }.getType());
+
+        final Iterator<String> it = clientIdlist.iterator();
+        Thread pluginSetup = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while(it.hasNext()){
+                    String clientEndpoint = it.next();
+                    String devname = "";
+                    int errorCode = OtaCode.NO_ERROR;
+                    PluginsStatus pluginsStatus = new PluginsStatus();
+                    pluginsStatus.setActions(actions);
+                    pluginsStatus.setDevname(devname);
+                    pluginsStatus.setEndpoint(clientEndpoint);
+                    pluginsStatus.setErrorcode(errorCode);
+                    pluginsStatus.setTaskname(taskname);
+                    pluginsStatus.setStatus(0);
+                    pluginsStatus.setTarget(target);
+                    pluginsStatus.setType(type);
+                    pluginsStatus.setFunction(function);
+                    pluginsStatus.setPkgname(pkgname);
+                    Date date = new Date();
+                    pluginsStatus.setTs(date.getTime());
+                    boolean ret = pluginsStatusBean.insertPluginsStatus(pluginsStatus);
+                    if (!ret) {
+                        LOG.error("batchSetPeripheralMonitorStatus error: insert success status to db failed, devId=" + clientEndpoint);
+                    }
+                    PluginsBatchScheduleContext pluginsBatchScheduleContext = new PluginsBatchScheduleContext(value);
+                    pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
+                    pluginsBatchScheduleContext.setTaskname(taskname);
+                    pluginsBatchScheduleContext.setParseRequestBody(value);
+                    pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setType(3);
+                    pluginsBatchScheduleContext.setVersion(version);
+                    if (server instanceof LeshanServer) {
+                        boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
+                        if(setupRet == false){
+                            LOG.error("batchSetPeripheralMonitorStatus error: queue offer() fail, clientId=" + clientEndpoint);
+                            //isChecked = false;
+                        }
+                    }else {
+                        LOG.error("[put_4_batchSetPeripheralMonitorStatus] thread:server type unknown");
                     }
                 }
             }

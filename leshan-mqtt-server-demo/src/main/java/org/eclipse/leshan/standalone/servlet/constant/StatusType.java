@@ -27,6 +27,8 @@ public class StatusType {
     static public final String DEB_DEPLOY_BATCH = "debbt";
     static public final String SYSTEM_SETUP_BATCH = "ssb";
     static public final String SOFTWARE_MONITOR_BATCH = "smb";
+    static public final String RULE_MONITOR_BATCH = "rmb";
+    static public final String PERIPHERAL_MONITOR_BATCH = "pmb";
 
     static public final String CDS_APP_SINGLE = "cdssg";
     static public final String CDS_APP_BATCH = "cdsbt";

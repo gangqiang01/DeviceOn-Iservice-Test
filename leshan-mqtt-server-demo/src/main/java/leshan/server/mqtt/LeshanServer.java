@@ -282,7 +282,7 @@ public class LeshanServer implements LwM2mServer {
                     errorcode = OtaCode.NOT_SUPPORT;
                     LOG.error("Deploy DeviceOnProfile()  error: get fail resp not support, devId="+deviceId);
                 }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
-                    errorcode =  OtaCode.ERROR_EXEC_ERROR;
+                    errorcode =  OtaCode.ERROR_REQUEST_TIMEOUT;
                     LOG.error("Deploy DeviceOnProfile()  error: get fail request timeout, devId="+deviceId);
                 }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
                     errorcode =  OtaCode.ERROR_EXEC_ERROR;
@@ -1249,7 +1249,7 @@ public class LeshanServer implements LwM2mServer {
                     LOG.error("[doPluginsScheduleSetup] error: get fail resp not support, devId="+clientEndpoint);
 
                 }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
-                    errorCode = OtaCode.ERROR_EXEC_ERROR;
+                    errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
                     LOG.error("doPluginsScheduleSetup] error: get fail request timeout, devId="+clientEndpoint);
 
                 }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
