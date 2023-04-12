@@ -268,6 +268,7 @@ public class PluginsServlet extends CommonServlet {
                         JSONObject result = new JSONObject();
                         result.put("status", usbUtils.get(i).getStatus());
                         result.put("usb", usbUtils.get(i).getUsb());
+                        result.put("name", usbUtils.get(i).getName());
                         UsbAnalyse usbAnalyse = new UsbAnalyse();
                         String vidpid = usbAnalyse.usbAnalyse(usb[0], usb[1]);
                         String[] usbname = vidpid.split(":");

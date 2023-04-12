@@ -4,6 +4,8 @@ public class UsbUtil {
     private String usb;
     private String status;
 
+    private String name;
+
     public String getUsb() {
         return usb;
     }
@@ -18,5 +20,13 @@ public class UsbUtil {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
     }
 }
