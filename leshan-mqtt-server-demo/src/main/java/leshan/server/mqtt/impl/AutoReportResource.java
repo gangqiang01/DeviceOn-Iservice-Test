@@ -171,31 +171,14 @@ public class AutoReportResource  extends MQTTResource {
                             //grpc alert msg
 //                            GrpcImpl grpcImpl = GrpcImpl.getInstance();
 //                            grpcImpl.reportIthingsAlertMsg(funcId, content, switchGrpcAlertLevel(type), endpoint, devname);
-                        }else if(appName.equals("status")){
-                            if(funcId.equals("isBind")){
-                                IClientDeviceBean deviceBean = new ClientDeviceBean();
-                                ClientDevice clientDevice = deviceBean.getClientDeviceByEp(endpoint);
-                                String devname = clientDevice.getDevName();
-                                if(content.equals("true")){
-                                    clientDevice.setIsBind(true);
-                                }else{
-                                    clientDevice.setIsBind(false);
-                                }
-                                deviceBean.updateClientDevice(clientDevice);
-//                                autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
-                            }
                         }else{
-                            ISolutionAppBean solutionAppBean = new SolutionAppBean();
-                            boolean isAdd = solutionAppBean.isExistSolutionAppByAppname(appName);
-                            if(!isAdd){
-                                LOG.error( "Solution app does not exist in AndroidDM server");
-                                return;
-                            }
                             IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
                             if(!clientDeviceBean.isExistClientDeviceByEp(endpoint)){
                                 LOG.error("Client does not exist in AndroidDM server");
                                 return;
                             }
+                            String devname = clientDeviceBean.getDevnameByDevId(endpoint);
+                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "");
 //                            String devname = clientDeviceBean.getDevnameByDevId(endpoint);
 //                            autoReportRegistry.reportData(endpoint, devname, appName, funcId, content.replace("\"", "\'" ), type);
                         }

@@ -422,6 +422,7 @@ public class GrpcActionImpl {
                 if(status == 0){
                     errorCode = OtaCode.ERROR_EXEC_ERROR;
                 }
+                
                 sendProfileSettingStatusMsg(endpoint,  status, client.getTz(), String.valueOf(new Date().getTime()), version, type, errorCode);
             }
             return createResponce(200, "");
