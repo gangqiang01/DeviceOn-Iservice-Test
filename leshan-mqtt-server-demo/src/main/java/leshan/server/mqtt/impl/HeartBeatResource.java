@@ -12,6 +12,7 @@ import org.eclipse.leshan.server.client.ClientRegistry;
 import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
 import org.eclipse.leshan.standalone.heartBeat.Maintain;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
+import org.eclipse.leshan.util.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -84,13 +85,19 @@ public class HeartBeatResource extends MQTTResource {
                 Date dt = new Date();
                 Long temp = dt.getTime();
                 hbMaintainMap.put(endpoint, String.valueOf(temp));
+                String devName = "";
+                if(!StringUtils.isEmpty(device.getDevName())){
+                    devName = device.getDevName();
+                }
                 if(device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_SLEEP)){
-                    exchange.respond(ResponseCode.CHANGED, "deactivated");
+                    exchange.respond(ResponseCode.CHANGED, "deactivated&devname="+devName);
                     return;
                 }else if(device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_AWAKEN)){
-                    exchange.respond(ResponseCode.CHANGED, "activate");
+                    exchange.respond(ResponseCode.CHANGED, "activate&devname="+devName);
                     return;
                 }
+                exchange.respond(ResponseCode.CHANGED, "devname="+devName);
+                return;
             }
             exchange.respond(ResponseCode.CHANGED);
         } catch (NumberFormatException e) {

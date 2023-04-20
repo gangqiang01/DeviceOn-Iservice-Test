@@ -162,7 +162,6 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         device.setOrganizationID(client.getOrganizationID());
         device.setApplicationID(client.getApplicationID());
         device.setIsOnline(client.getIsOnline());
-        device.setDevName(client.getDevName());
         device.setBoardName(client.getBoardName());
         device.setOs(client.getOs());
         device.setIsBind(client.getIsBind());
@@ -260,7 +259,6 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             deviceCheck.setIsOnline(client.getIsOnline());
             deviceCheck.setRegistrationId(client.getRegistrationId());
             deviceCheck.setBoardName(client.getBoardName());
-            deviceCheck.setDevName(client.getDevName());
             deviceCheck.setOs(client.getOs());
             deviceCheck.setHardwarestatus(client.getHardwarestatus());
             deviceCheck.setDeviceStatus(client.getDevicestatus());

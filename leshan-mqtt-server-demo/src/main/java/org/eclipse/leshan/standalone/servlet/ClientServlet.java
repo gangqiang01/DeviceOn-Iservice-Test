@@ -1367,9 +1367,9 @@ public class ClientServlet extends CommonServlet {
 
     protected void put_2_setdevname(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
-        String endpoint = path[0];
-        String name = parseRequestBody.getReqBodyValue("devname");
-        String target = parseRequestBody.getReqBodyValue("target");
+        final String endpoint = path[0];
+        final String name = parseRequestBody.getReqBodyValue("devname");
+        final String target = parseRequestBody.getReqBodyValue("target");
         if(endpoint == null || name == null|| target == null){
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
@@ -1383,57 +1383,43 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
-
-        ClientDevice clientDevice1 = devBean.getClientDeviceByDevname(name);
-        if(clientDevice1 != null){
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Device name cannot be duplicated")).flush();
-            return;
-        }
-
         try {
-            Client client = server.getClientRegistry().get(endpoint);
-            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
-            LwM2mResponse cResponse = server.send(client, new WriteRequest(target,
-                    new LwM2mResource(rscId, Value.newStringValue(name)), null, true));
-            String response = null;
-            if (cResponse == null) {
-                response = ResponseError.genResponseError("Mqtt request timeout");
-                resp.setContentType("application/json");
-                resp.getOutputStream().write(response.getBytes("UTF-8"));
-                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                return;
-            } else {
-                if(cResponse.getCode().equals(ResponseCode.CHANGED)){
-                    clientDevice.setDevName(name);
-                    Boolean isupdate = devBean.updateClientDevice(clientDevice);
-                    if(isupdate){
-                        GrpcImpl grpcImpl = GrpcImpl.getInstance();
-                        String status = clientDevice.getIsOnline()? "online": "offline";
-                        grpcImpl.reportAgentState(endpoint, status, name);
-                        response = this.gson.toJson(cResponse);
-                        resp.setContentType("application/json");
-                        resp.getOutputStream().write(response.getBytes("UTF-8"));
-                        resp.setStatus(HttpServletResponse.SC_OK);
-                        return;
-                    }else{
-                        resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                        resp.getWriter().format(ResponseError.genResponseError("Update device name error")).flush();
-                        return;
+            new Thread(){
+                @Override
+                public void run() {
+                    Client client = server.getClientRegistry().get(endpoint);
+                    int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+                    LwM2mResponse cResponse = server.send(client, new WriteRequest(target,
+                            new LwM2mResource(rscId, Value.newStringValue(name)), null, true));
+                    if (cResponse == null) {
+                        LOG.error("Mqtt request timeout");
+                    } else {
+                        if(cResponse.getCode().equals(ResponseCode.CHANGED)){
+                            LOG.error("Send save device name to agent success");
+                        }else if(cResponse.getCode().equals(ResponseCode.NOT_FOUND)){
+                            LOG.error("The current version of the client does not support this function");
+                        }else if(cResponse.getCode().equals(ResponseCode.SERVER_ERROR)){
+                            LOG.error("Mqtt request timeout");
+                        }else{
+                            LOG.error(cResponse.getErrmsg());
+                        }
+
                     }
-
-                }else if(cResponse.getCode().equals(ResponseCode.NOT_FOUND)){
-                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                    resp.getWriter().format(ResponseError.genResponseError("The current version of the client does not support this function")).flush();
-                    return;
-                }else{
-                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                    resp.getWriter().format(ResponseError.genResponseError("Update device name error")).flush();
-                    return;
                 }
-
+            }.start();
+            clientDevice.setDevName(name);
+            Boolean isupdate = devBean.updateClientDevice(clientDevice);
+            if(isupdate){
+                resp.setContentType("application/json");
+                repResult.put("status", ResponseCode.CHANGED);
+                resp.setStatus(HttpServletResponse.SC_OK);
+                resp.getWriter().println(repResult);
+                return;
+            }else{
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("Update device name error")).flush();
+                return;
             }
-
         } catch (IllegalArgumentException e) {
             LOG.warn("Invalid request", e);
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
@@ -1443,7 +1429,6 @@ public class ClientServlet extends CommonServlet {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().append(e.getMessage()).flush();
         }
-
     }
 
     protected void put_2_deactivateDevice(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {

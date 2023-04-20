@@ -245,11 +245,7 @@ public class RegisterResource extends MQTTResource {
 
                 Client client = new Client(registrationId, endpoint, address, 0,
                         lwVersion, lifetime, smsNumber, binding, objectLinks, null);
-                if(devname != null){
-                    client.setDevName(devname);
-                }else{
-                    client.setDevName(endpoint);
-                }
+//                client.setDevName(devname);
                 if(ithingsEnable!= null&&ithingsEnable.equals("true")){
                     client.setIthingEnable("true");
                 }
@@ -295,12 +291,16 @@ public class RegisterResource extends MQTTResource {
 //                    createAndWriteVnctoken(endpoint);
 
                     if(device != null){
+                        String devName = "";
+                        if(!StringUtils.isEmpty(device.getDevName())){
+                            devName = device.getDevName();
+                        }
                         if (device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_SLEEP)){
-                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&deactivated");
+                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&deactivated&devname="+devName);
                         }else if(device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_AWAKEN)){
-                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&activate");
+                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&activate&devname="+devName);
                         }else{
-                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId());
+                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&devname="+devName);
                         }
                     }
                 } else {
