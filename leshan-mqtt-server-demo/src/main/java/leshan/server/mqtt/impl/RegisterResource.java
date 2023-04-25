@@ -295,12 +295,16 @@ public class RegisterResource extends MQTTResource {
                         if(!StringUtils.isEmpty(device.getDevName())){
                             devName = device.getDevName();
                         }
+                        String signInfo = "";
+                        if(!StringUtils.isEmpty(device.getSignInfo())){
+                            signInfo = device.getSignInfo();
+                        }
                         if (device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_SLEEP)){
-                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&deactivated&devname="+devName);
+                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&deactivated&devname="+devName+"&sign="+signInfo);
                         }else if(device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_AWAKEN)){
-                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&activate&devname="+devName);
+                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&activate&devname="+devName+"&sign="+signInfo);
                         }else{
-                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&devname="+devName);
+                            exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&devname="+devName+"&sign="+signInfo);
                         }
                     }
                 } else {

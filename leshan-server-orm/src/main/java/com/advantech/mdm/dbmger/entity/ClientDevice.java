@@ -59,6 +59,15 @@ public class ClientDevice implements java.io.Serializable {
         this.ithingsEnable = ithingsEnable;
     }
 
+
+    private String signInfo;
+    public String getSignInfo(){
+        return signInfo;
+    }
+    public void setSignInfo(String signInfo){
+        this.signInfo = signInfo;
+    }
+
     private Boolean isBind;
     @Column(name = "isBind", nullable = true)
     public boolean getIsBind(){

@@ -89,14 +89,19 @@ public class HeartBeatResource extends MQTTResource {
                 if(!StringUtils.isEmpty(device.getDevName())){
                     devName = device.getDevName();
                 }
+
+                String signInfo = "";
+                if(!StringUtils.isEmpty(device.getSignInfo())){
+                    signInfo = device.getSignInfo();
+                }
                 if(device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_SLEEP)){
-                    exchange.respond(ResponseCode.CHANGED, "deactivated&devname="+devName);
+                    exchange.respond(ResponseCode.CHANGED, "deactivated&devname="+devName+"&sign="+signInfo);
                     return;
                 }else if(device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_AWAKEN)){
-                    exchange.respond(ResponseCode.CHANGED, "activate&devname="+devName);
+                    exchange.respond(ResponseCode.CHANGED, "activate&devname="+devName+"&sign="+signInfo);
                     return;
                 }
-                exchange.respond(ResponseCode.CHANGED, "devname="+devName);
+                exchange.respond(ResponseCode.CHANGED, "devname="+devName+"&sign="+signInfo);
                 return;
             }
             exchange.respond(ResponseCode.CHANGED);

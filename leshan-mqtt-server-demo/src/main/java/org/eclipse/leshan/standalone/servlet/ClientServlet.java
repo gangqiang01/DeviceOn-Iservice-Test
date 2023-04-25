@@ -1431,6 +1431,72 @@ public class ClientServlet extends CommonServlet {
         }
     }
 
+    protected void put_2_setSignInfo(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        String[] path = StringUtils.split(req.getPathInfo(), '/');
+        final String endpoint = path[0];
+        final String signInfo = parseRequestBody.getReqBodyValue("signInfo");
+        final String target = parseRequestBody.getReqBodyValue("target");
+        if(StringUtils.isBlank(endpoint) || StringUtils.isBlank(signInfo)|| StringUtils.isBlank(target)){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        JSONObject repResult = new JSONObject();
+        IClientDeviceBean devBean = new ClientDeviceBean();
+        ClientDevice clientDevice =  devBean.getClientDeviceByEp(endpoint);
+        if(clientDevice == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        try {
+            new Thread(){
+                @Override
+                public void run() {
+                    Client client = server.getClientRegistry().get(endpoint);
+                    int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+                    LwM2mResponse cResponse = server.send(client, new WriteRequest(target,
+                            new LwM2mResource(rscId, Value.newStringValue(signInfo)), null, true));
+                    if (cResponse == null) {
+                        LOG.error("Mqtt request timeout");
+                    } else {
+                        if(cResponse.getCode().equals(ResponseCode.CHANGED)){
+                            LOG.error("Send save device name to agent success");
+                        }else if(cResponse.getCode().equals(ResponseCode.NOT_FOUND)){
+                            LOG.error("The current version of the client does not support this function");
+                        }else if(cResponse.getCode().equals(ResponseCode.SERVER_ERROR)){
+                            LOG.error("Mqtt request timeout");
+                        }else{
+                            LOG.error(cResponse.getErrmsg());
+                        }
+
+                    }
+                }
+            }.start();
+            clientDevice.setSignInfo(signInfo);
+            Boolean isupdate = devBean.updateClientDevice(clientDevice);
+            if(isupdate){
+                resp.setContentType("application/json");
+                repResult.put("status", ResponseCode.CHANGED);
+                resp.setStatus(HttpServletResponse.SC_OK);
+                resp.getWriter().println(repResult);
+                return;
+            }else{
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("Update device sign info error")).flush();
+                return;
+            }
+        } catch (IllegalArgumentException e) {
+            LOG.warn("Invalid request", e);
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().append(ResponseError.genResponseError(e.getMessage())).flush();
+        } catch (ResourceAccessException e) {
+            LOG.warn(String.format("Error accessing resource %s%s.", req.getServletPath(), req.getPathInfo()), e);
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().append(e.getMessage()).flush();
+        }
+    }
+
     protected void put_2_deactivateDevice(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
         String endpoint = path[0];
@@ -2103,6 +2169,8 @@ public class ClientServlet extends CommonServlet {
                 // eg: /52:54:4a:96:8d:c2/devname -- set device name
                 if("devname".equals(path[path.length - 1])){
                     put_2_setdevname(req, resp, parseRequestBody);
+                }if("signInfo".equals(path[path.length - 1])){
+                    put_2_setSignInfo(req, resp, parseRequestBody);
                 }else if(path[1].equals("deactivate")){
                     put_2_deactivateDevice(req, resp);
                 }else if(path[1].equals("activate")){
