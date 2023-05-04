@@ -291,11 +291,11 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 @Override
                 public void run() {
                     //grpc
-                    GrpcImpl grpcImpl = GrpcImpl.getInstance();
-                    if(client1.getIthingEnable()!= null&&client1.getIthingEnable().equals("true")){
-                        grpcImpl.reportAgentState(endpoint, "online", client1.getDevName());
-                    }
-                    grpcImpl.reportIthingsAlertMsg("Connect Status", onlineDescription, 0, endpoint, client1.getDevName());
+//                    GrpcImpl grpcImpl = GrpcImpl.getInstance();
+//                    if(client1.getIthingEnable()!= null&&client1.getIthingEnable().equals("true")){
+//                        grpcImpl.reportAgentState(endpoint, "online", client1.getDevName());
+//                    }
+//                    grpcImpl.reportIthingsAlertMsg("Connect Status", onlineDescription, 0, endpoint, client1.getDevName());
                     for (ClientRegistryListener l : listeners) {
                         l.registered(client1);
                     }
@@ -359,11 +359,11 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             devBean.updateClientDevice(deviceCheck);
             Client unregistered = this.device2Client(deviceCheck);
             if(isOnline){
-                GrpcImpl grpcImpl = GrpcImpl.getInstance();
-                if(deviceCheck.getIthingsEnable()!= null&&deviceCheck.getIthingsEnable().equals("true")){
-                    grpcImpl.reportAgentState(deviceCheck.getEndpoint(), "offline", deviceCheck.getDevName());
-                }
-                grpcImpl.reportIthingsAlertMsg( "Connect Status", "device offline", 2, deviceCheck.getEndpoint(), deviceCheck.getDevName());
+//                GrpcImpl grpcImpl = GrpcImpl.getInstance();
+//                if(deviceCheck.getIthingsEnable()!= null&&deviceCheck.getIthingsEnable().equals("true")){
+//                    grpcImpl.reportAgentState(deviceCheck.getEndpoint(), "offline", deviceCheck.getDevName());
+//                }
+//                grpcImpl.reportIthingsAlertMsg( "Connect Status", "device offline", 2, deviceCheck.getEndpoint(), deviceCheck.getDevName());
 
                 for (ClientRegistryListener l : listeners) {
                     l.unregistered(unregistered);
@@ -396,11 +396,11 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 Client unregistered = this.device2Client(deviceCheck);
                 //grpc
                 if(isOnline == true){
-                    GrpcImpl grpcImpl = GrpcImpl.getInstance();
-                    if(deviceCheck.getIthingsEnable()!= null&&deviceCheck.getIthingsEnable().equals("true")){
-                        grpcImpl.reportAgentState(endpointId, "offline", deviceCheck.getDevName());
-                    }
-                    grpcImpl.reportIthingsAlertMsg("Connect Status", "device offline", 2, deviceCheck.getEndpoint(), deviceCheck.getDevName());
+//                    GrpcImpl grpcImpl = GrpcImpl.getInstance();
+//                    if(deviceCheck.getIthingsEnable()!= null&&deviceCheck.getIthingsEnable().equals("true")){
+//                        grpcImpl.reportAgentState(endpointId, "offline", deviceCheck.getDevName());
+//                    }
+//                    grpcImpl.reportIthingsAlertMsg("Connect Status", "device offline", 2, deviceCheck.getEndpoint(), deviceCheck.getDevName());
                     for (ClientRegistryListener l : listeners) {
                         l.unregistered(unregistered);
                     }

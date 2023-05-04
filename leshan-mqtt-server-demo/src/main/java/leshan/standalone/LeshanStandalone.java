@@ -302,14 +302,14 @@ public class LeshanStandalone {
             }
         });
 
-        GrpcServer grpcServer = new GrpcServer(lwServer);
-        try {
-            grpcServer.start();
-        }catch (IOException e){
-            e.printStackTrace();
-        }catch (InterruptedException e){
-            e.printStackTrace();
-        }
+//        GrpcServer grpcServer = new GrpcServer(lwServer);
+//        try {
+//            grpcServer.start();
+//        }catch (IOException e){
+//            e.printStackTrace();
+//        }catch (InterruptedException e){
+//            e.printStackTrace();
+//        }
     }
     private void startAMQPServer(){
         FileInputStream in = null;

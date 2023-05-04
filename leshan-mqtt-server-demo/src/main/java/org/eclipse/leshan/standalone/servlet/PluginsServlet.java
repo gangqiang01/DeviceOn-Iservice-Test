@@ -557,15 +557,14 @@ public class PluginsServlet extends CommonServlet {
         return;
 
     }
-    //deviceOn
+
+
+    /////////////////////////////deviceOn
     protected void put_4_batchScheduleSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
         JSONObject pluginValueJson = JSONObject.fromObject(value);
-        final String actions = pluginValueJson.getString("actions");
-        final String cycle = pluginValueJson.getString("cycle");
         final String taskname =pluginValueJson.getString("taskname");
-        final Long datetime = Long.valueOf(pluginValueJson.getString("time"));
         final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
         final String type = StatusType.SYSTEM_SETUP_BATCH;
         final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/batchschedule");
@@ -574,17 +573,8 @@ public class PluginsServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("ClientIds empty")).flush();
             return;
         }
-
         List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
         }.getType());
-
-        final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
-        boolean ret1 = pluginsStatusBean.isExistByTaskname(taskname, type);
-        if (ret1 == true) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
-            return;
-        }
 
         final Iterator<String> it = clientIdlist.iterator();
         Thread pluginSchedule = new Thread(new Runnable() {
@@ -592,44 +582,6 @@ public class PluginsServlet extends CommonServlet {
             public void run() {
                 while(it.hasNext()){
                     String clientEndpoint = it.next();
-                    String devname = "";
-                    int errorCode = OtaCode.NO_ERROR;
-                    PluginsStatus pluginsStatus = new PluginsStatus();
-                    if(actions.contains("reboot")){
-                        if (actions.contains("true")){
-                            final String function = "Reboot Schedule";
-                            pluginsStatus.setFunction(function);
-                        } else {
-                            final String function = "Cancel Reboot Schedule";
-                            pluginsStatus.setFunction(function);
-                        }
-                    } else if (actions.contains("shutdown")){
-                        if (actions.contains("true")){
-                            final String function = "Shutdown Schedule";
-                            pluginsStatus.setFunction(function);
-                        } else {
-                            final String function = "Cancel Shutdown Schedule";
-                            pluginsStatus.setFunction(function);
-                        }
-                    }
-
-                    pluginsStatus.setDevname(devname);
-                    pluginsStatus.setCycle(cycle);
-                    pluginsStatus.setDatetime(datetime);
-                    pluginsStatus.setEndpoint(clientEndpoint);
-                    pluginsStatus.setErrorcode(errorCode);
-                    pluginsStatus.setTaskname(taskname);
-                    pluginsStatus.setStatus(0);
-                    pluginsStatus.setTarget(target);
-                    pluginsStatus.setType(type);
-                    pluginsStatus.setActions(actions);
-                    Date date = new Date();
-                    pluginsStatus.setTs(date.getTime());
-                    boolean ret = pluginsStatusBean.insertPluginsStatus(pluginsStatus);
-                    if (!ret) {
-                        LOG.error("batchsystem_setup error: insert success status to db failed, devId=" + clientEndpoint);
-                    }
-
                     PluginsBatchScheduleContext pluginsBatchScheduleContext = new PluginsBatchScheduleContext(value);
                     pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
                     pluginsBatchScheduleContext.setTaskname(taskname);
@@ -668,23 +620,14 @@ public class PluginsServlet extends CommonServlet {
         resp.getWriter().println(repResult);
         return;
     }
-//deviceOn
+//deviceOn  device control
     protected void put_4_batchSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
-        final String type = StatusType.SYSTEM_SETUP_BATCH;
         JSONObject pluginValueJson = JSONObject.fromObject(value);
-        final String actions = pluginValueJson.getString("actions");
         final String taskname =pluginValueJson.getString("taskname");
         final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/batch");
 
-        final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
-        boolean ret1 = pluginsStatusBean.isExistByTaskname(taskname, type);
-        if (ret1 == true) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
-            return;
-        }
         final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
         if (clientIds == null|| clientIds.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -702,62 +645,6 @@ public class PluginsServlet extends CommonServlet {
             public void run() {
                 while(it.hasNext()){
                     String clientEndpoint = it.next();
-                    String devname = "";
-                    int errorCode = OtaCode.NO_ERROR;
-
-                    PluginsStatus pluginsStatus = new PluginsStatus();
-                    if(actions.contains("reboot")){
-                        String function = "Reboot Now";
-                        pluginsStatus.setFunction(function);
-                    } else if (actions.contains("shutdown")){
-                        String function = "Shutdown Now";
-                        pluginsStatus.setFunction(function);
-                    } else if (actions.contains("brightness")){
-                        String function = "Set Brightness";
-                        pluginsStatus.setFunction(function);
-                    } else if (actions.contains("audio")){
-                        String function = "Set Audio";
-                        pluginsStatus.setFunction(function);
-                    }else if(actions.contains("lockScreen")&& actions.contains("pwd")){
-                        String function = "Lock Screen";
-                        pluginsStatus.setFunction(function);
-                    }else if(actions.contains("unlockScreen")){
-                        String function = "Unlock Screen";
-                        pluginsStatus.setFunction(function);
-                    }else if(actions.contains("bindDevice")&& actions.contains("pwd")){
-                        String function = "Bind Device";
-                        pluginsStatus.setFunction(function);
-                    }else if(actions.contains("unbindDevice")){
-                        String function = "Unbind Device";
-                        pluginsStatus.setFunction(function);
-                    }else if(actions.contains("sendMessage")){
-                        String function = "Send Message";
-                        pluginsStatus.setFunction(function);
-                    }else if(actions.contains("commandSent")){
-                        String function = "Command Sent";
-                        pluginsStatus.setFunction(function);
-                    }else if(actions.contains("kill_process")){
-                        String function = "Kill Process";
-                        pluginsStatus.setFunction(function);
-                    }else if(actions.contains("start_process")){
-                        String function = "Start Process";
-                        pluginsStatus.setFunction(function);
-                    }
-
-                    pluginsStatus.setDevname(devname);
-                    pluginsStatus.setEndpoint(clientEndpoint);
-                    pluginsStatus.setErrorcode(errorCode);
-                    pluginsStatus.setTaskname(taskname);
-                    pluginsStatus.setStatus(0);
-                    pluginsStatus.setTarget(target);
-                    pluginsStatus.setType(type);
-                    pluginsStatus.setActions(actions);
-                    Date date = new Date();
-                    pluginsStatus.setTs(date.getTime());
-                    boolean ret = pluginsStatusBean.insertPluginsStatus(pluginsStatus);
-                    if (!ret) {
-                        LOG.error("batchsystem_setup error: insert success status to db failed, devId=" + clientEndpoint);
-                    }
                     PluginsBatchScheduleContext pluginsBatchScheduleContext = new PluginsBatchScheduleContext(value);
                     pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
                     pluginsBatchScheduleContext.setTaskname(taskname);
@@ -801,20 +688,9 @@ public class PluginsServlet extends CommonServlet {
     protected void put_4_batchSetThresholdStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
-        final String type= StatusType.RULE_MONITOR_BATCH;
-        final String function = StatusType.SETTHRESHOLD;
         JSONObject pluginValueJson = JSONObject.fromObject(value);
         final String taskname =pluginValueJson.getString("taskname");
-        final String actions = pluginValueJson.getString("actions");
         final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/batchsetthreshold");
-
-        final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
-        boolean ret1  = pluginsStatusBean.isExistByTaskname(taskname, type);
-        if (ret1 == true) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
-            return;
-        }
         final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
         if (clientIds == null|| clientIds.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -826,53 +702,12 @@ public class PluginsServlet extends CommonServlet {
         }.getType());
 
         //deviceOn Peripherals
-        final List<Object> peripherals = new ArrayList<>();
         final Iterator<String> it = clientIdlist.iterator();
         Thread pluginSetup = new Thread(new Runnable() {
             @Override
             public void run() {
                 while(it.hasNext()){
                     String clientEndpoint = it.next();
-                    String devname = "";
-                    //deviceOn peripherals
-                    JSONObject actionJson = JSONObject.fromObject(actions);
-                    if(actionJson.containsKey("clear_peripheral_monitor")){
-                        GrpcImpl grpcImpl = GrpcImpl.getInstance();
-                        grpcImpl.reportIthingsCancelPeripheralMsg("", clientEndpoint);
-                    }else if(actionJson.containsKey("clear_rule")){
-                        GrpcImpl grpcImpl = GrpcImpl.getInstance();
-                        grpcImpl.reportIthingsStopPeripheralMsg("", clientEndpoint);
-                    }else{
-                        if(actionJson.containsKey("set_threshold")){
-                            JSONArray  thresholdJson = actionJson.getJSONArray("set_threshold");
-                            for (int i = 0;  i<thresholdJson.size(); i++){
-                                if(thresholdJson.get(i).toString().contains("printer")|| thresholdJson.get(i).toString().contains("screen")){
-                                    JSONObject peripheralJson = JSONObject.fromObject(thresholdJson.get(i));
-                                    peripherals.add(peripheralJson);
-                                }
-                            }
-                        }
-
-                        GrpcImpl grpcImpl = GrpcImpl.getInstance();
-                        grpcImpl.reportIthingsPeripheralMsg(peripherals.toString(), clientEndpoint);
-                    }
-                    int errorCode = OtaCode.NO_ERROR;
-                    PluginsStatus pluginsStatus = new PluginsStatus();
-                    pluginsStatus.setActions(actions);
-                    pluginsStatus.setDevname(devname);
-                    pluginsStatus.setEndpoint(clientEndpoint);
-                    pluginsStatus.setErrorcode(errorCode);
-                    pluginsStatus.setTaskname(taskname);
-                    pluginsStatus.setStatus(0);
-                    pluginsStatus.setTarget(target);
-                    pluginsStatus.setType(type);
-                    pluginsStatus.setFunction(function);
-                    Date date = new Date();
-                    pluginsStatus.setTs(date.getTime());
-                    boolean ret = pluginsStatusBean.insertPluginsStatus(pluginsStatus);
-                    if (!ret) {
-                        LOG.error("batchSetThresholdStatus error: insert success status to db failed, devId=" + clientEndpoint);
-                    }
                     PluginsBatchScheduleContext pluginsBatchScheduleContext = new PluginsBatchScheduleContext(value);
                     pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
                     pluginsBatchScheduleContext.setTaskname(taskname);
@@ -916,34 +751,9 @@ public class PluginsServlet extends CommonServlet {
     protected void put_4_batchSetSoftwareMonitorStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
-        final String type= StatusType.SOFTWARE_MONITOR_BATCH;
-        final String function;
         JSONObject pluginValueJson = JSONObject.fromObject(value);
         final String taskname =pluginValueJson.getString("taskname");
-        final String actions = pluginValueJson.getString("actions");
-        String pkgString = "";
-        if(pluginValueJson.containsKey("pkgname")){
-            pkgString = pluginValueJson.getString("pkgname");
-        }
-        final String pkgname = pkgString;
         final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/batchsetsoftwaremonitor");
-
-//        LOG.info("action:"+ actions);
-        if(actions.contains("set_isProcessMonitor")||actions.contains("update_isProcessMonitor")){
-            function = StatusType.SETPROCESSMONITOR;
-        }else if(actions.contains("set_isDockerMonitor")||actions.contains("update_isDockerMonitor")){
-            function = StatusType.SETDOCKERMONITOR;
-        }else{
-            function = StatusType.SETAPPMONITOR;
-        }
-
-        final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
-        boolean ret1  = pluginsStatusBean.isExistByTaskname(taskname, type);
-        if (ret1 == true) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
-            return;
-        }
         final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
         if (clientIds == null|| clientIds.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -960,25 +770,6 @@ public class PluginsServlet extends CommonServlet {
             public void run() {
                 while(it.hasNext()){
                     String clientEndpoint = it.next();
-                    String devname = "";
-                    int errorCode = OtaCode.NO_ERROR;
-                    PluginsStatus pluginsStatus = new PluginsStatus();
-                    pluginsStatus.setActions(actions);
-                    pluginsStatus.setDevname(devname);
-                    pluginsStatus.setEndpoint(clientEndpoint);
-                    pluginsStatus.setErrorcode(errorCode);
-                    pluginsStatus.setTaskname(taskname);
-                    pluginsStatus.setStatus(0);
-                    pluginsStatus.setTarget(target);
-                    pluginsStatus.setType(type);
-                    pluginsStatus.setFunction(function);
-                    pluginsStatus.setPkgname(pkgname);
-                    Date date = new Date();
-                    pluginsStatus.setTs(date.getTime());
-                    boolean ret = pluginsStatusBean.insertPluginsStatus(pluginsStatus);
-                    if (!ret) {
-                        LOG.error("batchSetSoftwareMonitorStatus error: insert success status to db failed, devId=" + clientEndpoint);
-                    }
                     PluginsBatchScheduleContext pluginsBatchScheduleContext = new PluginsBatchScheduleContext(value);
                     pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
                     pluginsBatchScheduleContext.setTaskname(taskname);
@@ -1022,26 +813,11 @@ public class PluginsServlet extends CommonServlet {
     protected void put_4_batchSetPeripheralMonitorStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
-        final String type= StatusType.PERIPHERAL_MONITOR_BATCH;
-        final String function;
         JSONObject pluginValueJson = JSONObject.fromObject(value);
         final String taskname =pluginValueJson.getString("taskname");
-        final String actions = pluginValueJson.getString("actions");
-        String pkgString = "";
-        if(pluginValueJson.containsKey("pkgname")){
-            pkgString = pluginValueJson.getString("pkgname");
-        }
-        final String pkgname = pkgString;
+
         final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/batchsetperipheralmonitor");
 
-        function = StatusType.SETAPPMONITOR;
-        final PluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
-        boolean ret1  = pluginsStatusBean.isExistByTaskname(taskname, type);
-        if (ret1 == true) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Taskname is used, try another")).flush();
-            return;
-        }
         final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
         if (clientIds == null|| clientIds.equals("")) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -1058,25 +834,6 @@ public class PluginsServlet extends CommonServlet {
             public void run() {
                 while(it.hasNext()){
                     String clientEndpoint = it.next();
-                    String devname = "";
-                    int errorCode = OtaCode.NO_ERROR;
-                    PluginsStatus pluginsStatus = new PluginsStatus();
-                    pluginsStatus.setActions(actions);
-                    pluginsStatus.setDevname(devname);
-                    pluginsStatus.setEndpoint(clientEndpoint);
-                    pluginsStatus.setErrorcode(errorCode);
-                    pluginsStatus.setTaskname(taskname);
-                    pluginsStatus.setStatus(0);
-                    pluginsStatus.setTarget(target);
-                    pluginsStatus.setType(type);
-                    pluginsStatus.setFunction(function);
-                    pluginsStatus.setPkgname(pkgname);
-                    Date date = new Date();
-                    pluginsStatus.setTs(date.getTime());
-                    boolean ret = pluginsStatusBean.insertPluginsStatus(pluginsStatus);
-                    if (!ret) {
-                        LOG.error("batchSetPeripheralMonitorStatus error: insert success status to db failed, devId=" + clientEndpoint);
-                    }
                     PluginsBatchScheduleContext pluginsBatchScheduleContext = new PluginsBatchScheduleContext(value);
                     pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
                     pluginsBatchScheduleContext.setTaskname(taskname);
@@ -1116,6 +873,9 @@ public class PluginsServlet extends CommonServlet {
 
         return;
     }
+
+   //////deviceon end
+
 
     protected void put_5_batchScheduleSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");

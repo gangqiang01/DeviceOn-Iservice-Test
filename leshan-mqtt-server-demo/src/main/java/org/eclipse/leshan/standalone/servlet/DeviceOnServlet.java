@@ -101,8 +101,8 @@ public class DeviceOnServlet  extends CommonServlet{
             public void run() {
             while (otaIt.hasNext()){
                 String deviceId = otaIt.next();
-                GrpcImpl grpcImpl = GrpcImpl.getInstance();
-                grpcImpl.reportIthingsPeripheralMsg(peripherals, deviceId);
+//                GrpcImpl grpcImpl = GrpcImpl.getInstance();
+//                grpcImpl.reportIthingsPeripheralMsg(peripherals, deviceId);
             }
             }
         });

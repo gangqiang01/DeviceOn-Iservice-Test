@@ -311,6 +311,7 @@ public class LeshanServer implements LwM2mServer {
                     Date fdt = new Date();
                     Long fTimeStamp = fdt.getTime();
                     if(fTimeStamp - bTimeStamp > AppStatusServlet.INSTALL_TIMEOUT){
+                        profileMap.remove(mapKey);
                         break;
                     }
                     try {
@@ -1194,6 +1195,7 @@ public class LeshanServer implements LwM2mServer {
         installSemaphore.release();
     }
 
+//deviceOn plugin
     protected  void doPluginsScheduleSetup(PluginsBatchScheduleContext pluginsBatchScheduleContext){
         try{
             pluginsSemaphore.acquire();
@@ -1210,26 +1212,10 @@ public class LeshanServer implements LwM2mServer {
         LwM2mResponse cResponse = null;
         if(client != null){
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
-            IPluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
-            PluginsStatus pluginsStatus = pluginsStatusBean.getStatus(clientEndpoint, taskname);
-            Date bt = new Date();
-            pluginsStatus.setTs(bt.getTime());
-            pluginsStatusBean.updateStatus(pluginsStatus);
             cResponse =  this.send(client, new WriteRequest(target,
                     new LwM2mResource(rscId, Value.newStringValue(parseRequestBody)), ContentFormat.TEXT, true));
-
-
-            if(pluginsStatus == null){
-                LOG.error("[doPluginsScheduleSetup] getPluginsStatus is null");
-                return;
-            }
             int errorCode = OtaCode.NO_ERROR;
             if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
-                pluginsStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_SUCCESS);
-                pluginsStatus.setErrorcode(OtaCode.NO_ERROR);
-                Date dt = new Date();
-                pluginsStatus.setTs(dt.getTime());
-                pluginsStatusBean.updateStatus(pluginsStatus);
                 if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
                     sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()));
                 }else{
@@ -1266,15 +1252,7 @@ public class LeshanServer implements LwM2mServer {
                 }else{
                     sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_FAIL , client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), errorCode);
                 }
-
-                pluginsStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                pluginsStatus.setErrorcode(errorCode);
-                Date dt = new Date();
-                pluginsStatus.setTs(dt.getTime());
-                pluginsStatusBean.updateStatus(pluginsStatus);
             }
-
-
         }
         pluginsSemaphore.release();
 
