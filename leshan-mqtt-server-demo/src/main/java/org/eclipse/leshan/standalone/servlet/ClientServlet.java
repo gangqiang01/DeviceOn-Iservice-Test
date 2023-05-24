@@ -716,6 +716,7 @@ public class ClientServlet extends CommonServlet {
 //            filename = ep+ ".png";
 //        }
         try{
+            File file = new File(screenShotDir+"/"+ filename.toLowerCase());
             fileInputStream = new FileInputStream(screenShotDir+"/"+ filename.toLowerCase());
             int i = fileInputStream.available();
             byte data[]=new byte[i];
@@ -723,6 +724,9 @@ public class ClientServlet extends CommonServlet {
             resp.setContentType("image/jpg");
             resp.getOutputStream().write(data);
             resp.setStatus(HttpServletResponse.SC_OK);
+            if(file.exists()){
+                file.delete();
+            }
             return;
         }catch(IOException ex){
             ex.printStackTrace();
@@ -750,8 +754,8 @@ public class ClientServlet extends CommonServlet {
         String devicename = clientDeviceBean.getDevnameByDevId(endpoint);
         String ep = endpoint.replaceAll(":", "").toLowerCase();
         FileInputStream fileInputStream = null;
-        String logPath = agentLogDir+"/"+ ep+".log";
-        String filename = devicename+".log";
+        String logPath = agentLogDir+"/"+ ep+".zip";
+        String filename = devicename+".zip";
         String enfilename = new String(filename.getBytes(), "ISO-8859-1");
         try{
             fileInputStream = new FileInputStream(logPath);
@@ -763,7 +767,10 @@ public class ClientServlet extends CommonServlet {
             resp.setHeader("Content-Disposition", "attachment;filename="+enfilename);
             resp.getOutputStream().write(data);
             resp.setStatus(HttpServletResponse.SC_OK);
-            new File(logPath).delete();
+            File logFile = new File(logPath);
+            if(logFile.exists()){
+                logFile.delete();
+            }
             return;
         }catch(IOException ex){
             ex.printStackTrace();
@@ -774,7 +781,6 @@ public class ClientServlet extends CommonServlet {
                 fileInputStream.close();
             }
         }
-        new File(logPath).delete();
         resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         resp.getWriter().format(ResponseError.genResponseError("Get icon error")).flush();
         return;
