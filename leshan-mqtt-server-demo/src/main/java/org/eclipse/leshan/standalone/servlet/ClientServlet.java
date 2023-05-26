@@ -743,19 +743,17 @@ public class ClientServlet extends CommonServlet {
         return;
     }
 
-    private void get_1_agentLog(HttpServletRequest req, HttpServletResponse resp, String endpoint)  throws ServletException, IOException {
-
-        if(endpoint == null || endpoint.equals("")){
+    private void get_1_agentLog(HttpServletRequest req, HttpServletResponse resp, String endpoint, ParseRequestBody body)  throws ServletException, IOException {
+        String filename = body.getReqBodyValue("filename");
+        if(StringUtils.isBlank(endpoint)|| StringUtils.isBlank(filename)){
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
-        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-        String devicename = clientDeviceBean.getDevnameByDevId(endpoint);
+
         String ep = endpoint.replaceAll(":", "").toLowerCase();
         FileInputStream fileInputStream = null;
         String logPath = agentLogDir+"/"+ ep+".zip";
-        String filename = devicename+".zip";
         String enfilename = new String(filename.getBytes(), "ISO-8859-1");
         try{
             fileInputStream = new FileInputStream(logPath);
@@ -782,7 +780,7 @@ public class ClientServlet extends CommonServlet {
             }
         }
         resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        resp.getWriter().format(ResponseError.genResponseError("Get icon error")).flush();
+        resp.getWriter().format(ResponseError.genResponseError("Get log file error")).flush();
         return;
     }
 
@@ -1357,7 +1355,7 @@ public class ClientServlet extends CommonServlet {
                     get_1_screenshotimg(req, resp, endpoint);
                 }else if(path[0].equals("agentLog")){
                     String endpoint = path[1];
-                    get_1_agentLog(req, resp, endpoint);
+                    get_1_agentLog(req, resp, endpoint, parseRequestBody);
                 }
                 break;
             case 4:
