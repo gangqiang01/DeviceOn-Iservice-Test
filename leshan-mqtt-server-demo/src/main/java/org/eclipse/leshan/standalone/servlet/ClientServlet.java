@@ -680,14 +680,21 @@ public class ClientServlet extends CommonServlet {
 
         while (it.hasNext()){
             Object[] deviceInfo = it.next();
+            String devicename = "";
             if(Boolean.valueOf(deviceInfo[2].toString())){
+                if(deviceInfo[1] != null){
+                    devicename = deviceInfo[1].toString();
+                }
                 online.put("endpoint", deviceInfo[0].toString());
-                online.put("devName", deviceInfo[1].toString());
+                online.put("devName", devicename);
                 online.put("os", deviceInfo[3].toString());
                 onlineArray.add(online);
             }else{
+                if(deviceInfo[1] != null){
+                    devicename = deviceInfo[1].toString();
+                }
                 offline.put("endpoint", deviceInfo[0].toString());
-                offline.put("devName", deviceInfo[1].toString());
+                offline.put("devName", devicename);
                 offline.put("os", deviceInfo[3].toString());
                 offlineArray.add(offline);
             }
