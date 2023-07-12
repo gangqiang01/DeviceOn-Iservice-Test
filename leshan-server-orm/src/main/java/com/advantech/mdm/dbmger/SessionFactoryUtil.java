@@ -8,6 +8,10 @@ import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.StandardServiceRegistry;  
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import java.io.File;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
 
 public class SessionFactoryUtil {
 	private volatile static SessionFactoryUtil m_UtilInstance = null;
@@ -27,6 +31,8 @@ public class SessionFactoryUtil {
 					"postgres": System.getenv("POSTGRES_USER");
 			String PostgreSQLPasssword = System.getenv("POSTGRES_PASSWORD") == null?
 					"advantech1990": System.getenv("POSTGRES_PASSWORD");
+			String postgresUrl =  "jdbc:postgresql://" +  PostgreSQLHost + ":" + PostgreSQLPort + "/postgres";
+			initPostgresDB(postgresUrl, PostgreSQLUser, PostgreSQLPasssword, PostgreSQLDatabase);
 			String JdbcPostgresURI = "jdbc:postgresql://" +  PostgreSQLHost + ":" + PostgreSQLPort + "/" + PostgreSQLDatabase;
 			System.out.println("url: " + JdbcPostgresURI);
 			System.out.println("username: " + PostgreSQLUser);
@@ -63,6 +69,7 @@ public class SessionFactoryUtil {
 						.setProperty("hibernate.validator.apply_to_ddl", "false")
 						.setProperty("hibernate.id.new_generator_mappings", "false");
 				m_SessionFactory = conf.buildSessionFactory();
+				//first init postgresql permissions
 			}catch(Exception e){
 				e.printStackTrace();
 			}
@@ -84,9 +91,6 @@ public class SessionFactoryUtil {
 				e.printStackTrace();
 			}
 		}
-
-
-
 	}
 	public static SessionFactoryUtil getInstance(){
 		if(m_UtilInstance == null){
@@ -98,7 +102,52 @@ public class SessionFactoryUtil {
 		}
 		return m_UtilInstance;
 	}
-	
+	private void createSchema(String url, String username, String password, String psqlDb){
+		try {
+			Connection conn = getConn(url, username, password);
+			Statement stmt = conn.createStatement();
+			String database = "\"" + psqlDb + "\"";
+			String schemaName = "g_apphub";
+			String sql = String.format("create schema if not exists %s;"
+					+"ALTER SCHEMA %s OWNER TO %s;", schemaName, schemaName, database);
+			System.out.print("createSchema:"+ sql);
+			stmt.execute(sql);
+			stmt.close();
+			conn.close();
+		} catch (Exception e) {
+			System.out.println(e.getMessage());
+		}
+	}
+
+	private Connection getConn(String url, String username, String password) {
+		String driver = "org.postgresql.Driver";
+		Connection conn = null;
+		try {
+			Class.forName(driver);
+			conn = (Connection) DriverManager.getConnection(url, username, password);
+		} catch (ClassNotFoundException e) {
+			System.out.println(e.getMessage());
+			e.printStackTrace();
+		} catch (SQLException e) {
+			System.out.println(e.getMessage());
+			e.printStackTrace();
+		}
+		return conn;
+	}
+
+	private void initPostgresDB(String url, String username, String password, String psqlDb) {
+		try {
+			Connection conn = getConn(url, username, password);
+			Statement stmt = conn.createStatement();
+			String sql = String.format("CREATE DATABASE %s", psqlDb);
+			System.out.print("initPostgresDB SQL: "+sql);
+			stmt.execute(sql);
+			stmt.close();
+			conn.close();
+		} catch (Exception e) {
+			System.out.println(e.getMessage());
+		}
+	}
 	public SessionFactory getSessionFactory(){
 		return m_SessionFactory;
 	}
