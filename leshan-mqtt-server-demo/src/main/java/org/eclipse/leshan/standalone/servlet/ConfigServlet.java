@@ -617,14 +617,11 @@ public class ConfigServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("User not exist")).flush();
             return;
         }
-
-        int isVpn = user.getIsvpn();
         String serverHost =  req.getServerName();
-        if(isVpn == 1 || serverHost.indexOf("127.0.0.1") > -1 || serverHost.indexOf("localhost") > -1){
-            if(user.getServerIp() != null && !user.getServerIp().equals("")){
-                serverHost = user.getServerIp();
-            }
+        if(user.getServerIp() != null && !user.getServerIp().equals("")){
+            serverHost = user.getServerIp();
         }
+
         if(!StringUtils.isBlank(System.getenv("SERVER_HOST"))){
             serverHost = System.getenv("SERVER_HOST");
         }
@@ -919,6 +916,40 @@ public class ConfigServlet extends CommonServlet {
             return;
         }
     }
+
+    private void put_1_setServerAddress(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException{
+        String host = parseRequestBody.getReqBodyValue("host");
+        if(StringUtil.isBlank(host)){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        IUserBean userServer = new UserBean();
+        List<User> us = userServer.getUserByRole(UserRole.ADMINISTRATOR.ordinal());
+        if(us == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Admin User not exist")).flush();
+            return;
+        }
+        User user = us.get(0);
+        if(user == null){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Admin User not exist")).flush();
+            return;
+        }
+        user.setServerIp(host);
+        JSONObject userResult = new JSONObject();
+        if(userServer.updateUser(user)){
+            userResult.put("status", ResponseCode.CHANGED.toString());
+            resp.setStatus(HttpServletResponse.SC_OK);
+            resp.getWriter().println(userResult);
+            return;
+        }else{
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Update system config to db error")).flush();
+            return;
+        }
+    }
     @Override
     protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -941,6 +972,9 @@ public class ConfigServlet extends CommonServlet {
                     break;
                 }else if(path[0].equals("setSystemConfig")){
                     put_1_systemConfig(req, resp, parseRequestBody);
+                    break;
+                }else if(path[0].equals("setServerAddress")){
+                    put_1_setServerAddress(req, resp, parseRequestBody);
                     break;
                 }
             case 2:

@@ -13,7 +13,14 @@ public class DeviceOnProfileContext implements Serializable {
     private String content;
     private String profileVersion;
 
+    private String cdnUrl;
 
+    public String getCdnUrl() {
+        return this.cdnUrl;
+    }
+    public void setCdnUrl(String cdnUrl){
+        this.cdnUrl = cdnUrl;
+    }
     public String getProfileVersion() {
         return this.profileVersion;
     }

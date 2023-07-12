@@ -45,6 +45,7 @@ public class DeviceOnServlet  extends CommonServlet{
         final String target =  parseRequestBody.getReqBodyValue("target");
         final String profileVersion = parseRequestBody.getReqBodyValue("installListVersion");
         final String softList = parseRequestBody.getReqBodyValue("softList");
+        final String cdnUrl = parseRequestBody.getReqBodyValue("cdnUrl");
         List<String> deviceIdArray = this.gson.fromJson(deviceIdsList, new TypeToken<List<String>>() {
         }.getType());
 
@@ -61,6 +62,7 @@ public class DeviceOnServlet  extends CommonServlet{
                     deviceOnProfileContext.setTarget(target);
                     deviceOnProfileContext.setContent(softList);
                     deviceOnProfileContext.setProfileVersion(profileVersion);
+                    deviceOnProfileContext.setCdnUrl(cdnUrl);
                     if (server instanceof LeshanServer) {
                         boolean installRet = ((LeshanServer) server).getDeviceOnProfileQueue().offer(deviceOnProfileContext);
                         if (installRet) {
