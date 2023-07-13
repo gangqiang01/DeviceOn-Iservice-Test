@@ -59,7 +59,9 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
             return ResponseCode.SERVER_ERROR;
         } else if (code == com.ibm.mqttv3.binding.ResponseCode.NOT_IMPLEMENTED.value) {
             return ResponseCode.NOT_IMPLEMENTED;
-        } else {
+        } else if(code == com.ibm.mqttv3.binding.ResponseCode.BADOPTION.value){
+            return ResponseCode.BADOPTION;
+        }else {
             throw new IllegalArgumentException("Invalid CoAP code for LWM2M response: " + code);
         }
     }

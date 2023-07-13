@@ -5942,6 +5942,10 @@ public class ClientServlet extends CommonServlet {
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 resp.getWriter().format(ResponseError.genResponseError("Internal server error")).flush();
                 return;
+            }else if(cResponse.getCode().equals(ResponseCode.BADOPTION)){
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("Pwd error")).flush();
+                return;
             }else{
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 resp.getOutputStream().write(response.getBytes("UTF-8"));
