@@ -80,6 +80,7 @@ import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Timer;
 import static com.codahale.metrics.MetricRegistry.name;
 import static leshan.server.mqtt.LeshanServer.getBlobInfo;
+import static org.eclipse.leshan.standalone.servlet.constant.StatusType.VNC_PWD_ERROR_CODE;
 
 /**
  * Service HTTP REST API calls.
@@ -5942,16 +5943,21 @@ public class ClientServlet extends CommonServlet {
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 resp.getWriter().format(ResponseError.genResponseError("Internal server error")).flush();
                 return;
+
+                //deviceon vnc password verification failed
             }else if(cResponse.getCode().equals(ResponseCode.BADOPTION)){
-                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                resp.getWriter().format(ResponseError.genResponseError("Pwd error")).flush();
+                JSONObject repResult = new JSONObject();
+                repResult.put("status", ResponseCode.BAD_REQUEST);
+                repResult.put("code", VNC_PWD_ERROR_CODE);
+                repResult.put("msg", "Password verification failed");
+                resp.setStatus(HttpServletResponse.SC_OK);
+                resp.getWriter().println(repResult);
                 return;
             }else{
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 resp.getOutputStream().write(response.getBytes("UTF-8"));
                 return;
             }
-
         }
     }
 
