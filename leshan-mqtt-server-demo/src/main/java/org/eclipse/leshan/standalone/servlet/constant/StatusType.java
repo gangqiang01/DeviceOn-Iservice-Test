@@ -135,7 +135,7 @@ public class StatusType {
     static public final String CANCEL_DEVICEON_SYSTEMSETTING = "/5/1/21";
 
 
-
+    static public final int NO_ERROR = 0;
     static public final int VNC_PWD_ERROR_CODE = 1001;
 }
 

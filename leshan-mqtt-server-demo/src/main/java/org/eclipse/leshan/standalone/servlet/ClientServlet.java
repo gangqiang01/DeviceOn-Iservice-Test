@@ -80,6 +80,7 @@ import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Timer;
 import static com.codahale.metrics.MetricRegistry.name;
 import static leshan.server.mqtt.LeshanServer.getBlobInfo;
+import static org.eclipse.leshan.standalone.servlet.constant.StatusType.NO_ERROR;
 import static org.eclipse.leshan.standalone.servlet.constant.StatusType.VNC_PWD_ERROR_CODE;
 
 /**
@@ -276,7 +277,7 @@ public class ClientServlet extends CommonServlet {
                     ReadRequest request = new ReadRequest(target);
                     cResponse = server.send(client, request);
                 }
-                processDeviceResponse(resp, cResponse);
+                processDeviceResponse(resp, cResponse,  "get");
 
             } else {
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
@@ -1762,7 +1763,7 @@ public class ClientServlet extends CommonServlet {
             HttpSession session = req.getSession();
             session.setAttribute("advdpcomment", comment);
             LwM2mResponse lwM2mResponse = new LwM2mResponse(ResponseCode.CHANGED);
-            processDeviceResponse(resp, lwM2mResponse);
+            processDeviceResponse(resp, lwM2mResponse, "put");
             return;
         }else{
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
@@ -1850,7 +1851,7 @@ public class ClientServlet extends CommonServlet {
             Client client = server.getClientRegistry().get(clientEndpoint);
             if (client != null) {
                 LwM2mResponse cResponse = this.writeRequest(client, target, req, resp, parseRequestBody);
-                processDeviceResponse(resp, cResponse);
+                processDeviceResponse(resp, cResponse, "put");
             } else {
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 resp.getWriter().format(ResponseError.genResponseError("No registered client with id '%s'"), clientEndpoint).flush();
@@ -2211,7 +2212,7 @@ public class ClientServlet extends CommonServlet {
             if (client != null) {
                 ObserveRequest request = new ObserveRequest(target);
                 LwM2mResponse cResponse = server.send(client, request);
-                processDeviceResponse(resp, cResponse);
+                processDeviceResponse(resp, cResponse, "post");
             } else {
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 resp.getWriter().format(ResponseError.genResponseError("No registered client with id '%s'"), clientEndpoint).flush();
@@ -4426,7 +4427,7 @@ public class ClientServlet extends CommonServlet {
                 target = StringUtils.removeStart(req.getPathInfo(), "/" + clientEndpoint);
                 ExecuteRequest request = new ExecuteRequest(target);
                 LwM2mResponse cResponse = server.send(client, request);
-                processDeviceResponse(resp, cResponse);
+                processDeviceResponse(resp, cResponse, "post");
             } else {
                 resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 resp.getWriter().format("No registered client with id '%s'", clientEndpoint).flush();
@@ -4511,7 +4512,7 @@ public class ClientServlet extends CommonServlet {
             Client client = server.getClientRegistry().get(clientEndpoint);
             if (client != null) {
                 LwM2mResponse cResponse = this.createRequest(client, target, req, resp, parseRequestBody);
-                processDeviceResponse(resp, cResponse);
+                processDeviceResponse(resp, cResponse, "post");
             } else {
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 resp.getWriter().format(ResponseError.genResponseError("No registered client with id '%s'"), clientEndpoint).flush();
@@ -5875,7 +5876,7 @@ public class ClientServlet extends CommonServlet {
             if (client != null) {
                 DeleteRequest request = new DeleteRequest(target);
                 LwM2mResponse cResponse = server.send(client, request);
-                processDeviceResponse(resp, cResponse);
+                processDeviceResponse(resp, cResponse, "delete");
             } else {
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 resp.getWriter().format(ResponseError.genResponseError("No registered client with id '%s'"), clientEndpoint).flush();
@@ -5921,7 +5922,7 @@ public class ClientServlet extends CommonServlet {
         }
     }
 
-    private void processDeviceResponse(HttpServletResponse resp, LwM2mResponse cResponse) throws IOException {
+    private void processDeviceResponse(HttpServletResponse resp, LwM2mResponse cResponse, String type) throws IOException {
         String response = null;
 //        LOG.info(cResponse.getCode().toString());
         if (cResponse == null) {
@@ -5932,9 +5933,18 @@ public class ClientServlet extends CommonServlet {
             ||cResponse.getCode().equals(ResponseCode.CONTENT)
             ||cResponse.getCode().equals(ResponseCode.CREATED)
             ||cResponse.getCode().equals(ResponseCode.DELETED)){
-                resp.setContentType("application/json");
-                resp.getOutputStream().write(response.getBytes("UTF-8"));
-                resp.setStatus(HttpServletResponse.SC_OK);
+                if(type.equals("put")){
+                    JSONObject repResult = new JSONObject();
+                    repResult.put("status", ResponseCode.CHANGED);
+                    resp.setStatus(HttpServletResponse.SC_OK);
+                    resp.getWriter().println(repResult);
+                    return;
+                }else{
+                    resp.setContentType("application/json");
+                    resp.setStatus(HttpServletResponse.SC_OK);
+                    resp.getOutputStream().write(response.getBytes("UTF-8"));
+                    return;
+                }
             }else if(cResponse.getCode().equals(ResponseCode.NOT_FOUND)){
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 resp.getWriter().format(ResponseError.genResponseError("The current version of the client does not support this function")).flush();
@@ -5943,7 +5953,6 @@ public class ClientServlet extends CommonServlet {
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 resp.getWriter().format(ResponseError.genResponseError("Internal server error")).flush();
                 return;
-
                 //deviceon vnc password verification failed
             }else if(cResponse.getCode().equals(ResponseCode.BADOPTION)){
                 JSONObject repResult = new JSONObject();
