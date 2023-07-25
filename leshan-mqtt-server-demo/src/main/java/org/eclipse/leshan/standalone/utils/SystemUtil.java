@@ -1,5 +1,7 @@
 package org.eclipse.leshan.standalone.utils;
 
+import net.sf.json.JSONArray;
+import net.sf.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -183,5 +185,31 @@ public class SystemUtil {
         }
         String mac = getMACAddressFromSys(name);
         return mac;
+    }
+
+    public static JSONObject getDeskInfo() {
+        String line = null, deskInfo="";
+        try{
+            // 获取Runtime对象
+            Runtime run = Runtime.getRuntime();
+            // 运行cmd命令
+            Process process = run.exec("./deskInfo");
+            // 读取命令输出结果
+            BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+            while ((line = reader.readLine()) != null) {
+                deskInfo = line.trim();
+            }
+            process.waitFor();
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+        LOG.info("desk info:" +deskInfo);
+        JSONObject json = new JSONObject();
+        String[] desks = deskInfo.split("/", 2);
+        if(desks.length >1){
+            json.put("total", desks[0]);
+            json.put("used", desks[1]);
+        }
+        return json;
     }
 }

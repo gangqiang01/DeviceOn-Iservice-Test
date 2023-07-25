@@ -26,6 +26,7 @@ import org.eclipse.leshan.standalone.servlet.json.ConfigSerializer;
 import org.eclipse.leshan.standalone.servlet.json.SystemConfigSerializer;
 import org.eclipse.leshan.standalone.utils.ParseRequestBody;
 import org.eclipse.leshan.standalone.utils.RASUtil;
+import org.eclipse.leshan.standalone.utils.SystemUtil;
 import org.eclipse.leshan.standalone.utils.VerifyEnsaasLicense;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -420,6 +421,15 @@ public class ConfigServlet extends CommonServlet {
         return;
     }
 
+    private void get_1_deskInfo(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+       JSONObject json = SystemUtil.getDeskInfo();
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(json.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
+
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -460,6 +470,9 @@ public class ConfigServlet extends CommonServlet {
                     break;
                 }else if(path[0].equals("systemConfig")){
                     get_1_systemConfig(req, resp, parseRequestBody);
+                    break;
+                }else if(path[0].equals("deskInfo")){
+                    get_1_deskInfo(req, resp);
                     break;
                 }
             default:
