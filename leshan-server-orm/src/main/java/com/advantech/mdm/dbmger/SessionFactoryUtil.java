@@ -135,18 +135,31 @@ public class SessionFactoryUtil {
 		return conn;
 	}
 
-	private void initPostgresDB(String url, String username, String password, String psqlDb) {
+	private boolean initPostgresDB(String url, String username, String password, String psqlDb) {
 		try {
-			Connection conn = getConn(url, username, password);
+			Connection conn = null;
+			while (true){
+				conn = getConn(url, username, password);
+				if(conn != null){
+					break;
+				}
+				try {
+					Thread.sleep(1000*5);
+				} catch (InterruptedException e) {
+					e.printStackTrace();
+				}
+			}
 			Statement stmt = conn.createStatement();
 			String sql = String.format("CREATE DATABASE %s", psqlDb);
 			System.out.print("initPostgresDB SQL: "+sql);
 			stmt.execute(sql);
 			stmt.close();
 			conn.close();
+			return true;
 		} catch (Exception e) {
 			System.out.println(e.getMessage());
 		}
+		return false;
 	}
 	public SessionFactory getSessionFactory(){
 		return m_SessionFactory;
