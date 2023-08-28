@@ -118,7 +118,8 @@ public class AMQPSender {
             String targetName,
             String value,
             String agentVersion,
-            String sign){
+            String sign,
+            String batSdkInfo){
 //        switch appname to category
         int category = 1;
         switch (appname){
@@ -165,6 +166,7 @@ public class AMQPSender {
         json.put("tc", tc);
         json.put("agentVersion", agentVersion);
         json.put("signInfo", sign);
+        json.put("batSdkInfo", batSdkInfo);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
@@ -185,7 +187,8 @@ public class AMQPSender {
             String mode,
             String battery,
             String agentVersion,
-            String sign){
+            String sign,
+            String batSdkInfo){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
@@ -200,6 +203,7 @@ public class AMQPSender {
         json.put("tc", tc);
         json.put("agentVersion", agentVersion);
         json.put("signInfo", sign);
+        json.put("batSdkInfo", batSdkInfo);
         if(battery!= null&& battery.equals("true")){
             json.put("battery", true);
         }else{

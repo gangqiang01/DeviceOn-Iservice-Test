@@ -107,6 +107,14 @@ public class Client {
         this.sign = sign;
     }
 
+    private String batsdkinfo;
+    public String getBatsdkinfo(){
+        return this.batsdkinfo;
+    }
+    public void setBatsdkinfo(String batsdkinfo){
+        this.batsdkinfo = batsdkinfo;
+    }
+
     private String resource;
     public String getResurce(){
         return this.resource;
