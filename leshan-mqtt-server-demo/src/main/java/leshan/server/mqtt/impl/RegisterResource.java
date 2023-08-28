@@ -56,25 +56,25 @@ public class RegisterResource extends MQTTResource {
     private static final String QUERY_PARAM_LIFETIME = "lt=";
 
     private static final String QUERY_PARAM_BOARDNAME = "bdnm=";
-    private static final String QUERY_PARAM_DEVICENAME = "devnm";
-    private static final String QUERY_PARAM_OS = "os";
-    private static final String QUERY_PARAM_UID = "uid";
-    private static final String QUERY_PARAM_ISBIND = "isbind";
-    private static final String QUERY_PARAM_TZ = "tz";
-    private static final String QUERY_PARAM_TC = "tc";
-    private static final String QUERY_PARAM_IOTKEY = "iotkey";
-    private static final String QUERY_PARAM_LOCATION = "location";
-    private static final String QUERY_PARAM_MODE = "mode";
-    private static final String QUERY_PARAM_TENANTID = "tenantId";
-    private static final String QUERY_PARAM_ITSENABLE = "its_en";
-    private static final String QUERY_PARAM_BATTERY = "bat";
-    private static final String QUERY_PARAM_RESOURCE = "src";
+    private static final String QUERY_PARAM_DEVICENAME = "devnm=";
+    private static final String QUERY_PARAM_OS = "os=";
+    private static final String QUERY_PARAM_UID = "uid=";
+    private static final String QUERY_PARAM_ISBIND = "isbind=";
+    private static final String QUERY_PARAM_TZ = "tz=";
+    private static final String QUERY_PARAM_TC = "tc=";
+    private static final String QUERY_PARAM_IOTKEY = "iotkey=";
+    private static final String QUERY_PARAM_LOCATION = "location=";
+    private static final String QUERY_PARAM_MODE = "mode=";
+    private static final String QUERY_PARAM_TENANTID = "tenantId=";
+    private static final String QUERY_PARAM_ITSENABLE = "its_en=";
+    private static final String QUERY_PARAM_BATTERY = "bat=";
+    private static final String QUERY_PARAM_RESOURCE = "src=";
 
-    private static final String QUERY_PARAM_AGENT_VERSION = "agent_ver";
-    private static final String QUERY_PARAM_AGENT_SIGN = "signInfo";
-    public static final String QUERY_BATTERY_SDK = "batsdkinfo";
+    private static final String QUERY_PARAM_AGENT_VERSION = "agent_ver=";
+    private static final String QUERY_PARAM_AGENT_SIGN = "signInfo=";
+    private static final String QUERY_BATTERY_SDK = "batsdkinfo=";
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
-
+//    { LWM/S/adv/56781/ei-server/POST/rd [3 C4:00:AD:9E:5C:A3 ei-device ep=C4:00:AD:9E:5C:A3&ip=172.22.132.144&devnm=DESKTOP-07IABBO&os=windows&bdnm=POC-421-11B00D-CA&lt=86400&isbind=false&tc=1693216687494&tz=UTC+08:00&iotkey=XXXXXX&location=XXXXXX&its_en=false&lng=&lat=&tenantId=XXXXXX&mode=XXXXXX&bat=false&src=conf&agent_ver=1.5.0&signInfo=windows&batsdkinfo={"batsdkname":"IPS540H","batsdkversion":"1.0.6"}
     public static final String RESOURCE_NAME = "rd";
 
 
@@ -164,7 +164,10 @@ public class RegisterResource extends MQTTResource {
             for (String param : getParameters(request)) {
                 if (param.startsWith(QUERY_PARAM_ENDPOINT)) {
                     endpoint = param.substring(3);
-                } else if (param.startsWith(QUERY_PARAM_LIFETIME)) {
+                } else if(param.startsWith(QUERY_BATTERY_SDK)){
+                    //电池sdk信息
+                    batsdkinfo = param.substring(11);
+                }else if (param.startsWith(QUERY_PARAM_LIFETIME)) {
                     lifetime = Long.valueOf(param.substring(3));
                 } else if (param.startsWith(QUERY_PARAM_SMS)) {
                     smsNumber = param.substring(4);
@@ -215,9 +218,6 @@ public class RegisterResource extends MQTTResource {
                 }else if(param.startsWith(QUERY_PARAM_AGENT_SIGN)){
                     //客户端的签名信息
                     sign = param.substring(9);
-                }else if(param.startsWith(QUERY_BATTERY_SDK)){
-                    //电池sdk信息
-                    batsdkinfo = param.substring(11);
                 }
             }
 
