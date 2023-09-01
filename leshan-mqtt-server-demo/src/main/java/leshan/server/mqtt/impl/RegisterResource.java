@@ -72,7 +72,7 @@ public class RegisterResource extends MQTTResource {
 
     private static final String QUERY_PARAM_AGENT_VERSION = "agent_ver=";
     private static final String QUERY_PARAM_AGENT_SIGN = "signInfo=";
-    private static final String QUERY_BATTERY_SDK = "batsdkinfo=";
+    private static final String QUERY_BATTERY_SDK = "peripheralsdkinfo=";
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
 //    { LWM/S/adv/56781/ei-server/POST/rd [3 C4:00:AD:9E:5C:A3 ei-device ep=C4:00:AD:9E:5C:A3&ip=172.22.132.144&devnm=DESKTOP-07IABBO&os=windows&bdnm=POC-421-11B00D-CA&lt=86400&isbind=false&tc=1693216687494&tz=UTC+08:00&iotkey=XXXXXX&location=XXXXXX&its_en=false&lng=&lat=&tenantId=XXXXXX&mode=XXXXXX&bat=false&src=conf&agent_ver=1.5.0&signInfo=windows&batsdkinfo={"batsdkname":"IPS540H","batsdkversion":"1.0.6"}
     public static final String RESOURCE_NAME = "rd";
@@ -166,7 +166,7 @@ public class RegisterResource extends MQTTResource {
                     endpoint = param.substring(3);
                 } else if(param.startsWith(QUERY_BATTERY_SDK)){
                     //电池sdk信息
-                    batsdkinfo = param.substring(11);
+                    batsdkinfo = param.substring(18);
                 }else if (param.startsWith(QUERY_PARAM_LIFETIME)) {
                     lifetime = Long.valueOf(param.substring(3));
                 } else if (param.startsWith(QUERY_PARAM_SMS)) {

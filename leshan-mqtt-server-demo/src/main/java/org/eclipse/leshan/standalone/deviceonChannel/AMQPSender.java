@@ -76,7 +76,6 @@ public class AMQPSender {
         }else{
             amqpExchange.send(profile_setting_deploy, msg);
         }
-
     }
 //callBack status
     public static void sendEmqpCallBackStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target, String tz, String tc){
@@ -166,7 +165,7 @@ public class AMQPSender {
         json.put("tc", tc);
         json.put("agentVersion", agentVersion);
         json.put("signInfo", sign);
-        json.put("batSdkInfo", batSdkInfo);
+        json.put("peripheralInfo", batSdkInfo);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
@@ -203,7 +202,7 @@ public class AMQPSender {
         json.put("tc", tc);
         json.put("agentVersion", agentVersion);
         json.put("signInfo", sign);
-        json.put("batSdkInfo", batSdkInfo);
+        json.put("peripheralInfo", batSdkInfo);
         if(battery!= null&& battery.equals("true")){
             json.put("battery", true);
         }else{
