@@ -118,7 +118,8 @@ public class AMQPSender {
             String value,
             String agentVersion,
             String sign,
-            String batSdkInfo){
+            String batSdkInfo,
+            boolean isRecoverOnline){
 //        switch appname to category
         int category = 1;
         switch (appname){
@@ -166,6 +167,7 @@ public class AMQPSender {
         json.put("agentVersion", agentVersion);
         json.put("signInfo", sign);
         json.put("peripheralInfo", batSdkInfo);
+        json.put("isRecoverOnline", isRecoverOnline);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);

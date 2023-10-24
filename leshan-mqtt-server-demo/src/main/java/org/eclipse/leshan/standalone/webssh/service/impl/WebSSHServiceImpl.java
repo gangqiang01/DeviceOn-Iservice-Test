@@ -86,9 +86,19 @@ public class WebSSHServiceImpl implements WebSSHService {
                 public void run() {
                     try {
                         connectToSSH(sshConnectInfo, finalWebSSHData, session);
-                    } catch (JSchException | IOException e) {
+                    } catch (JSchException e){
                         LOG.error("webssh连接异常");
-                        LOG.error("异常信息:{}", e.getMessage());
+                        LOG.error("Web ssh connect error:{}", e.getMessage());
+                        try{
+                            sendMessage(session, e.getMessage());
+                            Thread.sleep(3000);
+                        }catch (Exception ex){
+                            ex.printStackTrace();
+                        }
+
+                        close(session);
+                    }catch (IOException e) {
+                        LOG.error("Web ssh send msg error:{}", e.getMessage());
                         close(session);
                     }
                 }
@@ -129,6 +139,7 @@ public class WebSSHServiceImpl implements WebSSHService {
             //map中移除
             sshMap.remove(userId);
         }
+        session.close();
     }
 
 
@@ -145,11 +156,11 @@ public class WebSSHServiceImpl implements WebSSHService {
         //设置密码
         jsession.setPassword(webSSHData.getPassword());
 
-        jsession.connect(10000);
+        jsession.connect(8000);
 
         Channel channel = jsession.openChannel("shell");
 
-        channel.connect(10000);
+        channel.connect(8000);
 
         sshConnectInfo.setChannel(channel);
 
