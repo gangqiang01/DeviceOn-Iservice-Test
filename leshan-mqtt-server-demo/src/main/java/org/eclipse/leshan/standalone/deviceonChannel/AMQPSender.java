@@ -119,7 +119,11 @@ public class AMQPSender {
             String agentVersion,
             String sign,
             String batSdkInfo,
-            boolean isRecoverOnline){
+            boolean isRecoverOnline,
+            String manufacturer,
+            String serialNumber,
+            String cpuMode,
+            String bios){
 //        switch appname to category
         int category = 1;
         switch (appname){
@@ -168,6 +172,10 @@ public class AMQPSender {
         json.put("signInfo", sign);
         json.put("peripheralInfo", batSdkInfo);
         json.put("isRecoverOnline", isRecoverOnline);
+        json.put("manufacturer", manufacturer);
+        json.put("serialNumber", serialNumber);
+        json.put("cpuMode", cpuMode);
+        json.put("bios", bios);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
@@ -189,7 +197,11 @@ public class AMQPSender {
             String battery,
             String agentVersion,
             String sign,
-            String batSdkInfo){
+            String batSdkInfo,
+            String manufacturer,
+            String serialNumber,
+            String cpuMode,
+            String bios){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
@@ -205,6 +217,10 @@ public class AMQPSender {
         json.put("agentVersion", agentVersion);
         json.put("signInfo", sign);
         json.put("peripheralInfo", batSdkInfo);
+        json.put("manufacturer", manufacturer);
+        json.put("serialNumber", serialNumber);
+        json.put("cpuMode", cpuMode);
+        json.put("bios", bios);
         if(battery!= null&& battery.equals("true")){
             json.put("battery", true);
         }else{

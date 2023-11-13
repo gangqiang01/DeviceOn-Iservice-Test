@@ -587,7 +587,7 @@ public class PluginsServlet extends CommonServlet {
                     pluginsBatchScheduleContext.setTaskname(taskname);
                     pluginsBatchScheduleContext.setParseRequestBody(value);
                     pluginsBatchScheduleContext.setTarget(target);
-                    pluginsBatchScheduleContext.setType(4);
+                    pluginsBatchScheduleContext.setType(5);
                     pluginsBatchScheduleContext.setVersion(version);
                     if (server instanceof LeshanServer) {
                         boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);

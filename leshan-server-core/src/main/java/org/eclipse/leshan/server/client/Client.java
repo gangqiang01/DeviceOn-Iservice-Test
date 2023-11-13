@@ -115,6 +115,35 @@ public class Client {
         this.batsdkinfo = batsdkinfo;
     }
 
+    private String manufacturer;
+    public String getManufacturer(){
+        return this.manufacturer;
+    }
+    public void setManufacturer(String manufacturer){
+        this.manufacturer = manufacturer;
+    }
+    private String serialNumber;
+    public String getSerialNumber(){
+        return this.serialNumber;
+    }
+    public void setSerialNumber(String serialNumber){
+        this.serialNumber = serialNumber;
+    }
+    private String cpuMode;
+    public String getCpuMode(){
+        return this.cpuMode;
+    }
+    public void setCpuMode(String cpuMode){
+        this.cpuMode = cpuMode;
+    }
+    private String bios;
+    public String getBios(){
+        return this.bios;
+    }
+    public void setBios(String bios){
+        this.bios = bios;
+    }
+
     private String resource;
     public String getResurce(){
         return this.resource;

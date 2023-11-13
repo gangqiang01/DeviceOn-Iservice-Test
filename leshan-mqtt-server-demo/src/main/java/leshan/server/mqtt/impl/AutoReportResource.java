@@ -136,7 +136,7 @@ public class AutoReportResource  extends MQTTResource {
                             }
                             String devname = clientDeviceBean.getDevnameByDevId(endpoint);
                             //report deviceon event
-                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false);
+                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false,  "", "", "", "");
 
 //                            autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
 //                            websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
@@ -163,7 +163,7 @@ public class AutoReportResource  extends MQTTResource {
                             }
                             String devname = clientDeviceBean.getDevnameByDevId(endpoint);
                             //report deviceon event
-                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "",false);
+                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "",false, "", "", "", "");
 
 //                            autoReportRegistry.reportData(endpoint, devname, appName, funcId, content, type);
 //                            websocketRegistry.reportData(endpoint, devname, appName, funcId, content, type);
@@ -178,7 +178,7 @@ public class AutoReportResource  extends MQTTResource {
                                 return;
                             }
                             String devname = clientDeviceBean.getDevnameByDevId(endpoint);
-                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false);
+                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "");
 //                            String devname = clientDeviceBean.getDevnameByDevId(endpoint);
 //                            autoReportRegistry.reportData(endpoint, devname, appName, funcId, content.replace("\"", "\'" ), type);
                         }
