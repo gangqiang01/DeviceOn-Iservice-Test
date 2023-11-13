@@ -137,15 +137,7 @@ public class LeshanServer implements LwM2mServer {
     private ExecutorService solutionAppExecutor = null;
     private Semaphore solutionAppSemaphore = null;
 
-    private ArrayBlockingQueue<PluginsBatchScheduleContext>  pluginsbatchScheduleQueue =null;
-    private ExecutorService pluginsExecutor = null;
-    private Semaphore pluginsSemaphore = null;
-
     public static final String  MSGBODYITEM = "parameters";
-
-    public ArrayBlockingQueue<PluginsBatchScheduleContext> getPluginsbatchScheduleQueue(){
-        return pluginsbatchScheduleQueue;
-    }
     /**
      * Initialize a server which will bind to default UDP port for CoAP (5684).
      */
@@ -181,6 +173,14 @@ public class LeshanServer implements LwM2mServer {
 
     public ArrayBlockingQueue<DeviceOnProfileContext> getDeviceOnProfileQueue(){
         return profileQueue;
+    }
+
+    private ExecutorService pluginsExecutor = null;
+    private Semaphore pluginsSemaphore = null;
+
+    private ArrayBlockingQueue<PluginsBatchScheduleContext>  pluginsbatchScheduleQueue =null;
+    public ArrayBlockingQueue<PluginsBatchScheduleContext> getPluginsbatchScheduleQueue(){
+        return pluginsbatchScheduleQueue;
     }
 
     protected DeviceOnProfileContext getDeviceOnProfileContext(){
@@ -328,6 +328,120 @@ public class LeshanServer implements LwM2mServer {
         }
         profileSemaphore.release();
     }
+
+    //plugin device on
+    protected PluginsBatchScheduleContext getPluginsBatchScheduleContext(){
+        PluginsBatchScheduleContext pluginsBatchScheduleContext;
+        try {
+            pluginsBatchScheduleContext = pluginsbatchScheduleQueue.take();
+            return pluginsBatchScheduleContext;
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    //batch setup
+    public void schedulePluginsSetup(){
+        Thread t = new Thread(new Runnable() {
+            public void run() {
+                while (true) {
+                    final PluginsBatchScheduleContext pluginsBatchScheduleContext = getPluginsBatchScheduleContext();
+                    while(pluginsBatchScheduleContext != null) {
+                        boolean canWork = false;
+                        int permits = pluginsSemaphore.availablePermits();
+                        LOG.info("schedulePluginsSetup(), permits="+permits);
+                        if(permits > 0)
+                            canWork = true;
+                        if (canWork) {
+                            pluginsExecutor.execute(new Runnable() {
+                                public void run() {// other threads
+                                    try {
+                                        doPluginsScheduleSetup(pluginsBatchScheduleContext);
+                                    } catch (Throwable t) {
+                                        t.printStackTrace();
+                                    }
+                                }
+                            });
+                            break;
+                        } else {
+                            LOG.info("schedulePluginsSetup(), deploy threads are all busy, sleep 2 seconds");
+                            try {
+                                Thread.sleep(5000);
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
+                            continue;
+                        }
+                    }
+                }
+            }
+        });
+        t.start();
+    }
+
+    //deviceOn plugin
+    protected  void doPluginsScheduleSetup(PluginsBatchScheduleContext pluginsBatchScheduleContext){
+        try{
+            pluginsSemaphore.acquire();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+            return;
+        }
+        LOG.info("plugins() context="+ pluginsBatchScheduleContext.toString());
+        String target = pluginsBatchScheduleContext.getTarget();
+        String clientEndpoint = pluginsBatchScheduleContext.getEndpoint();
+        String parseRequestBody = pluginsBatchScheduleContext.getParseRequestBody();
+        String taskname = pluginsBatchScheduleContext.getTaskname();
+        Client client = this.getClientRegistry().get(clientEndpoint);
+        LwM2mResponse cResponse = null;
+        if(client != null){
+            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+            cResponse =  this.send(client, new WriteRequest(target,
+                    new LwM2mResource(rscId, Value.newStringValue(parseRequestBody)), ContentFormat.TEXT, true));
+            int errorCode = OtaCode.NO_ERROR;
+            if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
+                if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
+                    sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                }else{
+                    sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_SUCCESS,  client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), errorCode);
+                }
+
+                LOG.info("[doPluginsScheduleSetup] is success , devId="+clientEndpoint+","+"taskname="+taskname);
+
+            }else{
+
+                if (cResponse == null) {
+                    // may success, so I can't update to fail now
+                    errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                    LOG.error("[doPluginsScheduleSetup] error: response null , devId="+clientEndpoint);
+                }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
+                    errorCode = OtaCode.NOT_SUPPORT;
+                    LOG.error("[doPluginsScheduleSetup] error: get fail resp not support, devId="+clientEndpoint);
+
+                }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
+                    errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                    LOG.error("doPluginsScheduleSetup] error: get fail request timeout, devId="+clientEndpoint);
+
+                }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
+                    errorCode =  OtaCode.ERROR_EXEC_ERROR;
+                    LOG.error("doPluginsScheduleSetup()  error: get fail request timeout, devId="+clientEndpoint);
+                }else{
+                    errorCode = OtaCode.ERROR_EXEC_ERROR;
+                    // it is sure fail, so update status to fail
+                    LOG.error("[doPluginsScheduleSetup] error: get fail resp , devId="+clientEndpoint);
+                }
+
+                if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
+                    sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                }else{
+                    sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_FAIL , client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), errorCode);
+                }
+            }
+        }
+        pluginsSemaphore.release();
+
+    }
 //device on end//////////////////////////////////////
 
 
@@ -373,17 +487,6 @@ public class LeshanServer implements LwM2mServer {
             return null;
         }
     }
-    protected PluginsBatchScheduleContext getPluginsBatchScheduleContext(){
-        PluginsBatchScheduleContext pluginsBatchScheduleContext;
-        try {
-            pluginsBatchScheduleContext = pluginsbatchScheduleQueue.take();
-            return pluginsBatchScheduleContext;
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
-
 
     protected List<WorkorderContext> getWorkorderContextList(){
         List<WorkorderContext> workorderContextList;
@@ -523,44 +626,7 @@ public class LeshanServer implements LwM2mServer {
         });
         t.start();
     }
-    //batch setup
-    public void schedulePluginsSetup(){
-        Thread t = new Thread(new Runnable() {
-            public void run() {
-                while (true) {
-                    final PluginsBatchScheduleContext pluginsBatchScheduleContext = getPluginsBatchScheduleContext();
-                    while(pluginsBatchScheduleContext != null) {
-                        boolean canWork = false;
-                        int permits = pluginsSemaphore.availablePermits();
-                        LOG.info("schedulePluginsSetup(), permits="+permits);
-                        if(permits > 0)
-                            canWork = true;
-                        if (canWork) {
-                            pluginsExecutor.execute(new Runnable() {
-                                public void run() {// other threads
-                                    try {
-                                        doPluginsScheduleSetup(pluginsBatchScheduleContext);
-                                    } catch (Throwable t) {
-                                        t.printStackTrace();
-                                    }
-                                }
-                            });
-                            break;
-                        } else {
-                            LOG.info("schedulePluginsSetup(), deploy threads are all busy, sleep 2 seconds");
-                            try {
-                                Thread.sleep(5000);
-                            } catch (Exception e) {
-                                e.printStackTrace();
-                            }
-                            continue;
-                        }
-                    }
-                }
-            }
-        });
-        t.start();
-    }
+
     //install apk
     public void scheduleInstallApk(){
         Thread t = new Thread(new Runnable() {
@@ -1193,69 +1259,6 @@ public class LeshanServer implements LwM2mServer {
             LOG.error("Client null");
         }
         installSemaphore.release();
-    }
-
-//deviceOn plugin
-    protected  void doPluginsScheduleSetup(PluginsBatchScheduleContext pluginsBatchScheduleContext){
-        try{
-            pluginsSemaphore.acquire();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return;
-        }
-        LOG.info("plugins() context="+ pluginsBatchScheduleContext.toString());
-        String target = pluginsBatchScheduleContext.getTarget();
-        String clientEndpoint = pluginsBatchScheduleContext.getEndpoint();
-        String parseRequestBody = pluginsBatchScheduleContext.getParseRequestBody();
-        String taskname = pluginsBatchScheduleContext.getTaskname();
-        Client client = this.getClientRegistry().get(clientEndpoint);
-        LwM2mResponse cResponse = null;
-        if(client != null){
-            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
-            cResponse =  this.send(client, new WriteRequest(target,
-                    new LwM2mResource(rscId, Value.newStringValue(parseRequestBody)), ContentFormat.TEXT, true));
-            int errorCode = OtaCode.NO_ERROR;
-            if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
-                if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
-                    sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()));
-                }else{
-                    sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_SUCCESS,  client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), errorCode);
-                }
-
-                LOG.info("[doPluginsScheduleSetup] is success , devId="+clientEndpoint+","+"taskname="+taskname);
-
-            }else{
-
-                if (cResponse == null) {
-                    // may success, so I can't update to fail now
-                    errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
-                    LOG.error("[doPluginsScheduleSetup] error: response null , devId="+clientEndpoint);
-                }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
-                    errorCode = OtaCode.NOT_SUPPORT;
-                    LOG.error("[doPluginsScheduleSetup] error: get fail resp not support, devId="+clientEndpoint);
-
-                }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
-                    errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
-                    LOG.error("doPluginsScheduleSetup] error: get fail request timeout, devId="+clientEndpoint);
-
-                }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
-                    errorCode =  OtaCode.ERROR_EXEC_ERROR;
-                    LOG.error("doPluginsScheduleSetup()  error: get fail request timeout, devId="+clientEndpoint);
-                }else{
-                    errorCode = OtaCode.ERROR_EXEC_ERROR;
-                    // it is sure fail, so update status to fail
-                    LOG.error("[doPluginsScheduleSetup] error: get fail resp , devId="+clientEndpoint);
-                }
-
-                if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
-                    sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()));
-                }else{
-                    sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_FAIL , client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), errorCode);
-                }
-            }
-        }
-        pluginsSemaphore.release();
-
     }
 
     protected  void doExec(ExecContext execContext){
