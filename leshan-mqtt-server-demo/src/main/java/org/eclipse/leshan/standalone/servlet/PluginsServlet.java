@@ -455,7 +455,6 @@ public class PluginsServlet extends CommonServlet {
         }
     }
 
-
     protected void put_4_writevalue(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         String[] path = org.apache.commons.lang.StringUtils.split(req.getPathInfo(), '/');
         String clientEndpoint = path[0];

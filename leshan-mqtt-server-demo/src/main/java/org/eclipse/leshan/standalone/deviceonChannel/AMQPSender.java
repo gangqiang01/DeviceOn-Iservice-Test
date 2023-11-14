@@ -123,7 +123,10 @@ public class AMQPSender {
             String manufacturer,
             String serialNumber,
             String cpuMode,
-            String bios){
+            String bios,
+            String ip,
+            String os,
+            String boardname){
 //        switch appname to category
         int category = 1;
         switch (appname){
@@ -168,6 +171,9 @@ public class AMQPSender {
         json.put("ruleText","");
         json.put("tz",tz);
         json.put("tc", tc);
+        json.put("ip", ip);
+        json.put("boardname", boardname);
+        json.put("osType", os);
         json.put("agentVersion", agentVersion);
         json.put("signInfo", sign);
         json.put("peripheralInfo", batSdkInfo);
