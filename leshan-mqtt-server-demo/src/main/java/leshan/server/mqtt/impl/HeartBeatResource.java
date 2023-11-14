@@ -72,14 +72,7 @@ public class HeartBeatResource extends MQTTResource {
                 }
                 if(!device.getIsOnline()){
                    boolean res = clientDeviceBean.setOnlineClientDeviceByEp(endpoint);
-                    //grpc
-//                    GrpcImpl grpcImpl = GrpcImpl.getInstance();
-//                    if(device.getIthingsEnable()!= null&&device.getIthingsEnable().equals("true")){
-//                        grpcImpl.reportAgentState(endpoint, "online", device.getDevName());
-//                    }
-//                    grpcImpl.reportIthingsAlertMsg("Connect Status", "device online", 0, device.getEndpoint(), device.getDevName());
-                    ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(endpoint);
-                    sendEmqpEventMsg(endpoint, clientDevice.getDevName(), 4, clientDevice.getDevName()+" online", "info", "online", clientDevice.getTz(), String.valueOf(new Date().getTime()), clientDevice.getDevName(), "", "", "", "", true, "", "", "", "", "", "", "");
+                    sendEmqpEventMsg(endpoint, device.getDevName(), 4, device.getDevName()+" online", "info", "online", device.getTz(), String.valueOf(new Date().getTime()), device.getDevName(), "", "", "", "", true, "", "", "", "", "", "", "");
                    LOG.info("[HeartBeatResource][setOnlineClientDeviceByEp];endpoint="+endpoint + ";res="+res);
                 }
                 Date dt = new Date();
