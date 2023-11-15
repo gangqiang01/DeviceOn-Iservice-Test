@@ -126,7 +126,8 @@ public class AMQPSender {
             String bios,
             String ip,
             String os,
-            String boardname){
+            String boardname,
+            String osInfo){
 //        switch appname to category
         int category = 1;
         switch (appname){
@@ -182,6 +183,7 @@ public class AMQPSender {
         json.put("serialNumber", serialNumber);
         json.put("cpuMode", cpuMode);
         json.put("bios", bios);
+        json.put("osInfo", osInfo);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
@@ -207,7 +209,8 @@ public class AMQPSender {
             String manufacturer,
             String serialNumber,
             String cpuMode,
-            String bios){
+            String bios,
+            String osInfo){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
@@ -227,6 +230,7 @@ public class AMQPSender {
         json.put("serialNumber", serialNumber);
         json.put("cpuMode", cpuMode);
         json.put("bios", bios);
+        json.put("osInfo", osInfo);
         if(battery!= null&& battery.equals("true")){
             json.put("battery", true);
         }else{

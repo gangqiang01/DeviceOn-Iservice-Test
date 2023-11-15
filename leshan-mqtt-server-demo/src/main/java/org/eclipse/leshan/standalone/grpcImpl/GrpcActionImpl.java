@@ -408,9 +408,9 @@ public class GrpcActionImpl {
                     timeTemp = json.getLong("time");
                 }
                 if(json.getString("type").equals("event")){
-                    sendEmqpEventMsg(endpoint, client.getDevName(), 1, eventName, "peripheral", eventName, client.getTz(), String.valueOf(timeTemp), deviceName, deviceName, "", "", "", false, "", "", "", "", "", "", "");
+                    sendEmqpEventMsg(endpoint, client.getDevName(), 1, eventName, "peripheral", eventName, client.getTz(), String.valueOf(timeTemp), deviceName, deviceName, "", "", "", false, "", "", "", "", "", "", "", "");
                 }else{
-                    sendEmqpEventMsg(endpoint, client.getDevName(), 0, eventName, "peripheral", eventName, client.getTz(), String.valueOf(timeTemp), deviceName, deviceName, "", "", "", false, "", "", "", "", "", "", "");
+                    sendEmqpEventMsg(endpoint, client.getDevName(), 0, eventName, "peripheral", eventName, client.getTz(), String.valueOf(timeTemp), deviceName, deviceName, "", "", "", false, "", "", "", "", "", "", "", "");
                 }
 
 //            body:{"type":"peripheral","version":"1.0.0","status":1,"msgType":3}

@@ -78,6 +78,7 @@ public class RegisterResource extends MQTTResource {
     private static final String QUERY_PARAM_SNUMBER = "sn=";
     private static final String QUERY_PARAM_CPUMODE = "cpuMode=";
     private static final String QUERY_PARAM_BIOS = "bios=";
+    private static final String QUERY_PARAM_OSINFO = "osInfo=";
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
 //    { LWM/S/adv/56781/ei-server/POST/rd [3 C4:00:AD:9E:5C:A3 ei-device ep=C4:00:AD:9E:5C:A3&ip=172.22.132.144&devnm=DESKTOP-07IABBO&os=windows&bdnm=POC-421-11B00D-CA&lt=86400&isbind=false&tc=1693216687494&tz=UTC+08:00&iotkey=XXXXXX&location=XXXXXX&its_en=false&lng=&lat=&tenantId=XXXXXX&mode=XXXXXX&bat=false&src=conf&agent_ver=1.5.0&signInfo=windows&batsdkinfo={"batsdkname":"IPS540H","batsdkversion":"1.0.6"}
     public static final String RESOURCE_NAME = "rd";
@@ -163,7 +164,7 @@ public class RegisterResource extends MQTTResource {
         String os = null;
         String uid = null, iotKey = null, location = null, mode = null, tenentId = null;
         String isbind = null, tc = null, tz = null;
-        String ithingsEnable = null, battery = null, resource = null, agentVersion = null, sign = null, batsdkinfo = null, menufacturer=null, snumber=null, cpuMode=null, bios=null;
+        String ithingsEnable = null, battery = null, resource = null, agentVersion = null, sign = null, batsdkinfo = null, menufacturer=null, snumber=null, cpuMode=null, bios=null, osInfo=null;
         try {
 
             for (String param : getParameters(request)) {
@@ -231,6 +232,8 @@ public class RegisterResource extends MQTTResource {
                     cpuMode = param.substring(8);
                 }else if(param.startsWith(QUERY_PARAM_BIOS)){
                     bios = param.substring(5);
+                }else if(param.startsWith(QUERY_PARAM_OSINFO)){
+                    osInfo = param.substring(7);
                 }
             }
 
@@ -301,6 +304,7 @@ public class RegisterResource extends MQTTResource {
                 client.setSerialNumber(snumber);
                 client.setCpuMode(cpuMode);
                 client.setBios(bios);
+                client.setOsInfo(osInfo);
 //                LOG.info("New registered client: {}", client);
                 ret = clientRegistry.registerClient(client);
 

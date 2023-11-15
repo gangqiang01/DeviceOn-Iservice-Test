@@ -144,6 +144,14 @@ public class Client {
         this.bios = bios;
     }
 
+    private String osInfo;
+    public String getOsInfo(){
+        return this.osInfo;
+    }
+    public void setOsInfo(String osInfo){
+        this.osInfo = osInfo;
+    }
+
     private String resource;
     public String getResurce(){
         return this.resource;
