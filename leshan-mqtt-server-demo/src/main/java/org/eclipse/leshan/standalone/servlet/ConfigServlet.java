@@ -112,6 +112,7 @@ public class ConfigServlet extends CommonServlet {
         mqttJson.put("name","mqtt");
         mqttJson.put("ip", serverHost);
         mqttJson.put("port", LeshanStandalone.PORT);
+        mqttJson.put("sport", 8883);
         mqttJson.put("srpname", CommonServlet.SRPNAME);
         mqttJson.put("path", "/api/configmgr/v1.0");
         mqttJson.put("uid", adminUser);
@@ -187,6 +188,7 @@ public class ConfigServlet extends CommonServlet {
         mqttJson.put("name","mqtt");
         mqttJson.put("ip", serverHost);
         mqttJson.put("port", LeshanStandalone.PORT);
+        mqttJson.put("sport", 8883);
         mqttJson.put("srpname", CommonServlet.SRPNAME);
         mqttJson.put("path", "/api/configmgr/v1.0");
 	    mqttJson.put("uid", adminUser);
@@ -355,7 +357,8 @@ public class ConfigServlet extends CommonServlet {
             toJson.put("username", username);
             toJson.put("hostname", hostname);
             toJson.put("passwd", passwd);
-            toJson.put("port", portNumber);
+            toJson.put("port", 1883);
+            toJson.put("sport", 8883);
             toJson.put("orgid", orgid);
 
             resp.setContentType("application/json");
