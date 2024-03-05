@@ -35,6 +35,7 @@ public class WebSSHServiceImpl implements WebSSHService {
     //存放ssh连接信息的map
     private static Map<String, Object> sshMap = new ConcurrentHashMap<>();
     public static Map<String, String> portMap = new ConcurrentHashMap<>();
+    public static Map<String, String> endpointMap = new ConcurrentHashMap<>();
     public static Map<String, String> portCount = new ConcurrentHashMap<>();
     public static Map<String, String> httpPortMap = new ConcurrentHashMap<>();
     public static Map<String, String> httpPortCount = new ConcurrentHashMap<>();
@@ -129,6 +130,11 @@ public class WebSSHServiceImpl implements WebSSHService {
     @Override
     public void close(org.eclipse.jetty.websocket.api.Session session) {
         String userId = uuid;
+        if(endpointMap.containsKey(uuid)){
+            String endpoint = endpointMap.get(uuid);
+            portMap.remove(endpoint);
+            portCount.remove(endpoint);
+        }
         SSHConnectInfo sshConnectInfo = (SSHConnectInfo) sshMap.get(userId);
         if (sshConnectInfo != null) {
             //断开连接
@@ -167,6 +173,7 @@ public class WebSSHServiceImpl implements WebSSHService {
         transToSSH(channel, "\r");
 
         InputStream inputStream = channel.getInputStream();
+        endpointMap.put(uuid, endpoint);
         try {
             //循环读取
             byte[] buffer = new byte[1024];
