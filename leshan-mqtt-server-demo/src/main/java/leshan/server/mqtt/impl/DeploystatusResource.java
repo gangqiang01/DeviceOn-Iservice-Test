@@ -52,6 +52,8 @@ public class DeploystatusResource  extends MQTTResource {
 
     private static final String QUERY_PARAM_TARGET = "target=";
     private static final String QUERY_PARAM_EXTRA = "extra";
+    private static final String QUERY_PARAM_PROTOCOL_VERSION = "protocolVersion=";
+    private static final String QUERY_PARAM_ERROR_MSG = "errorMsg=";
 
     public DeploystatusResource() {
         super(RESOURCE_NAME);
@@ -67,7 +69,7 @@ public class DeploystatusResource  extends MQTTResource {
         String dpName = null;
         String type = null;
         String version = null;
-        String target = null, tz=null, tc = null, fname = null, pversion = null, all=null, extra = null;
+        String target = null, tz=null, tc = null, fname = null, pversion = null, all=null, extra = null, protocolVersion = null, errorMsg=null;
         int status = 0;
         int updstatus = 0;
         int errorcode = 0;
@@ -104,168 +106,23 @@ public class DeploystatusResource  extends MQTTResource {
                     all = param.substring(4);
                 }else if(param.startsWith(QUERY_PARAM_EXTRA)){
                     extra = param.substring(6);
+                }else if(param.startsWith(QUERY_PARAM_PROTOCOL_VERSION)){
+                    protocolVersion = param.substring(16);
+                }else if(param.startsWith(QUERY_PARAM_ERROR_MSG)){
+                    errorMsg = param.substring(9);
                 }
             }
 
             {
                 //deviceon profile
                 if(StringUtils.isEmpty(all)){
-                    sendProfileSettingDeployMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, fname, type, version, pversion, extra);
+                    sendProfileSettingDeployMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, fname, type, version, pversion, extra, protocolVersion);
                 }else{
-                    sendEmqpCallBackStatusMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc);
+                    sendEmqpCallBackStatusMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, extra, protocolVersion, errorMsg);
                     String key = String.format("%s%s", endpoint, dpName);
                     if(LeshanServer.profileMap.containsKey(key)){
                         LeshanServer.profileMap.remove(key);
                     }
-                }
-
-                //bsp deploy
-                if(type.equals(BSP_DEPLOY_NAME)) {
-                    // for bsp update
-                    // lock bsp-one-deploy only
-                    synchronized(LockObject.class) {
-                        IDeviceUpgradeStatusBean upbean = new DeviceUpgradeStatusBean();
-                        DeviceUpgradeStatus deviceStatus = upbean.getStatus(endpoint, dpName, type, version);
-                        if (deviceStatus != null) {
-                            // update
-                            ret = upbean.updateStatus(endpoint, dpName, type, version, status, updstatus, errorcode);
-                            if (!ret) {
-                                LOG.error("DeploystatusResource, update bspdb fail, id=" + endpoint);
-                                exchange.respond(ResponseCode.SERVER_ERROR, "update deploy status failed");
-                                return;
-                            } 
-                        }
-                    }
-
-                }
-                    //not bsp
-                 else {
-                     //appInstallStatus
-                    //old version agent, install app, whitelist add and remove
-                    if(target == null ||
-                            target.equals(StatusType.APP_INSTALL_TARGET)||
-                            target.equals(StatusType.APP_ADD_WL_TARGET)||
-                            target.equals(StatusType.APP_REMOVE_WL_TARGET)||
-                            target.equals(StatusType.APP_SETKIOSK_TARGET)||
-                            target.equals(StatusType.APP_CANCELKIOSK_TARGET)||
-                            //windows package install
-                            target.equals(StatusType.WIN_INSTALL_TARGET)||
-                            target.equals(StatusType.WIN_UPGRADE_TARGET)||
-                            target.equals(StatusType.WIN_UNINSTALL_TARGET)||
-                            target.equals(StatusType.WZIP_INSTALL_TARGET)||
-                            target.equals(StatusType.WZIP_UNINSTALL_TARGET)||
-                            target.equals(StatusType.WZIP_UPGRADE_TARGET)||
-
-                            //docker install
-                            target.equals(StatusType.DOCKER_INSTALL_TARGET)||
-                            target.equals(StatusType.DOCKER_UNINSTALL_TARGET)||
-                            //swarm action
-                            target.equals(StatusType.SWARM_INSTALL_TARGET)||
-                            target.equals(StatusType.SWARM_UNINSTALL_TARGET)||
-                            target.equals(StatusType.SWARM_RESTART_TARGET)||
-                            target.equals(StatusType.SWARM_START_TARGET)||
-                            target.equals(StatusType.SWARM_STOP_TARGET)||
-                            target.equals(StatusType.SWARM_CONTENT_TARGET)||
-                            //service action
-                            target.equals(StatusType.SERVICE_REMOVE_TARGET)||
-                            //compose action
-                            target.equals(StatusType.COMPOSE_RESTART_TARGET)||
-                            target.equals(StatusType.COMPOSE_START_TARGET)||
-                            target.equals(StatusType.COMPOSE_STOP_TARGET)||
-                            //container action
-                            target.equals(StatusType.CONTAINER_START_TARGET)||
-                            target.equals(StatusType.CONTAINER_STOP_TARGET)||
-                            target.equals(StatusType.CONTAINER_KILL_TARGET)||
-                            target.equals(StatusType.CONTAINER_PAUSE_TARGET)||
-                            target.equals(StatusType.CONTAINER_RESTART_TARGET)||
-                            target.equals(StatusType.CONTAINER_REMOVE_TARGET)||
-                            target.equals(StatusType.CONTAINER_RESUME_TARGET)||
-                            //image action
-                            target.equals(StatusType.IMAGE_REMOVE_TARGET)||
-                            target.equals(StatusType.IMAGE_FREMOVE_TARGET)||
-                            //deb install
-                            target.equals(StatusType.DEB_PKG_INSTALL_TARGET)||
-                            target.equals(StatusType.DEB_PKG_UPGRADE_TARGET)||
-                            target.equals(StatusType.DEB_PKG_UNINSTALL_TARGET)||
-                            //CDS EXEC
-                            target.equals(StatusType.CDS_START_APP)||
-                            target.equals(StatusType.CDS_STOP_APP)||
-                            target.equals(StatusType.CDS_WARM_APP)||
-                            target.equals(StatusType.CDS_COLD_APP)||
-                            target.equals(StatusType.CDS_ORIGIN_APP)||
-                            target.equals(StatusType.CDS_DEPLOY_APP)||
-                            target.equals(StatusType.CDS_RELOAD_APP)){
-                        DeviceInstallAppStatusBean deviceInstallApkStatusBean = new DeviceInstallAppStatusBean();
-                        DeviceInstallAppStatus deviceInstallAppStatus = null;
-                        //Compatible with older versions of no target
-                        if(target == null){
-                            //type = package
-                            deviceInstallAppStatus = deviceInstallApkStatusBean.getStatus(endpoint, dpName, type, version);
-                        }else{
-                            deviceInstallAppStatus = deviceInstallApkStatusBean.getStatus(endpoint, dpName, type, version, target);
-                        }
-
-
-                        if(deviceInstallAppStatus != null) {
-                            //update
-                            deviceInstallAppStatus.setStatus(updstatus);
-                            deviceInstallAppStatus.setErrorCode(errorcode);
-                            Date dt = new Date();
-                            deviceInstallAppStatus.setTsEnd(dt.getTime());
-                            ret = deviceInstallApkStatusBean.updateStatus(deviceInstallAppStatus);
-                            if (!ret) {
-                                LOG.error("DeploystatusResource, update appdb fail, id=" + endpoint);
-                                exchange.respond(ResponseCode.SERVER_ERROR, "update deploy status failed");
-                                return;
-                            }
-                        }
-                        //deploy file
-                    }else if(target.equals(StatusType.FILE_DEPLOY_TARGET)){
-                        //MSG { LWM/S/eclipse/56783/leshan-server/POST/dpstus [5 00:19:0f:2a:51:f5 mqtt-client ep=00:19:0f:2a:51:f5&name=fdsg1575017837118&tp=ZIP图标.png&target=/40003/0/27206&ver=/cache&st=0&updst=2&ecd=0]}
-                        IDeviceDeployFileStatusBean deviceDeployFileStatusBean = new DeviceDeployFileStatusBean();
-                        DeviceDeployFileStatus deviceDeployFileStatus = null;
-                        deviceDeployFileStatus = deviceDeployFileStatusBean.getStatus(endpoint, dpName, target, type);
-
-                        if(deviceDeployFileStatus != null) {
-                            //update
-                            deviceDeployFileStatus.setStatus(updstatus);
-                            deviceDeployFileStatus.setErrorCode(errorcode);
-                            Date dt = new Date();
-                            deviceDeployFileStatus.setTsEnd(dt.getTime());
-                            ret = deviceDeployFileStatusBean.updateStatus(deviceDeployFileStatus);
-                            if (!ret) {
-                                LOG.error("DeploystatusResource, update filedb fail, id=" + endpoint);
-                                exchange.respond(ResponseCode.SERVER_ERROR, "update deploy status failed");
-                                return;
-                            }
-                        }
-                    }else{
-                        //workorderStatus
-                        //set workorder
-                        IWorkorderStatusBean workorderStatusBean = new WorkorderStatusBean();
-                        WorkorderStatus workorderStatus = null;
-                        if(target.equals(StatusType.BOOTANIMATION_WD_TARGET)){
-                            // set bootanimation
-                            workorderStatus = workorderStatusBean.getStatus(endpoint, dpName , target);
-
-                        }else{
-                            //set pre-install app and kiosk
-                            workorderStatus = workorderStatusBean.getStatus(endpoint, dpName , type, version, target);
-                        }
-                        if(workorderStatus != null){
-                            workorderStatus.setStatus(updstatus);
-                            workorderStatus.setErrorCode(errorcode);
-                            Date dt = new Date();
-                            workorderStatus.setTsEnd(dt.getTime());
-                            ret = workorderStatusBean.updateStatus(workorderStatus);
-                            if (!ret) {
-                                LOG.error("workorderStatus, update workorderStatusdb fail, id=" + endpoint);
-                                exchange.respond(ResponseCode.SERVER_ERROR, "workorder deploy status failed");
-                                return;
-                            }
-                        }
-                    }
-
                 }
                 exchange.respond(ResponseCode.CHANGED);
                 return;

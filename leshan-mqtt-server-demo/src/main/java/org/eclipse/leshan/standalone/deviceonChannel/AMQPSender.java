@@ -1,10 +1,15 @@
 package org.eclipse.leshan.standalone.deviceonChannel;
 
+import com.advantech.mdm.dbmger.entity.ClientDevice;
+import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.standalone.utils.OtaCode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Date;
+import java.util.UUID;
 
 import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.*;
 
@@ -13,6 +18,7 @@ import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.*;
  * @description：
  */
 public class AMQPSender {
+    private static final Logger LOG = LoggerFactory.getLogger(AMQPSender.class);
     public static void sendProfileSettingStatusMsg(String endpoint, int status, String tz, String tc, String version, int type, int errorcode){
         //report deviceon
 
@@ -42,7 +48,8 @@ public class AMQPSender {
             String pkgName,
             String version,
             String profileVersion,
-            String pkgExtraInfo){
+            String pkgExtraInfo,
+            String protocolVersion){
         //report deviceon
         int handleCode = 0;
         if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS){
@@ -68,6 +75,7 @@ public class AMQPSender {
         json.put("version", version);
         json.put("profileVersion", profileVersion);
         json.put("pkgExtraInfo", pkgExtraInfo);
+        json.put("protocolVersion", protocolVersion);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
@@ -78,7 +86,17 @@ public class AMQPSender {
         }
     }
 //callBack status
-    public static void sendEmqpCallBackStatusMsg(String endpoint, String dpName, int updstatus, int errorcode, String target, String tz, String tc){
+    public static void sendEmqpCallBackStatusMsg(
+            String endpoint,
+            String dpName,
+            int updstatus,
+            int errorcode,
+            String target,
+            String tz,
+            String tc,
+            String extra,
+            String protocolVersion,
+            String errorMsg){
         //report deviceon
         int handleCode = 0;
         if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS){
@@ -99,19 +117,52 @@ public class AMQPSender {
         json.put("actionCode", target);
         json.put("tz",tz);
         json.put("tc", tc);
+        json.put("errorMsg", errorMsg);
+        json.put("extraInfo", extra);
+        json.put("protocolVersion", protocolVersion);
+
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
         amqpExchange.send(callback_queue_name, msg);
     }
 
+    public static void sendEventTrendMsg(
+            String endpoint,
+            String tz,
+            String trendMsg){
+//        LOG.info(trendMsg);
+        JSONArray msgArray = JSONArray.fromObject(trendMsg);
+//        JSONArray agentMsgs = new JSONArray();
+//        for(int i=0; i< msgArray.size(); i++){
+//            JSONObject json = new JSONObject();
+//            JSONObject eventMsg = JSONObject.fromObject(msgArray.get(0));
+//            String messageId= UUID.randomUUID().toString();
+//            eventMsg.put("deviceId", endpoint);
+//            eventMsg.put("id", messageId);
+//            eventMsg.put("tz",tz);
+//
+//            agentMsgs.add(eventMsg);
+//            json.put("eventGroupId", eventMsg.get);
+//            json.put("eventType", eventType);
+//            json.put("status", status);
+//            json.put("value", value);
+//            json.put("name", name);
+//            json.put("ruleInfo", ruleInfo);
+//        }
+
+        MessageBuilder messageBuilder = new MessageBuilder();
+        String msg = messageBuilder.getRequestMsgArray(endpoint, msgArray);
+        AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
+        amqpExchange.send(event_trend_notice, msg);
+    }
     public static void sendEmqpEventMsg(
             String endpoint,
             String devname,
             int type,
             String content,
             String appname,
-            String funcId,
+            String eventType,
             String tz,
             String tc,
             String targetName,
@@ -165,7 +216,7 @@ public class AMQPSender {
         json.put("deviceName", devname);
         json.put("level", level);
         json.put("detail", content);
-        json.put("eventType", funcId);
+        json.put("eventType", eventType);
         json.put("category", category);
         json.put("targetName", targetName);
         json.put("value", value);

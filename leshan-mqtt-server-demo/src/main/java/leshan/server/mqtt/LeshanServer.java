@@ -248,6 +248,7 @@ public class LeshanServer implements LwM2mServer {
         String profileVersion = deviceOnProfileContext.getProfileVersion();
         String content = deviceOnProfileContext.getContent();
         String target = deviceOnProfileContext.getTarget();
+        String extraInfo = deviceOnProfileContext.getExtraInfo();
         Client client = this.getClientRegistry().get(deviceId);
         LwM2mResponse cResponse = null;
         if(client != null){
@@ -256,7 +257,7 @@ public class LeshanServer implements LwM2mServer {
             jsonObj.put("target", deviceOnProfileContext.getTarget());
             jsonObj.put("profileVersion", profileVersion);
             jsonObj.put("content", content);
-
+            jsonObj.put("extraInfo", extraInfo);
             //blob
             jsonObj.put(MSGBODYITEM, getBlobInfo());
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
@@ -295,7 +296,7 @@ public class LeshanServer implements LwM2mServer {
                 if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)|| target.equals(StatusType.CANCEL_DEVICEON_SYSTEMSETTING)){
                     sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, client.getTz(), String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4, errorcode);
                 }else{
-                    sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                    sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "0", "");
                     LOG.error("Ota profile is running , dpName="+dpName+"**error:"+ cResponse.toString());
                 }
             }
@@ -402,7 +403,7 @@ public class LeshanServer implements LwM2mServer {
             int errorCode = OtaCode.NO_ERROR;
             if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
                 if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
-                    sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                    sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "0", "");
                 }else{
                     sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_SUCCESS,  client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), errorCode);
                 }
@@ -433,7 +434,7 @@ public class LeshanServer implements LwM2mServer {
                 }
 
                 if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
-                    sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                    sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "", "");
                 }else{
                     sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_FAIL , client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), errorCode);
                 }
@@ -838,7 +839,7 @@ public class LeshanServer implements LwM2mServer {
                         Date dt = new Date();
                         workorderStatus.setTsEnd(dt.getTime());
                         workorderStatusBean.updateStatus(workorderStatus);
-                        sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS,OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                        sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS,OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "0", "");
                     }else{
                         workorderStatusBean.updateBeginTs(clientEndpoint, dpName, pkgName,version, target);
                     }
@@ -897,7 +898,7 @@ public class LeshanServer implements LwM2mServer {
                             LOG.error("workorder() error: get fail resp , devId=" + clientEndpoint);
                         }
                     }
-                    sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                    sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "0", "");
                     workorderStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
                     workorderStatus.setErrorCode(errorCode);
                     Date dt = new Date();
@@ -1035,7 +1036,7 @@ public class LeshanServer implements LwM2mServer {
                     // it is sure fail, so update status to fail
                     LOG.error("doDeployFile() error: get fail resp , devId="+clientEndpoint);
                 }
-                sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "0", "");
                 deviceDeployFileStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
                 deviceDeployFileStatus.setErrorCode(errorcode);
                 Date dt = new Date();
@@ -1175,9 +1176,9 @@ public class LeshanServer implements LwM2mServer {
                     }
 
                     if(StringUtils.isEmpty(installApkContext.getProfileVersion())){
-                        sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                        sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "0", "");
                     }else{
-                        sendProfileSettingDeployMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()), installApkContext.getFileName(),installApkContext.getPkgName(), installApkContext.getVersionName(), installApkContext.getProfileVersion(), "");
+                        sendProfileSettingDeployMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()), installApkContext.getFileName(),installApkContext.getPkgName(), installApkContext.getVersionName(), installApkContext.getProfileVersion(), "", "0");
                     }
 
                 }else{
@@ -1202,9 +1203,9 @@ public class LeshanServer implements LwM2mServer {
                     LOG.error("installApk() error: get fail resp , devId="+clientEndpoint);
                 }
                 if(StringUtils.isEmpty(installApkContext.getProfileVersion())){
-                    sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()));
+                    sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "0", "");
                 }else{
-                    sendProfileSettingDeployMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()), installApkContext.getFileName(),installApkContext.getPkgName(), installApkContext.getVersionName(), installApkContext.getProfileVersion(), "");
+                    sendProfileSettingDeployMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()), installApkContext.getFileName(),installApkContext.getPkgName(), installApkContext.getVersionName(), installApkContext.getProfileVersion(), "", "0");
                 }
 
                 if(deviceInstallAppStatus != null){
@@ -1318,7 +1319,7 @@ public class LeshanServer implements LwM2mServer {
                     LOG.error("[doexec] error: get fail resp , devId="+clientEndpoint);
                 }
             }
-            sendEmqpCallBackStatusMsg(clientEndpoint, taskName, statusCode, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()));
+            sendEmqpCallBackStatusMsg(clientEndpoint, taskName, statusCode, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()),"", "0", "");
             deviceExecStatus.setStatus(statusCode);
             deviceExecStatus.setErrorCode(errorCode);
             Date dt = new Date();
@@ -1474,7 +1475,7 @@ public class LeshanServer implements LwM2mServer {
             if (cResponse == null) {
                 // may success, but i temp log fail message to db
                 LOG.error("doDeploy() error: response null , devId="+clientEndpoint);
-                sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL,OtaCode.ERROR_REQUEST_TIMEOUT ,target,client.getTz(), String.valueOf(new Date().getTime()));
+                sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL,OtaCode.ERROR_REQUEST_TIMEOUT ,target,client.getTz(), String.valueOf(new Date().getTime()), "", "0", "");
                 upbean.updateStatus(clientEndpoint, dpname, type, version, 0, 1, OtaCode.ERROR_REQUEST_TIMEOUT);
             } else {
                 if (cResponse.getCode() == ResponseCode.CHANGED) {
@@ -1485,7 +1486,7 @@ public class LeshanServer implements LwM2mServer {
                 } else {
                     // it is sure fail, so update status to fail
                     LOG.error("doDeploy() error: get fail resp , devId="+clientEndpoint);
-                    sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL, OtaCode.ERROR_EXEC_ERROR,target, client.getTz(), String.valueOf(new Date().getTime()));
+                    sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL, OtaCode.ERROR_EXEC_ERROR,target, client.getTz(), String.valueOf(new Date().getTime()), "", "0", "");
                     upbean.updateStatus(clientEndpoint, dpname, type, version, 0, 1, OtaCode.ERROR_EXEC_ERROR);
                 }
             }

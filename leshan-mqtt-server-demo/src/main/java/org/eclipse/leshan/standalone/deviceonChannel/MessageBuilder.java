@@ -1,5 +1,7 @@
 package org.eclipse.leshan.standalone.deviceonChannel;
 
+import net.sf.json.JSON;
+import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
 
 import java.util.TimeZone;
@@ -24,6 +26,7 @@ public class MessageBuilder {
     public static String profile_setting_status = "profile_setting_status";
     public static String profile_setting_deploy = "profile_setting_deploy";
     public static String profile_setting_undeploy = "profile_setting_undeploy";
+    public static String event_trend_notice = "event_trend_notice";
 
 
     public String getRequestMsg(String deviceId, JSONObject agentMessageJson){
@@ -33,6 +36,30 @@ public class MessageBuilder {
 //        agentMessageJson.put("tz",atz);
 //        agentMessageJson.put("tc", atc);
         String agentMessage = agentMessageJson.toString();
+
+        long tc = new Date().getTime();
+        String content = messageId+ deviceId+ serverId+ tc+ AES_SIGN;
+        String signature = AESUtil.AESEncode(encodeRules, content);
+        JSONObject jsonObject = new JSONObject();
+
+        jsonObject.put("id", messageId);
+        jsonObject.put("serverId", serverId);
+        jsonObject.put("tz", tz);
+        jsonObject.put("tc", tc);
+        jsonObject.put("signature", signature);
+        jsonObject.put("message",agentMessage);
+        return jsonObject.toString();
+    }
+
+    public String getRequestMsgArray(String deviceId, JSONArray agentMessageJson){
+        JSONArray MsgData = new JSONArray();
+        for(int index = 0; index< agentMessageJson.size(); index++){
+            JSONObject agentMsg = JSONObject.fromObject(agentMessageJson.get(index));
+            agentMsg.put("id", agentMessageId);
+            agentMsg.put("deviceId", deviceId);
+            MsgData.add(agentMsg);
+        }
+        String agentMessage = MsgData.toString();
 
         long tc = new Date().getTime();
         String content = messageId+ deviceId+ serverId+ tc+ AES_SIGN;
