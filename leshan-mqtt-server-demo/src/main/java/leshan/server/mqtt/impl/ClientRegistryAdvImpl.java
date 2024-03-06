@@ -37,8 +37,7 @@ import com.advantech.mdm.dbmger.intf.IDeviceGroupBean;
 
 import com.google.gson.Gson;
 
-import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpEventMsg;
-import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpRegistryMsg;
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.*;
 
 /**
  * In memory client registry
@@ -308,6 +307,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                     }else{
                         //online
                         sendEmqpEventMsg(endpoint, client.getDevName(), 4, client.getDevName()+" online", "info", "online", client.getTz(), client.getTc(), deviceCheck.getDevName(), "", client.getAgentVersion(), client.getSign(), client.getBatsdkinfo(), false, client.getManufacturer(), client.getSerialNumber(), client.getCpuMode(), client.getBios(), client.getAddress().getHostAddress(), client.getOs(), client.getBoardName(), client.getOsInfo());
+                        sendEventTrendMsg(endpoint, client.getTz(), client.getTc(), "", "", "offline", "1", "1", "");
                     }
                 }
             });
@@ -338,6 +338,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             }
 //            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "register", "register", "connect", 0);
             sendEmqpEventMsg(deviceCheck.getEndpoint(), deviceCheck.getDevName(), 4, deviceCheck.getDevName()+" online", "info", "online", deviceCheck.getTz(), String.valueOf(new Date().getTime()), deviceCheck.getDevName(), "", "", "", "", true, "", "", "", "", "", "", "", "");
+            sendEventTrendMsg(deviceCheck.getEndpoint(), client.getTz(), client.getTc(), "", "", "offline", "1", "1", "");
             return clientUpdated;
         }
     }
@@ -371,6 +372,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
 //            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
                 //report deviceon offline
                 sendEmqpEventMsg(unregistered.getEndpoint(), unregistered.getDevName(), 4, unregistered.getDevName()+" offline", "info", "offline",  unregistered.getTz(),  String.valueOf(new Date().getTime()), unregistered.getDevName(), "", "", "", "", false, "", "", "", "", "", "", "", "");
+                sendEventTrendMsg(unregistered.getEndpoint(), unregistered.getTz(),  String.valueOf(new Date().getTime()), "", "", "offline", "0", "0", "");
             }
 
 
@@ -409,6 +411,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
 
                     //report deviceon offline
                     sendEmqpEventMsg(endpointId, deviceCheck.getDevName(), 4, deviceCheck.getDevName()+" offline", "info", "offline", deviceCheck.getTz(), String.valueOf(new Date().getTime()), deviceCheck.getDevName(), "", "", "", "", false, "", "", "", "", "", "", "", "");
+                    sendEventTrendMsg(endpointId, deviceCheck.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "0", "0", "");
                 }
                 return unregistered;
             }

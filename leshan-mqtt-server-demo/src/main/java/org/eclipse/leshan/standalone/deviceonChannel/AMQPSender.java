@@ -129,7 +129,6 @@ public class AMQPSender {
 
     public static void sendEventTrendMsg(
             String endpoint,
-            String tz,
             String trendMsg){
 //        LOG.info(trendMsg);
         JSONArray msgArray = JSONArray.fromObject(trendMsg);
@@ -153,6 +152,34 @@ public class AMQPSender {
 
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsgArray(endpoint, msgArray);
+        AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
+        amqpExchange.send(event_trend_notice, msg);
+    }
+
+    public static void sendEventTrendMsg(
+            String endpoint,
+            String tz,
+            String tc,
+            String eventGroupId,
+            String name,
+            String eventType,
+            String status,
+            String  value,
+            String ruleInfo){
+//        LOG.info(trendMsg);
+        JSONArray agentMsgs = new JSONArray();
+        JSONObject json = new JSONObject();
+        json.put("tz",tz);
+        json.put("tc", tc);
+        json.put("eventGroupId", eventGroupId);
+        json.put("eventType", eventType);
+        json.put("status", status);
+        json.put("value", value);
+        json.put("name", name);
+        json.put("ruleInfo", ruleInfo);
+        agentMsgs.add(json);
+        MessageBuilder messageBuilder = new MessageBuilder();
+        String msg = messageBuilder.getRequestMsgArray(endpoint, agentMsgs);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
         amqpExchange.send(event_trend_notice, msg);
     }

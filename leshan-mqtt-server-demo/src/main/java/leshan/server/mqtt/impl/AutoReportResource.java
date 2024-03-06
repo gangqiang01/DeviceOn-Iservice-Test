@@ -122,7 +122,7 @@ public class AutoReportResource  extends MQTTResource {
                         //report deviceon event
                         sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "",false, "", "", "", "", "", "", "", "");
                     }else if(appName.equals("eventTrend")){
-                        sendEventTrendMsg(endpoint, tz, trendMsg);
+                        sendEventTrendMsg(endpoint, trendMsg);
                     }else{
                         IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
                         String devname = clientDeviceBean.getDevnameByDevId(endpoint);

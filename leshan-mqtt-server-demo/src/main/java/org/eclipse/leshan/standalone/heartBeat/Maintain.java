@@ -12,6 +12,7 @@ import java.util.Date;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpEventMsg;
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEventTrendMsg;
 
 /**
  * @date ：Created in 11/22/19 11:01 AM
@@ -77,6 +78,7 @@ public class Maintain implements Runnable {
                             device.setIsOnline(false);
                             if(clientDeviceBean.updateClientDevice(device)){
                                 sendEmqpEventMsg(device.getEndpoint(), device.getDevName(), 4, device.getDevName()+" offline", "info", "offline",  device.getTz(),  String.valueOf(new Date().getTime()), device.getDevName(), "",  "", "", "", true, "", "", "", "", "", "", "", "");
+                                sendEventTrendMsg(endpoint, device.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "0", "0", "");
                                 maintainMap.remove(endpoint);
                             }else{
                                 LOG.error("[maintain heartbeat]set offline, endpointId = " + endpoint+" failed");

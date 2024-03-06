@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpEventMsg;
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEventTrendMsg;
 
 /**
  * @date ：Created in 11/22/19 2:15 PM
@@ -73,7 +74,8 @@ public class HeartBeatResource extends MQTTResource {
                 if(!device.getIsOnline()){
                    boolean res = clientDeviceBean.setOnlineClientDeviceByEp(endpoint);
                     sendEmqpEventMsg(endpoint, device.getDevName(), 4, device.getDevName()+" online", "info", "online", device.getTz(), String.valueOf(new Date().getTime()), device.getDevName(), "", "", "", "", true, "", "", "", "", "", "", "", "");
-                   LOG.info("[HeartBeatResource][setOnlineClientDeviceByEp];endpoint="+endpoint + ";res="+res);
+                    sendEventTrendMsg(endpoint, device.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "1", "1", "");
+                    LOG.info("[HeartBeatResource][setOnlineClientDeviceByEp];endpoint="+endpoint + ";res="+res);
                 }
                 Date dt = new Date();
                 Long temp = dt.getTime();
