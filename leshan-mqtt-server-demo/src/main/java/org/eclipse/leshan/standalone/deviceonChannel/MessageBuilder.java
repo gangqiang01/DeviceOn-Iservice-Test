@@ -13,13 +13,11 @@ import org.eclipse.leshan.standalone.deviceonChannel.util.AESUtil;
  * @description：
  */
 public class MessageBuilder {
-    private String messageId= UUID.randomUUID().toString();
     private String serverId = "56781";
     private String AES_SIGN = "88888888";
     private String encodeRules = "AES";
     private String tz = TimeZone.getDefault().getID();
     private String atz = TimeZone.getDefault().getID();
-    private String agentMessageId= UUID.randomUUID().toString();
     public static String register_queue_name = "device_register";
     public static String event_queue_name = "event_notice";
     public static String callback_queue_name = "callback_notice";
@@ -30,7 +28,8 @@ public class MessageBuilder {
 
 
     public String getRequestMsg(String deviceId, JSONObject agentMessageJson){
-
+        String agentMessageId= UUID.randomUUID().toString();
+        String messageId= UUID.randomUUID().toString();
         long atc = new Date().getTime();
         agentMessageJson.put("id", agentMessageId);
 //        agentMessageJson.put("tz",atz);
@@ -52,10 +51,11 @@ public class MessageBuilder {
     }
 
     public String getRequestMsgArray(String deviceId, JSONArray agentMessageJson){
+        String messageId= UUID.randomUUID().toString();
         JSONArray MsgData = new JSONArray();
         for(int index = 0; index< agentMessageJson.size(); index++){
             JSONObject agentMsg = JSONObject.fromObject(agentMessageJson.get(index));
-            agentMsg.put("id", agentMessageId);
+            agentMsg.put("id", UUID.randomUUID().toString());
             agentMsg.put("deviceId", deviceId);
             MsgData.add(agentMsg);
         }

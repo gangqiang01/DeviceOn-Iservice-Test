@@ -130,25 +130,7 @@ public class AMQPSender {
     public static void sendEventTrendMsg(
             String endpoint,
             String trendMsg){
-//        LOG.info(trendMsg);
         JSONArray msgArray = JSONArray.fromObject(trendMsg);
-//        JSONArray agentMsgs = new JSONArray();
-//        for(int i=0; i< msgArray.size(); i++){
-//            JSONObject json = new JSONObject();
-//            JSONObject eventMsg = JSONObject.fromObject(msgArray.get(0));
-//            String messageId= UUID.randomUUID().toString();
-//            eventMsg.put("deviceId", endpoint);
-//            eventMsg.put("id", messageId);
-//            eventMsg.put("tz",tz);
-//
-//            agentMsgs.add(eventMsg);
-//            json.put("eventGroupId", eventMsg.get);
-//            json.put("eventType", eventType);
-//            json.put("status", status);
-//            json.put("value", value);
-//            json.put("name", name);
-//            json.put("ruleInfo", ruleInfo);
-//        }
 
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsgArray(endpoint, msgArray);
