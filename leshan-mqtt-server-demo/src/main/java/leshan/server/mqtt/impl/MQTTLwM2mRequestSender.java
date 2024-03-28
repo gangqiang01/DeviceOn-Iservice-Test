@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
 public class MQTTLwM2mRequestSender implements LwM2mRequestSender {
 
     private static final Logger LOG = LoggerFactory.getLogger(MQTTLwM2mRequestSender.class);
-    private static final int REQUEST_TIMEOUT_MILLIS = 8000;//5000;
+    private static final int REQUEST_TIMEOUT_MILLIS = 15000;//5000;
 
     private final ObservationRegistry observationRegistry;
     private final String applicationID;
@@ -147,7 +147,6 @@ public class MQTTLwM2mRequestSender implements LwM2mRequestSender {
                         throw exception.get();
                     } else {
                         //throw new RuntimeException("Request Timed Out: " + mqttRequest + " (timeout)");
-                        //jinxin modify
                         LOG.error("Request Timed Out: " + mqttRequest + " (timeout)");
                         Response mqttResponse = new Response(ResponseCode.SERVER_ERROR);
                         mqttResponse.setPayload("Request Timed Out");
