@@ -24,22 +24,22 @@ public class RepoRestfulManager {
     private final String PROTOCOL = "http://";
     private final String SRPNAME = "apphub";
     public RepoRestfulManager(){
-        String port = System.getenv("apphub_repo_port");
-        if(port != null){
-            repoPort = port;
-        }
-        UserBean userService = new UserBean();
-        List<User> users = userService.getUserByRole(UserRole.ADMINISTRATOR.ordinal());
-        if(users !=null){
-            User user = users.get(0);
-            String ip = user.getRepoIp();
-            if(!StringUtils.isEmpty(ip)){
-                repoIp = ip;
-            }
-        }
-        if(!org.apache.commons.lang.StringUtils.isBlank(System.getenv("SERVER_HOST"))){
-            repoIp = System.getenv("SERVER_HOST");
-        }
+//        String port = System.getenv("apphub_repo_port");
+//        if(port != null){
+//            repoPort = port;
+//        }
+//        UserBean userService = new UserBean();
+//        List<User> users = userService.getUserByRole(UserRole.ADMINISTRATOR.ordinal());
+//        if(users !=null){
+//            User user = users.get(0);
+//            String ip = user.getRepoIp();
+//            if(!StringUtils.isEmpty(ip)){
+//                repoIp = ip;
+//            }
+//        }
+//        if(!org.apache.commons.lang.StringUtils.isBlank(System.getenv("SERVER_HOST"))){
+//            repoIp = System.getenv("SERVER_HOST");
+//        }
     }
     public String doGet (String path){
         String url =  PROTOCOL+ repoIp+ ":"+ repoPort+  path;
