@@ -1,5 +1,6 @@
 package org.eclipse.leshan.standalone.servlet;
 
+import com.advantech.mdm.dbmger.entity.DeviceUpgradeStatus;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -9,6 +10,7 @@ import org.apache.commons.lang.StringUtils;
 import org.eclipse.leshan.ResponseCode;
 import org.eclipse.leshan.server.LwM2mServer;
 import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
+import org.eclipse.leshan.standalone.utils.DeployContext;
 import org.eclipse.leshan.standalone.utils.DeviceOnProfileContext;
 import org.eclipse.leshan.standalone.utils.ParseRequestBody;
 import org.slf4j.Logger;
@@ -74,6 +76,59 @@ public class DeviceOnServlet  extends CommonServlet{
                         }
                     }else {
                         LOG.error("[post_1_profile ota] thread:server type unknown");
+                    }
+                }
+            }
+        });
+        otaTh.start();
+
+        try{
+            Thread.sleep(3000);
+
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+        JSONObject repResult = new JSONObject();
+        repResult.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+        return;
+    }
+
+    private void post_1_bsp_ota(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        LOG.info("profile enter");
+        final String taskname = parseRequestBody.getReqBodyValue("taskname");
+        final String deviceIdsList = parseRequestBody.getReqBodyValue("deviceIds");
+        final String target =  parseRequestBody.getReqBodyValue("target");
+        final String version = parseRequestBody.getReqBodyValue("version");
+        final String boardname = parseRequestBody.getReqBodyValue("boardName");
+        final String cdnUrl = parseRequestBody.getReqBodyValue("cdnUrl");
+        final String address = parseRequestBody.getReqBodyValue("address");
+        final String extraInfo = parseRequestBody.getReqBodyValue("extraInfo");
+        List<String> deviceIdArray = this.gson.fromJson(deviceIdsList, new TypeToken<List<String>>() {
+        }.getType());
+
+        final Iterator<String> otaIt = deviceIdArray.iterator();
+
+        Thread otaTh = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (otaIt.hasNext()){
+                    String deviceId = otaIt.next();
+                    DeployContext dpContext = new DeployContext(taskname, "sysbsp", "", version, address, boardname);
+                    dpContext.setEndpoint(deviceId);
+                    dpContext.setTarget(target);
+                    dpContext.setCdnUrl(cdnUrl);
+                    dpContext.setExtraInfo(extraInfo);
+                    if (server instanceof LeshanServer) {
+                        boolean ret = ((LeshanServer) server).getQueue().offer(dpContext);
+                        if (ret == true) {
+                            LeshanServer.bspMap.put(String.format("%s%s",deviceId, taskname), true);
+                        }else{
+                            LOG.error("bsp ota error: queue offer() fail, clientId=" + deviceId);
+                        }
+                    } else {
+                        LOG.error("[ota bsp] thread:server type unknown");
                     }
                 }
             }
@@ -188,6 +243,9 @@ public class DeviceOnServlet  extends CommonServlet{
             case 1:
                 if(path[0].equals("otaProfile")){
                     post_1_profile_ota(req, resp, parseRequestBody);
+                    break;
+                }else if(path[0].equals("otaBsp")){
+                    post_1_bsp_ota(req, resp, parseRequestBody);
                     break;
                 }else if(path[0].equals("setPeripheral")){
                     post_1_set_periptheral(req, resp, parseRequestBody);

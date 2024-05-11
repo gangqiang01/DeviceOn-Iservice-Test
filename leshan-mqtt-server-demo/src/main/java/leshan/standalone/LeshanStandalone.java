@@ -72,36 +72,11 @@ public class LeshanStandalone {
     private static final String ENVIRONMENT = "MQTT";
     public static String DEFAULTGROUP = "default";
     public static String PORT = "18080";
-/*    
-    private static final String enpointID = "10";
-    private static final String applicationID = "LeshanServer";
-*/    
     private Server server;
 	//jinxin modify 	
 	//private LwM2mServer lwServer;
     private LeshanServer lwServer;
     public static String appType = System.getProperty("user.dir") + "/androidDM";
-    
-
-    public void startCOAPServer() {
-        /* jiinxin mask it for only support mqtt
-    	 // use those ENV variables for specifying the interface to be bound for coap and coaps
-        String iface = System.getenv("COAPIFACE");
-        String ifaces = System.getenv("COAPSIFACE");
-
-        // LWM2M server
-        if (iface == null || iface.isEmpty() || ifaces == null || ifaces.isEmpty()) {
-            lwServer = new leshan.server.californium.LeshanServer();
-        } else {
-            String[] add = iface.split(":");
-            String[] adds = ifaces.split(":");
-            // user specified the iface to be bound
-            lwServer = new leshan.server.californium.LeshanServer(new InetSocketAddress(add[0], Integer.parseInt(add[1])), new InetSocketAddress(
-                    adds[0], Integer.parseInt(adds[1])));
-        }
-        lwServer.start();
-        */
-    }
     
     public void startMQTTServer() {
     	Properties properties = new Properties();
@@ -132,39 +107,18 @@ public class LeshanStandalone {
         }
         // init db
         initDB(username, passwd);
-    	//verify wp license
-//        VerifyEnsaasLicense verifyEnsaasLicense = new VerifyEnsaasLicense();
-//    	boolean res = verifyEnsaasLicense.verifyWithActiveInfo();
-//    	if(res == false){
-//    	    LOG.info("authcode verify fail!");
-//    	    //verify local license
-//            boolean ret = false;
-//            File file = new File(VerifyLicense.licPath);
-//            if(file.exists()) {
-//                ret = verifyLicense();
-//                if (ret == false) {
-//                    LOG.error("file license verify fail!");
-//                } else {
-//                    LOG.info("file license verify success!");
-//                }
-//            } else {
-//                LOG.error("no license found!");
-//            }
-//        }else{
-//    	    verifyEnsaasLicense.timerVerifyLicense();
-//            LOG.error("authcode verify success!");
-//        }
+
     	lwServer = new LeshanServer(serverId, applicationID);
     	lwServer.start();
-    	lwServer.scheduleDeploy();
     	lwServer.scheduleInstallApk();
-    	lwServer.scheduleWorkorder();
-    	lwServer.scheduleExec();
-    	lwServer.scheduleDeployFile();
-    	lwServer.scheduleSolutionApp();
+//    	lwServer.scheduleWorkorder();
+//    	lwServer.scheduleExec();
+//    	lwServer.scheduleDeployFile();
+//    	lwServer.scheduleSolutionApp();
     	//device on
         lwServer.schedulePluginsSetup();
         lwServer.scheduleProfile();
+        lwServer.scheduleDeployBsp();
     }
     public void initDB(String username, String passwd){
 
@@ -204,20 +158,6 @@ public class LeshanStandalone {
         groupBean.insertDeviceGroup(group);
         LOG.info("initDB Finished");
     }
-    public void printfVersion(){
-        String strAll = versionInformation();
-        String gitCommitId = null;
-        String gitBuildTime = null;
-        String gitBuildVersion = null;
-        JSONObject  jsonObj = JSONObject.fromObject(strAll);
-        gitBuildTime = jsonObj.getString("git.build.time");
-        gitCommitId = jsonObj.getString("git.commit.id");
-        gitBuildVersion = jsonObj.getString("git.build.version");
-//        LOG.info("build time: " + gitBuildTime);
-//        LOG.info("commit id: " + gitCommitId);
-//        LOG.info("build version: " + gitBuildVersion);
-
-    }
     private String versionInformation() {
         return readGitProperties();
     }
@@ -243,55 +183,15 @@ public class LeshanStandalone {
         }
         return resultStringBuilder.toString();
     }
-//    verify local license
-    private boolean verifyLicense(){
-        boolean ret = false;
-        VerifyLicense vLicense = new VerifyLicense();
-        vLicense.setParam("param.properties");
-        ret = vLicense.verify();
-        return ret;
-    }
-
-    //verify wp license
-    private boolean verifyLicense(String uname){
-        UserBean userBean = new UserBean();
-        User user = userBean.getUserByUserName(uname);
-        String authCode = user.getAuthcode();
-        String licenseKey = user.getLicenseKey();
-//        LOG.info(String.format("authCode=%s", authCode));
-        if(authCode == null || authCode.equals("")
-                || licenseKey == null||licenseKey.equals("")){
-            return false;
-        }
-        VerifyWpLicense verifyWpLicense = new VerifyWpLicense(licenseKey, authCode);
-        Boolean ret = verifyWpLicense.verify();
-        return ret;
-    }
 
     /*
      * Based on the enviroment setting start MQTT or COAP binding
      */
     public void start() {
-
-    	String env = System.getenv("ENVIRONMENT");
-        String versionInfo = null;
-    	if(env == null || env.equals("")) {
-    		env = ENVIRONMENT;
-    	}
-
-    	printfVersion();
-
         startAMQPServer();
         //start amqp server
-    	if(env.equals("COAP")) {
-    		this.startCOAPServer();
-    	} else {
-    		this.startMQTTServer();
-    	}
-
+        this.startMQTTServer();
     	startJettyServer();
-
-
         Runtime.getRuntime().addShutdownHook(new Thread() {
             @Override
             public void run() {
@@ -301,15 +201,6 @@ public class LeshanStandalone {
                 }
             }
         });
-
-//        GrpcServer grpcServer = new GrpcServer(lwServer);
-//        try {
-//            grpcServer.start();
-//        }catch (IOException e){
-//            e.printStackTrace();
-//        }catch (InterruptedException e){
-//            e.printStackTrace();
-//        }
     }
     private void startAMQPServer(){
         FileInputStream in = null;

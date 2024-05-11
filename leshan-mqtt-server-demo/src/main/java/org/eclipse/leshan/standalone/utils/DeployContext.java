@@ -84,7 +84,22 @@ public class DeployContext implements Serializable {
     public void setBoardname(String boardname){
         this.boardname = boardname;
     }
+    private String extraInfo;
+    public String getExtraInfo() {
+        return this.extraInfo;
+    }
+    public void setExtraInfo(String extraInfo){
+        this.extraInfo = extraInfo;
+    }
 
+    private String cdnUrl;
+
+    public String getCdnUrl() {
+        return this.cdnUrl;
+    }
+    public void setCdnUrl(String cdnUrl){
+        this.cdnUrl = cdnUrl;
+    }
     @Override
     public String toString() {
         return String

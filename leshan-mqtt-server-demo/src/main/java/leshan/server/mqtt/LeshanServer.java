@@ -167,6 +167,7 @@ public class LeshanServer implements LwM2mServer {
 
     //device on begin/////////////////////////////////////
     public static ConcurrentHashMap<String, Boolean> profileMap= new ConcurrentHashMap<String, Boolean>();
+    public static ConcurrentHashMap<String, Boolean> bspMap= new ConcurrentHashMap<String, Boolean>();
     private ArrayBlockingQueue<DeviceOnProfileContext> profileQueue = null;
     private ExecutorService profileExecutor = null;
     private Semaphore profileSemaphore = null;
@@ -329,7 +330,152 @@ public class LeshanServer implements LwM2mServer {
         }
         profileSemaphore.release();
     }
+// ota bsp
+    protected DeployContext getDpContext(){
+        DeployContext dpContext;
+        try {
+            dpContext = deployQueue.take();
+            return dpContext;
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+    // a simple bsp deploy scheduler, imps
+    public void scheduleDeployBsp(){
+        Thread t = new Thread(new Runnable() {
+            public void run() {
+                while (true) {
+                    final DeployContext dpContext = getDpContext();
+                    while(dpContext != null) {
+                        boolean canWork = false;
+                        int permits = semaphore.availablePermits();
+                        LOG.info("scheduleDeployBsp(), permits="+permits);
+                        if(permits > 0)
+                            canWork = true;
+                        if (canWork) {
+                            executor.execute(new Runnable() {
+                                public void run() {// other threads
+                                    try {
+                                        doDeploy(dpContext);
+                                    } catch (Throwable t) {
+                                        t.printStackTrace();
+                                    }
+                                }
+                            });
+                            break;
+                        } else {
+                            LOG.info("scheduleDeployBsp(), deploy threads are all busy, sleep 2 seconds");
+                            try {
+                                Thread.sleep(10000);
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
+                            continue;
+                        }
+                    }
+                }
+            }
+        });
+        t.start();
+    }
+    // deviceon bsp  ota
+    protected void doDeploy(DeployContext dpContext){
+        Boolean isSuc = false;
+        Date bdt = new Date();
+        Long bTimeStamp = bdt.getTime();
+        try{
+            semaphore.acquire();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+            return;
+        }
+        //TODO
+        LOG.info("doDeploy() context="+dpContext.toString());
+        String clientEndpoint = dpContext.getEndpoint();
+        String dpname = dpContext.getName();
+        String comment = dpContext.getComment();
+        String version = dpContext.getVersion();
+        String bspUrl = dpContext.getBspUrl();
+        String target = dpContext.getTarget();
+        String boardname = dpContext.getBoardname();
+        String type = dpContext.getType();
+        String extraInfo = dpContext.getExtraInfo();
 
+        Client client = this.getClientRegistry().get(clientEndpoint);
+        LwM2mResponse cResponse = null;
+        if(client != null){
+            JSONObject jsonObj = new JSONObject();
+            jsonObj.put("dpname", dpname);
+            jsonObj.put("dpcomment", comment);
+            jsonObj.put("version", version);
+            jsonObj.put("bspimageurl", bspUrl);
+            jsonObj.put("productname", boardname);
+            jsonObj.put("extraInfo", extraInfo);
+            //blob
+            if(bspUrl != null&&bspUrl.startsWith("s3")){
+                jsonObj.put(MSGBODYITEM, getBlobInfo());
+            }
+            String content = jsonObj.toString();
+            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+            cResponse =  this.send(client, new WriteRequest(target,
+                    new LwM2mResource(rscId, Value.newStringValue(content)), ContentFormat.TEXT, true));
+            int errorcode = OtaCode.NO_ERROR;
+            if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
+                isSuc = true;
+            } else {
+                if (cResponse.getCode() == ResponseCode.CHANGED) {
+                    isSuc = true;
+                    LOG.info("Ota bsp() is running , devId="+clientEndpoint);
+                }else{
+                    if (cResponse == null) {
+                        errorcode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                        LOG.error("Deploy DeviceOnProfile() error: response null , devId="+clientEndpoint);
+                    }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
+                        errorcode = OtaCode.NOT_SUPPORT;
+                        LOG.error("Deploy DeviceOnProfile()  error: get fail resp not support, devId="+clientEndpoint);
+                    }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
+                        errorcode =  OtaCode.ERROR_REQUEST_TIMEOUT;
+                        LOG.error("Deploy DeviceOnProfile()  error: get fail request timeout, devId="+clientEndpoint);
+                    }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
+                        errorcode =  OtaCode.ERROR_EXEC_ERROR;
+                        LOG.error("Deploy DeviceOnProfile()  error: get fail request timeout, devId="+clientEndpoint);
+                    }else{
+                        errorcode = OtaCode.ERROR_EXEC_ERROR;
+                        // it is sure fail, so update status to fail
+                        LOG.error("Deploy DeviceOnProfile()  error: get fail resp , devId="+clientEndpoint);
+                    }
+                    sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "0", "");
+                }
+            }
+
+            //now, wait deploy to finish if responce is success
+            if(isSuc){
+                while(true) {
+                    String mapKey = String.format("%s%s",clientEndpoint, dpname);
+                    if(bspMap.containsKey(mapKey)&& bspMap.get(mapKey)){
+                        LOG.info("profile deploying key:"+ mapKey);
+                        Date fdt = new Date();
+                        Long fTimeStamp = fdt.getTime();
+                        if(fTimeStamp - bTimeStamp > AppStatusServlet.INSTALL_TIMEOUT){
+                            bspMap.remove(mapKey);
+                            break;
+                        }
+                        try {
+                            Thread.sleep(5000);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                        continue;
+                    }else{
+                        // deploy is finish, can return now
+                        break;
+                    }
+                }
+            }
+        }
+        semaphore.release();
+    }
     //plugin device on
     protected PluginsBatchScheduleContext getPluginsBatchScheduleContext(){
         PluginsBatchScheduleContext pluginsBatchScheduleContext;
@@ -467,17 +613,6 @@ public class LeshanServer implements LwM2mServer {
             return null;
         }
     }
-
-    protected DeployContext getDpContext(){
-        DeployContext dpContext;
-        try {
-            dpContext = deployQueue.take();
-            return dpContext;
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
     protected InstallApkContext getInstallApkContext(){
         InstallApkContext installApkContext;
         try {
@@ -578,44 +713,6 @@ public class LeshanServer implements LwM2mServer {
                             LOG.info("scheduleInstallApk(), deploy threads are all busy, sleep 2 seconds");
                             try {
                                 Thread.sleep(5000);
-                            } catch (Exception e) {
-                                e.printStackTrace();
-                            }
-                            continue;
-                        }
-                    }
-                }
-            }
-        });
-        t.start();
-    }
-    // a simple bsp deploy scheduler, imps
-    public void scheduleDeploy(){
-        Thread t = new Thread(new Runnable() {
-            public void run() {
-                while (true) {
-                    final DeployContext dpContext = getDpContext();
-                    while(dpContext != null) {
-                        boolean canWork = false;
-                        int permits = semaphore.availablePermits();
-                        LOG.info("scheduleDeploy(), permits="+permits);
-                        if(permits > 0)
-                            canWork = true;
-                        if (canWork) {
-                            executor.execute(new Runnable() {
-                                public void run() {// other threads
-                                    try {
-                                        doDeploy(dpContext);
-                                    } catch (Throwable t) {
-                                        t.printStackTrace();
-                                    }
-                                }
-                            });
-                            break;
-                        } else {
-                            LOG.info("scheduleDeploy(), deploy threads are all busy, sleep 2 seconds");
-                            try {
-                                Thread.sleep(10000);
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
@@ -1434,97 +1531,7 @@ public class LeshanServer implements LwM2mServer {
         solutionAppSemaphore.release();
     }
 
-    protected void doDeploy(DeployContext dpContext){
-        Boolean isSuc = false;
-        Date bdt = new Date();
-        Long bTimeStamp = bdt.getTime();
-        try{
-            semaphore.acquire();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return;
-        }
-        //TODO
-        LOG.info("doDeploy() context="+dpContext.toString());
-        String clientEndpoint = dpContext.getEndpoint();
-        String dpname = dpContext.getName();
-        String comment = dpContext.getComment();
-        String version = dpContext.getVersion();
-        String bspUrl = dpContext.getBspUrl();
-        String target = dpContext.getTarget();
-        String boardname = dpContext.getBoardname();
-        String type = dpContext.getType();
-        Client client = this.getClientRegistry().get(clientEndpoint);
-        LwM2mResponse cResponse = null;
-        IDeviceUpgradeStatusBean upbean = new DeviceUpgradeStatusBean();
-        if(client != null){
-            JSONObject jsonObj = new JSONObject();
-            jsonObj.put("dpname", dpname);
-            jsonObj.put("dpcomment", comment);
-            jsonObj.put("version", version);
-            jsonObj.put("bspimageurl", bspUrl);
-            jsonObj.put("productname", boardname);
-            //blob
-            if(bspUrl != null&&bspUrl.startsWith("s3")){
-                jsonObj.put(MSGBODYITEM, getBlobInfo());
-            }
-            String content = jsonObj.toString();
-            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
-            cResponse =  this.send(client, new WriteRequest(target,
-                    new LwM2mResource(rscId, Value.newStringValue(content)), ContentFormat.TEXT, true));
-            if (cResponse == null) {
-                // may success, but i temp log fail message to db
-                LOG.error("doDeploy() error: response null , devId="+clientEndpoint);
-                sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL,OtaCode.ERROR_REQUEST_TIMEOUT ,target,client.getTz(), String.valueOf(new Date().getTime()), "", "0", "");
-                upbean.updateStatus(clientEndpoint, dpname, type, version, 0, 1, OtaCode.ERROR_REQUEST_TIMEOUT);
-            } else {
-                if (cResponse.getCode() == ResponseCode.CHANGED) {
-                    isSuc = true;
-                    // send success, wait ota-state-report
-//                    LOG.info("doDeploy() ok , devId="+clientEndpoint);
-                    upbean.updateBeginTs(clientEndpoint, dpname, type, version);
-                } else {
-                    // it is sure fail, so update status to fail
-                    LOG.error("doDeploy() error: get fail resp , devId="+clientEndpoint);
-                    sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL, OtaCode.ERROR_EXEC_ERROR,target, client.getTz(), String.valueOf(new Date().getTime()), "", "0", "");
-                    upbean.updateStatus(clientEndpoint, dpname, type, version, 0, 1, OtaCode.ERROR_EXEC_ERROR);
-                }
-            }
 
-            //now, wait deploy to finish if responce is success
-            if(isSuc){
-                while(true) {
-                    DeviceUpgradeStatus deviceStatus = upbean.getStatus(clientEndpoint, dpname, type, version);
-                    if (deviceStatus == null) {
-                        LOG.error("doDeploy() error , can't find deploy on db,  devId="+clientEndpoint);
-                        break;
-                    } else {
-                        int updstatus = deviceStatus.getUpdstatus();
-                        if(updstatus == 0){
-                            Date fdt = new Date();
-                            Long fTimeStamp = fdt.getTime();
-                            if(fTimeStamp - bTimeStamp > DeployServlet.DEPLOY_TIMEOUT){
-                                upbean.updateStatus(clientEndpoint, dpname, type, version, 0, 1, OtaCode.ERROR_DISCARD);
-                                break;
-                            }
-                            // deploy is running, waiting
-                            try {
-                                Thread.sleep(10000);
-                            } catch (Exception e) {
-                                e.printStackTrace();
-                            }
-                            continue;
-                        }
-                        else{
-                            // deploy is finish, can return now
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        semaphore.release();
-    }
 
     public LeshanServer(
     		String endpointID, String applicationID) {

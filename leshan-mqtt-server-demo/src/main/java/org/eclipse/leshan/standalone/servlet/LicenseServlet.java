@@ -14,7 +14,6 @@ import org.eclipse.jetty.server.Request;
 import org.eclipse.leshan.ResponseCode;
 import org.eclipse.leshan.standalone.truelicense.VerifyLicense;
 import org.eclipse.leshan.standalone.utils.*;
-import org.omg.Messaging.SYNC_WITH_TRANSPORT;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -54,7 +53,7 @@ public class LicenseServlet extends HttpServlet {
         if(licenseKey == null || licenseKey.equals("")
         || authCode == null || authCode.equals("")){
             MultipartConfigElement multipartConfigElement = new MultipartConfigElement((String)null);
-            request.setAttribute(Request.__MULTIPART_CONFIG_ELEMENT, multipartConfigElement);
+            request.setAttribute("org.eclipse.jetty.multipartConfig", multipartConfigElement);
             response.setContentType("text/html;charset=UTF-8");
             // Create path components to save the file
             final Part filePart = request.getPart("filelic");

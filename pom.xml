@@ -83,7 +83,7 @@ Contributors:
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <californium.version>1.0.0-M3</californium.version>
-        <jetty.version>9.4.8.v20171121</jetty.version>
+        <jetty.version>9.4.53.v20231009</jetty.version>
     </properties>
     <distributionManagement>
         <snapshotRepository>
@@ -336,8 +336,8 @@ Contributors:
             <dependency>
                 <groupId>org.eclipse.jetty</groupId>
                 <artifactId>jetty-continuation</artifactId>
-                <version>${jetty.version}</version>
-            </dependency>            
+                <version>9.4.53.v20231009</version>
+            </dependency>
             <dependency>
                 <groupId>joda-time</groupId>
                 <artifactId>joda-time</artifactId>

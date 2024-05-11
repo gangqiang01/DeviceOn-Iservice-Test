@@ -115,15 +115,24 @@ public class DeploystatusResource  extends MQTTResource {
 
             {
                 //deviceon profile
-                if(StringUtils.isEmpty(all)){
-                    sendProfileSettingDeployMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, fname, type, version, pversion, extra, protocolVersion);
-                }else{
+                if(target.equals("/5/1/2")){
                     sendEmqpCallBackStatusMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, extra, protocolVersion, errorMsg);
                     String key = String.format("%s%s", endpoint, dpName);
-                    if(LeshanServer.profileMap.containsKey(key)){
-                        LeshanServer.profileMap.remove(key);
+                    if(LeshanServer.bspMap.containsKey(key)){
+                        LeshanServer.bspMap.remove(key);
+                    }
+                }else{
+                    if(StringUtils.isEmpty(all)){
+                        sendProfileSettingDeployMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, fname, type, version, pversion, extra, protocolVersion);
+                    }else{
+                        sendEmqpCallBackStatusMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, extra, protocolVersion, errorMsg);
+                        String key = String.format("%s%s", endpoint, dpName);
+                        if(LeshanServer.profileMap.containsKey(key)){
+                            LeshanServer.profileMap.remove(key);
+                        }
                     }
                 }
+
                 exchange.respond(ResponseCode.CHANGED);
                 return;
             }
