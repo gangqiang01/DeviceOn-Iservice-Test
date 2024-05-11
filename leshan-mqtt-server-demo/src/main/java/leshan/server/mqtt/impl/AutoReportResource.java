@@ -103,7 +103,7 @@ public class AutoReportResource  extends MQTTResource {
                         IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
                         String devname = clientDeviceBean.getDevnameByDevId(endpoint);
                         //report deviceon event
-                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false,  "", "", "", "", "", "", "", "");
+                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false,  "", "", "", "", "", "", "", "", "", "");
 
                     }else if(appName.equals("peripheral")){
                         IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
@@ -120,13 +120,13 @@ public class AutoReportResource  extends MQTTResource {
                         }
                         String devname = clientDeviceBean.getDevnameByDevId(endpoint);
                         //report deviceon event
-                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "",false, "", "", "", "", "", "", "", "");
+                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "",false, "", "", "", "", "", "", "", "", "", "");
                     }else if(appName.equals("eventTrend")){
                         sendEventTrendMsg(endpoint, trendMsg);
                     }else{
                         IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
                         String devname = clientDeviceBean.getDevnameByDevId(endpoint);
-                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "");
+                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "");
                     }
                 } catch (NumberFormatException | IOException e) {
                     e.printStackTrace();

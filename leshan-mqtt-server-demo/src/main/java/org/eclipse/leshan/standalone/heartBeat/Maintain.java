@@ -77,7 +77,7 @@ public class Maintain implements Runnable {
                             LOG.info("[maintain heartbeat]set offline, endpointId = " + endpoint);
                             device.setIsOnline(false);
                             if(clientDeviceBean.updateClientDevice(device)){
-                                sendEmqpEventMsg(device.getEndpoint(), device.getDevName(), 4, device.getDevName()+" offline", "info", "offline",  device.getTz(),  String.valueOf(new Date().getTime()), device.getDevName(), "",  "", "", "", true, "", "", "", "", "", "", "", "");
+                                sendEmqpEventMsg(device.getEndpoint(), device.getDevName(), 4, device.getDevName()+" offline", "info", "offline",  device.getTz(),  String.valueOf(new Date().getTime()), device.getDevName(), "",  "", "", "", true, "", "", "", "", "", "", "", "", "", "");
                                 sendEventTrendMsg(endpoint, device.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "0", "0", "");
                                 maintainMap.remove(endpoint);
                             }else{

@@ -19,7 +19,7 @@ import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.*;
  */
 public class AMQPSender {
     private static final Logger LOG = LoggerFactory.getLogger(AMQPSender.class);
-    public static void sendProfileSettingStatusMsg(String endpoint, int status, String tz, String tc, String version, int type, int errorcode){
+    public static void sendProfileSettingStatusMsg(String endpoint, int status, String tz, String tc, String version, int type, int errorcode, String errorInfo){
         //report deviceon
 
         JSONObject json = new JSONObject();
@@ -30,6 +30,7 @@ public class AMQPSender {
         json.put("tc", tc);
         json.put("type", type);
         json.put("version", version);
+        json.put("errorInfo", errorInfo);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
@@ -187,7 +188,9 @@ public class AMQPSender {
             String ip,
             String os,
             String boardname,
-            String osInfo){
+            String osInfo,
+            String spsVer,
+            String bspProp){
 //        switch appname to category
         int category = 1;
         switch (appname){
@@ -244,6 +247,8 @@ public class AMQPSender {
         json.put("cpuMode", cpuMode);
         json.put("bios", bios);
         json.put("osInfo", osInfo);
+        json.put("spsVersion", spsVer);
+        json.put("bspProp", bspProp);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
@@ -270,7 +275,9 @@ public class AMQPSender {
             String serialNumber,
             String cpuMode,
             String bios,
-            String osInfo){
+            String osInfo,
+            String spsVer,
+            String bspProp){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
@@ -291,6 +298,8 @@ public class AMQPSender {
         json.put("cpuMode", cpuMode);
         json.put("bios", bios);
         json.put("osInfo", osInfo);
+        json.put("spsVersion", spsVer);
+        json.put("bspProp", bspProp);
         if(battery!= null&& battery.equals("true")){
             json.put("battery", true);
         }else{

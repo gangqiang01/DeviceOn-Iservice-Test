@@ -384,48 +384,6 @@ public class GrpcActionImpl {
                 }
             }
             return createResponce(200, deviceArray.toString());
-        } else if(tag.equals(GrpcImpl.AMQP)){
-            if(json.getString("type").equals("event")|| json.getString("type").equals("recover")){
-                if(!json.has("modelName")){
-                    return createResponce(500, "ModelName is empty");
-                }
-                if(!json.has("eventName")){
-                    return createResponce(500, "EventName is empty");
-                }
-
-                if(!json.has("deviceName")){
-                    return createResponce(500, "DeviceName is empty");
-                }
-
-                if(!json.has("time")){
-                    return createResponce(500, "Time is empty");
-                }
-                long timeTemp = new Date().getTime();
-                String modelName = json.getString("modelName");
-                String eventName = json.getString("eventName");
-                String deviceName = json.getString("deviceName");
-                if(json.has("time")){
-                    timeTemp = json.getLong("time");
-                }
-                if(json.getString("type").equals("event")){
-                    sendEmqpEventMsg(endpoint, client.getDevName(), 1, eventName, "peripheral", eventName, client.getTz(), String.valueOf(timeTemp), deviceName, deviceName, "", "", "", false, "", "", "", "", "", "", "", "");
-                }else{
-                    sendEmqpEventMsg(endpoint, client.getDevName(), 0, eventName, "peripheral", eventName, client.getTz(), String.valueOf(timeTemp), deviceName, deviceName, "", "", "", false, "", "", "", "", "", "", "", "");
-                }
-
-//            body:{"type":"peripheral","version":"1.0.0","status":1,"msgType":3}
-            }else if(json.getString("type").equals("peripheral")){
-                String version = json.getString("version");
-                int status = json.getInt("status");
-                int type = json.getInt("msgType");
-                int errorCode = OtaCode.NO_ERROR;
-                if(status == 0){
-                    errorCode = OtaCode.ERROR_EXEC_ERROR;
-                }
-                
-                sendProfileSettingStatusMsg(endpoint,  status, client.getTz(), String.valueOf(new Date().getTime()), version, type, errorCode);
-            }
-            return createResponce(200, "");
         }else{
             resp = createResponce(500, "Tag error");
 

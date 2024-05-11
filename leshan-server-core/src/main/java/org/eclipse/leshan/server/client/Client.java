@@ -152,6 +152,22 @@ public class Client {
         this.osInfo = osInfo;
     }
 
+    private String bspProp;
+    public String getBspProp(){
+        return this.bspProp;
+    }
+    public void setBspProp(String bspProp){
+        this.bspProp = bspProp;
+    }
+
+    private String spsVersion;
+    public String getSpsVersion(){
+        return this.spsVersion;
+    }
+    public void setSpsVersion(String spsVersion){
+        this.spsVersion = spsVersion;
+    }
+
     private String resource;
     public String getResurce(){
         return this.resource;
