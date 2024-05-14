@@ -252,7 +252,7 @@ public class LeshanServer implements LwM2mServer {
         String extraInfo = deviceOnProfileContext.getExtraInfo();
         Client client = this.getClientRegistry().get(deviceId);
         LwM2mResponse cResponse = null;
-        String errorMsg = "";
+        String errorMsg = "", errorInfo="";
         if(client != null){
             JSONObject jsonObj = new JSONObject();
             jsonObj.put("dpname", dpName);
@@ -265,11 +265,11 @@ public class LeshanServer implements LwM2mServer {
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
             cResponse =  this.send(client, new WriteRequest(target,
                     new LwM2mResource(rscId, Value.newStringValue(jsonObj.toString())), ContentFormat.TEXT, true));
-            int errorcode = OtaCode.NO_ERROR;
+            int errorCode = OtaCode.NO_ERROR;
             if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
                 //set all tsBegin
                 if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)|| target.equals(StatusType.CANCEL_DEVICEON_SYSTEMSETTING)){
-                    sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_SUCCESS, client.getTz(), String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4, errorcode, "");
+                    sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_SUCCESS, client.getTz(), String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4, errorCode, "", "");
                 }else{
                     isSuc = true;
                 }
@@ -278,29 +278,40 @@ public class LeshanServer implements LwM2mServer {
 
             }else{
                 if (cResponse == null) {
-                    errorcode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                    errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
                     LOG.error("Deploy DeviceOnProfile() error: response null , devId="+deviceId);
                 }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
-                    errorcode = OtaCode.NOT_SUPPORT;
+                    errorCode = OtaCode.NOT_SUPPORT;
                     LOG.error("Deploy DeviceOnProfile()  error: get fail resp not support, devId="+deviceId);
                 }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
-                    errorcode =  OtaCode.ERROR_REQUEST_TIMEOUT;
+                    errorCode =  OtaCode.ERROR_REQUEST_TIMEOUT;
                     LOG.error("Deploy DeviceOnProfile()  error: get fail request timeout, devId="+deviceId);
                 }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
-                    errorcode =  OtaCode.ERROR_EXEC_ERROR;
+                    errorCode =  OtaCode.ERROR_EXEC_ERROR;
                     LOG.error("Deploy DeviceOnProfile()  error: get fail request timeout, devId="+deviceId);
                 }else{
-                    errorcode = OtaCode.ERROR_EXEC_ERROR;
+                    errorCode = OtaCode.ERROR_EXEC_ERROR;
                     // it is sure fail, so update status to fail
                     LOG.error("Deploy DeviceOnProfile()  error: get fail resp , devId="+deviceId);
                 }
                 if(cResponse!= null){
-                    errorMsg = cResponse.getErrmsg();
+                    String payload = cResponse.getErrmsg();
+                    JSONObject errorJson = JSONObject.fromObject(payload);
+                    if( errorJson.containsKey("errcode")){
+                        errorCode = errorJson.getInt("errcode");
+                    }
+                    if( errorJson.containsKey("data")&& errorJson.getString("data") != null){
+                        errorMsg = errorJson.getString("data");
+                    }
+                    if( errorJson.containsKey("errinfo")&& errorJson.getString("errinfo") != null){
+                        errorInfo = errorJson.getString("errinfo");
+                    }
                 }
+                LOG.info("errorInfo:"+errorInfo+"##cResponce: "+cResponse);
                 if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)|| target.equals(StatusType.CANCEL_DEVICEON_SYSTEMSETTING)){
-                    sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, client.getTz(), String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4, errorcode, errorMsg);
+                    sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, client.getTz(), String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4, errorCode, errorInfo, errorMsg);
                 }else{
-                    sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "2", "");
+                    sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "2", "");
                     LOG.error("Ota profile is running , dpName="+dpName+"**error:"+ cResponse.toString());
                 }
             }
@@ -545,7 +556,7 @@ public class LeshanServer implements LwM2mServer {
         String taskname = pluginsBatchScheduleContext.getTaskname();
         Client client = this.getClientRegistry().get(clientEndpoint);
         LwM2mResponse cResponse = null;
-        String errorMsg = "";
+        String errorMsg = "", errorInfo="";
         if(client != null){
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
             cResponse =  this.send(client, new WriteRequest(target,
@@ -555,7 +566,7 @@ public class LeshanServer implements LwM2mServer {
                 if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
                     sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_SUCCESS, OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "2", "");
                 }else{
-                    sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_SUCCESS,  client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), errorCode, "");
+                    sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_SUCCESS,  client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), errorCode, "", "");
                 }
 
                 LOG.info("[doPluginsScheduleSetup] is success , devId="+clientEndpoint+","+"taskname="+taskname);
@@ -583,17 +594,27 @@ public class LeshanServer implements LwM2mServer {
                     LOG.error("[doPluginsScheduleSetup] error: get fail resp , devId="+clientEndpoint);
                 }
                 if(cResponse!= null){
-                    errorMsg = cResponse.getErrmsg();
+                    String payload = cResponse.getErrmsg();
+                    JSONObject errorJson = JSONObject.fromObject(payload);
+                    if( errorJson.containsKey("errcode")){
+                        errorCode = errorJson.getInt("errcode");
+                    }
+                    if( errorJson.containsKey("data")&& errorJson.getString("data") != null){
+                        errorMsg = errorJson.getString("data");
+                    }
+                    if( errorJson.containsKey("errinfo")&& errorJson.getString("errinfo") != null){
+                        errorInfo = errorJson.getString("errinfo");
+                    }
                 }
+                LOG.info("errorInfo:"+errorInfo+"##cResponce: "+cResponse);
                 if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
                     sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "2", "");
                 }else{
-                    sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_FAIL , client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), errorCode, errorMsg);
+                    sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_FAIL , client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), errorCode, errorInfo, errorMsg);
                 }
             }
         }
         pluginsSemaphore.release();
-
     }
 //device on end//////////////////////////////////////
 

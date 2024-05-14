@@ -19,17 +19,18 @@ import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.*;
  */
 public class AMQPSender {
     private static final Logger LOG = LoggerFactory.getLogger(AMQPSender.class);
-    public static void sendProfileSettingStatusMsg(String endpoint, int status, String tz, String tc, String version, int type, int errorcode, String errorInfo){
+    public static void sendProfileSettingStatusMsg(String endpoint, int status, String tz, String tc, String version, int type, int errorCode, String errorInfo, String errorMsg){
         //report deviceon
 
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("status", status);
-        json.put("errorCode", errorcode);
+        json.put("errorCode", errorCode);
         json.put("tz",tz);
         json.put("tc", tc);
         json.put("type", type);
         json.put("version", version);
+        json.put("errorMsg", errorMsg);
         json.put("errorInfo", errorInfo);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
