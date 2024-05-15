@@ -118,16 +118,12 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     }
     public Client device2Client(ClientDevice device){
         // entire object copy
-        LinkObject[] objectLinks = null;
-        Gson gson = new Gson();
-        String strObjLinks = device.getObjectLinks();
         int intBindMode = device.getBindingMode();
         String boardName = device.getBoardName();
-        objectLinks = gson.fromJson(strObjLinks, LinkObject[].class);
         BindingMode bindingMode = bindModeToEnum(intBindMode);
 
         Client client = new Client(device.getRegistrationId(), device.getEndpoint(), device.getAddress(), device.getPort(), device.getLwM2mVersion(),
-                device.getLifeTimeInSec(), device.getSmsNumber(), bindingMode, objectLinks,
+                device.getLifeTimeInSec(), device.getSmsNumber(), bindingMode, null,
                 device.getRegistrationEndpointAddress(), device.getRegistrationDate(), device.getLastUpdate(), device.getDevName());
         client.setApplicationID(device.getApplicationID());
         client.setOrganizationID(device.getOrganizationID());
@@ -140,12 +136,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         return client;
     }
     private ClientDevice client2Device(Client client){
-        // entire object copy
-        String  objectLinks = null;
         int bindingMode = bindModeToInt(client.getBindingMode());;
-        Gson gson = new Gson();
-        objectLinks = gson.toJson(client.getObjectLinks());
-
         ClientDevice device = new ClientDevice(client.getRegistrationId(), client.getEndpoint());
         device.setRegistrationDate(client.getRegistrationDate());
         device.setAddress(client.getAddress());
@@ -155,7 +146,6 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         device.setSmsNumber(client.getSmsNumber());
         device.setLwM2mVersion(client.getLwM2mVersion());
         device.setBindingMode(bindingMode);
-        device.setObjectLinks(objectLinks);
         device.setRootPath(client.getRootPath());
         device.setLastUpdate(client.getLastUpdate());
         device.setOrganizationID(client.getOrganizationID());
@@ -237,10 +227,8 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             if(deviceCheck.getIsOnline() == false){
                 isReport = true;
             }
-            String  objectLinks = null;
             int bindingMode = bindModeToInt(client.getBindingMode());
             Gson gson = new Gson();
-            objectLinks = gson.toJson(client.getObjectLinks());
             // need update
             deviceCheck.setRegistrationDate(client.getRegistrationDate());
             deviceCheck.setAddress(client.getAddress());
@@ -250,7 +238,6 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             deviceCheck.setSmsNumber(client.getSmsNumber());
             deviceCheck.setLwM2mVersion(client.getLwM2mVersion());
             deviceCheck.setBindingMode(bindingMode);
-            deviceCheck.setObjectLinks(objectLinks);
             deviceCheck.setRootPath(client.getRootPath());
             deviceCheck.setLastUpdate(client.getLastUpdate());
             deviceCheck.setOrganizationID(client.getOrganizationID());
@@ -267,7 +254,9 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             deviceCheck.setTz(client.getTz());
             // should not update: name and endpoint
             // deviceCheck.setDevName(client.getEndpoint());
-            devBean.updateClientDevice(deviceCheck);
+            if(!devBean.updateClientDevice(deviceCheck)){
+                return false;
+            }
             onlineDescription = "device online";
 
         } else{
@@ -277,7 +266,9 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             Set<DeviceGroup> deviceGroups = deviceUpdate.getDeviceGroups();
             deviceGroups.add(group);
             deviceUpdate.setDeviceGroups(deviceGroups);
-            devBean.insertClientDevice(deviceUpdate);
+            if(!devBean.insertClientDevice(deviceUpdate)){
+                return false;
+            }
             onlineDescription = "device register";
             isReport = true;
         }
