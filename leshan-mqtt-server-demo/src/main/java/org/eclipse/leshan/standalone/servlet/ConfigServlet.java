@@ -335,7 +335,6 @@ public class ConfigServlet extends CommonServlet {
             stream = new FileInputStream("server.conf");
             properties.load(stream);
             String serverId = properties.getProperty("SERVER_ID").trim();
-            String hostname = properties.getProperty("MQTT_SERVER").trim();
             String username = properties.getProperty("MQTT_USERNAME").trim();
             String passwd = properties.getProperty("MQTT_PWD").trim();
             String orgid = properties.getProperty("ORGID").trim();
@@ -346,8 +345,29 @@ public class ConfigServlet extends CommonServlet {
             if(!StringUtils.isEmpty(System.getenv("MQTT_USERNAME"))){
                 username = System.getenv("MQTT_USERNAME").trim();
             }
-            if(!StringUtils.isEmpty(System.getenv("MQTT_SERVER"))){
-                hostname = System.getenv("MQTT_SERVER").trim();
+            IUserBean userServer = new UserBean();
+            List<User> us = userServer.getUserByRole(UserRole.ADMINISTRATOR.ordinal());
+            if(us == null){
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("User is illegal")).flush();
+                return;
+            }
+            User user = us.get(0);
+            if(user == null){
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError("User not exist")).flush();
+                return;
+            }
+            String hostname =  user.getServerIp();
+            if (StringUtil.isBlank(hostname)){
+                hostname = properties.getProperty("MQTT_SERVER").trim();
+            }else{
+                if(hostname.indexOf(":")>-1){
+                    String[] parts = hostname.split(":");
+                    if (parts.length > 0) {
+                        hostname =  parts[0];
+                    }
+                }
             }
             if(!StringUtils.isEmpty(System.getenv("MQTT_PORT"))){
                 portNumber = Integer.parseInt(System.getenv("MQTT_PORT").trim());
