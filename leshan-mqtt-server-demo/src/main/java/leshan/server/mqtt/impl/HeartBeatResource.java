@@ -58,15 +58,7 @@ public class HeartBeatResource extends MQTTResource {
                 Maintain hbMaintain = Maintain.getInstance(clientRegistry);
                 ConcurrentHashMap<String, String> hbMaintainMap =  hbMaintain.getMaintainMap();
                 //not add hbMaintainMap when first receive heart beat
-//                ClientDevice device = clientDeviceBean.getClientDeviceByEpWithException(endpoint);
-                ClientDevice device = null;
-                try {
-                    device  = clientDeviceBean.getClientDeviceByEpWithException(endpoint);
-                }catch (Exception e){
-                    LOG.error("Device register error:"+ e.getMessage());
-                    exchange.respond(ResponseCode.BAD_REQUEST, "Sql error");
-                    return;
-                }
+              ClientDevice device = ClientManager.get(endpoint);
                 if(device == null){
                     exchange.respond(ResponseCode.UNAUTHORIZED, "clear config");
                     return;

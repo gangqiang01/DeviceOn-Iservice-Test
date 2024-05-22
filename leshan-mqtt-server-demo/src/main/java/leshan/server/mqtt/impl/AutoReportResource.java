@@ -98,15 +98,18 @@ public class AutoReportResource  extends MQTTResource {
                             trendMsg = param.substring(9);
                         }
                     }
+                    ClientDevice clientDevice = ClientManager.get(endpoint);
+                    if(clientDevice == null){
+                        LOG.error("Client does not exist in AppHub server");
+                        return;
+                    }
                     //type 0: info, 1: error, 2: warning
                     if(appName.equals("software") || appName.equals("hardware")){
-                        IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-                        String devname = clientDeviceBean.getDevnameByDevId(endpoint);
+                        String devname = clientDevice.getDevName();
                         //report deviceon event
                         sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false,  "", "", "", "", "", "", "", "", "", "");
 
                     }else if(appName.equals("peripheral")){
-                        IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
                         String[] list = content.split(" ");
                         for(int i = 0; i < list.length; i++){
                             if(list[i].contains(":")){
@@ -118,14 +121,13 @@ public class AutoReportResource  extends MQTTResource {
                                 continue;
                             }
                         }
-                        String devname = clientDeviceBean.getDevnameByDevId(endpoint);
+                        String devname = clientDevice.getDevName();
                         //report deviceon event
                         sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "",false, "", "", "", "", "", "", "", "", "", "");
                     }else if(appName.equals("eventTrend")){
                         sendEventTrendMsg(endpoint, trendMsg);
                     }else{
-                        IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-                        String devname = clientDeviceBean.getDevnameByDevId(endpoint);
+                        String devname = clientDevice.getDevName();
                         sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "");
                     }
                 } catch (NumberFormatException | IOException e) {

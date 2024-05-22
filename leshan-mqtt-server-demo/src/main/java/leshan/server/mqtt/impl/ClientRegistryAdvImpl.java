@@ -257,6 +257,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             if(!devBean.updateClientDevice(deviceCheck)){
                 return false;
             }
+	        ClientManager.add(deviceCheck);
             onlineDescription = "device online";
 
         } else{
@@ -269,6 +270,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             if(!devBean.insertClientDevice(deviceUpdate)){
                 return false;
             }
+	        ClientManager.add(deviceUpdate);
             onlineDescription = "device register";
             isReport = true;
         }
@@ -321,7 +323,11 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             Client client = this.device2Client(deviceCheck);
             Client clientUpdated = update.updateClient(client);
             deviceUpdate = this.client2Device(clientUpdated);
-            devBean.updateClientDevice(deviceUpdate);
+            if(devBean.updateClientDevice(deviceUpdate)){
+                ClientManager.add(deviceUpdate);
+            }else{
+                LOG.error("update device db error");
+            }
 
             // notify listener
             for (ClientRegistryListener l : listeners) {
@@ -348,7 +354,12 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         } else {
             boolean isOnline = deviceCheck.getIsOnline();
             deviceCheck.setIsOnline(false);
-            devBean.updateClientDevice(deviceCheck);
+            if(devBean.updateClientDevice(deviceCheck)){
+                ClientManager.add(deviceCheck);
+            }else{
+                LOG.error("deregister device db error");
+                return null;
+            }
             Client unregistered = this.device2Client(deviceCheck);
             if(isOnline){
 //                GrpcImpl grpcImpl = GrpcImpl.getInstance();
@@ -385,7 +396,12 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             } else {
                 boolean isOnline = deviceCheck.getIsOnline();
                 deviceCheck.setIsOnline(false);
-                devBean.updateClientDevice(deviceCheck);
+               if(devBean.updateClientDevice(deviceCheck)){
+                    ClientManager.add(deviceCheck);
+                }else{
+                    LOG.error("deregister device db error");
+                    return null;
+                }
                 Client unregistered = this.device2Client(deviceCheck);
                 //grpc
                 if(isOnline == true){

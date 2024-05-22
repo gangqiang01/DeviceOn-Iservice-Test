@@ -40,6 +40,7 @@ import com.google.gson.reflect.TypeToken;
 import com.ibm.mqttv3.binding.Response;
 import com.ibm.mqttv3.binding.ResponseError;
 import leshan.server.mqtt.LeshanServer;
+import leshan.server.mqtt.impl.ClientManager;
 import net.sf.json.JSON;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
@@ -1423,6 +1424,7 @@ public class ClientServlet extends CommonServlet {
             clientDevice.setDevName(name);
             Boolean isupdate = devBean.updateClientDevice(clientDevice);
             if(isupdate){
+                ClientManager.add(clientDevice);
                 resp.setContentType("application/json");
                 repResult.put("status", ResponseCode.CHANGED);
                 resp.setStatus(HttpServletResponse.SC_OK);
@@ -4473,10 +4475,16 @@ public class ClientServlet extends CommonServlet {
                                 new LwM2mResource(rscId, Value.newStringValue("")), ContentFormat.TEXT, true));
                     }
                 }
-                isDelete = deviceBean.deleteClientDeviceByEp(endpoint);
+                if(deviceBean.deleteClientDeviceByEp(endpoint)){
+                    if(!isDelete){
+                        isDelete = true;
+                    }
+                    ClientManager.delete(endpoint);
+                }
             }
             JSONObject repResult = new JSONObject();
             if (isDelete) {
+
                 repResult.put("status", ResponseCode.CHANGED);
                 resp.setStatus(HttpServletResponse.SC_OK);
                 resp.getWriter().println(repResult);
@@ -5833,6 +5841,7 @@ public class ClientServlet extends CommonServlet {
         }
         Boolean isDelete = deviceBean.deleteClientDeviceByEp(clientEndpoint);
         if(isDelete){
+            ClientManager.delete(clientEndpoint);
             repResult.put("status", ResponseCode.CHANGED.toString());
             resp.setStatus(HttpServletResponse.SC_OK);
         }else{

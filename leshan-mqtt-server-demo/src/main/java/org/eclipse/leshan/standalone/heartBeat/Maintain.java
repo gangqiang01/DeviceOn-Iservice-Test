@@ -3,6 +3,7 @@ package org.eclipse.leshan.standalone.heartBeat;
 import com.advantech.mdm.dbmger.bean.ClientDeviceBean;
 import com.advantech.mdm.dbmger.entity.ClientDevice;
 import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
+import leshan.server.mqtt.impl.ClientManager;
 import org.eclipse.leshan.server.client.ClientRegistry;
 import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
 import org.slf4j.Logger;
@@ -72,7 +73,7 @@ public class Maintain implements Runnable {
                 if(saveTimeStamp != null){
                     Long timeout = timeStamp - Long.valueOf(saveTimeStamp);
                     if(timeout > HEARTBEAT_TIMEOUT){
-                        ClientDevice device = clientDeviceBean.getClientDeviceByEp(endpoint);
+                       ClientDevice device = ClientManager.get(endpoint);
                         if(device != null&& device.getIsOnline() == true){
                             LOG.info("[maintain heartbeat]set offline, endpointId = " + endpoint);
                             device.setIsOnline(false);
