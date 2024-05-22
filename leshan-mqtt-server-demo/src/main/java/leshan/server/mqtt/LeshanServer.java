@@ -278,37 +278,50 @@ public class LeshanServer implements LwM2mServer {
 
             }else{
                 if (cResponse == null) {
-                    errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                    errorCode = OtaCode.ERROR_EXEC_ERROR;
                     LOG.error("Deploy DeviceOnProfile() error: response null , devId="+deviceId);
                 }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
                     errorCode = OtaCode.NOT_SUPPORT;
-                    LOG.error("Deploy DeviceOnProfile()  error: get fail resp not support, devId="+deviceId);
+                    errorMsg = cResponse.getErrmsg();
+                    LOG.error("Deploy DeviceOnProfile()  error: get fail resp not support, devId="+deviceId+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
                 }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
-                    errorCode =  OtaCode.ERROR_REQUEST_TIMEOUT;
-                    LOG.error("Deploy DeviceOnProfile()  error: get fail request timeout, devId="+deviceId);
+                    if(cResponse.getErrmsg().equals("Request Timeout")){
+                        errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                    }else{
+                        errorCode =  OtaCode.ERROR_EXEC_ERROR;
+                    }
+                    errorMsg = cResponse.getErrmsg();
+                    LOG.error("Deploy DeviceOnProfile()  error: get fail request timeout, devId="+deviceId+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
                 }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
                     errorCode =  OtaCode.ERROR_EXEC_ERROR;
-                    LOG.error("Deploy DeviceOnProfile()  error: get fail request timeout, devId="+deviceId);
+                    errorMsg = cResponse.getErrmsg();
+                    LOG.error("Deploy DeviceOnProfile()  error: agent exec error, devId="+deviceId+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
                 }else{
                     errorCode = OtaCode.ERROR_EXEC_ERROR;
+                    errorMsg = cResponse.getErrmsg();
                     // it is sure fail, so update status to fail
-                    LOG.error("Deploy DeviceOnProfile()  error: get fail resp , devId="+deviceId);
+                    LOG.error("Deploy DeviceOnProfile()  error: get fail resp , devId="+deviceId+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
                 }
-                if(cResponse!= null){
-                    String payload = cResponse.getErrmsg();
-                    JSONObject errorJson = JSONObject.fromObject(payload);
-                    if( errorJson.containsKey("errcode")){
-                        errorCode = errorJson.getInt("errcode");
-                    }
-                    if( errorJson.containsKey("data")&& errorJson.getString("data") != null){
-                        errorMsg = errorJson.getString("data");
-                    }
-                    if( errorJson.containsKey("errinfo")&& errorJson.getString("errinfo") != null){
-                        errorInfo = errorJson.getString("errinfo");
-                    }
-                }
-                LOG.info("errorInfo:"+errorInfo+"##cResponce: "+cResponse);
+                LOG.info("errorMsg:"+cResponse.getErrmsg());
                 if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)|| target.equals(StatusType.CANCEL_DEVICEON_SYSTEMSETTING)){
+                    if(cResponse!= null&& StringUtils.isEmpty(cResponse.getErrmsg())){
+                        String payload = cResponse.getErrmsg();
+                        try{
+                            JSONObject errorJson = JSONObject.fromObject(payload);
+                            if( errorJson.containsKey("errcode")){
+                                errorCode = errorJson.getInt("errcode");
+                            }
+                            if( errorJson.containsKey("data")&& errorJson.getString("data") != null){
+                                errorMsg = errorJson.getString("data");
+                            }
+                            if( errorJson.containsKey("errinfo")&& errorJson.getString("errinfo") != null){
+                                errorInfo = errorJson.getString("errinfo");
+                            }
+                        }catch (Exception e){
+                            e.printStackTrace();
+                        }
+                    }
+                    LOG.info("errorInfo:"+errorInfo+"##cResponce: "+cResponse);
                     sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, client.getTz(), String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4, errorCode, errorInfo, errorMsg);
                 }else{
                     sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "2", "");
@@ -418,6 +431,7 @@ public class LeshanServer implements LwM2mServer {
 
         Client client = this.getClientRegistry().get(clientEndpoint);
         LwM2mResponse cResponse = null;
+        String errorMsg = "";
         if(client != null){
             JSONObject jsonObj = new JSONObject();
             jsonObj.put("dpname", dpname);
@@ -434,7 +448,7 @@ public class LeshanServer implements LwM2mServer {
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
             cResponse =  this.send(client, new WriteRequest(target,
                     new LwM2mResource(rscId, Value.newStringValue(content)), ContentFormat.TEXT, true));
-            int errorcode = OtaCode.NO_ERROR;
+            int errorCode = OtaCode.NO_ERROR;
             if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
                 isSuc = true;
             } else {
@@ -443,23 +457,31 @@ public class LeshanServer implements LwM2mServer {
                     LOG.info("Ota bsp() is running , devId="+clientEndpoint);
                 }else{
                     if (cResponse == null) {
-                        errorcode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                        errorCode = OtaCode.ERROR_EXEC_ERROR;
                         LOG.error("Deploy DeviceOnProfile() error: response null , devId="+clientEndpoint);
                     }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
-                        errorcode = OtaCode.NOT_SUPPORT;
+                        errorCode = OtaCode.NOT_SUPPORT;
+                        errorMsg = cResponse.getErrmsg();
                         LOG.error("Deploy DeviceOnProfile()  error: get fail resp not support, devId="+clientEndpoint);
                     }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
-                        errorcode =  OtaCode.ERROR_REQUEST_TIMEOUT;
-                        LOG.error("Deploy DeviceOnProfile()  error: get fail request timeout, devId="+clientEndpoint);
+                        if(cResponse.getErrmsg().equals("Request Timeout")){
+                            errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                        }else{
+                            errorCode =  OtaCode.ERROR_EXEC_ERROR;
+                        }
+                        errorMsg = cResponse.getErrmsg();
+                        LOG.error("Deploy DeviceOnProfile()  error: agent exec error, devId="+clientEndpoint+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
                     }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
-                        errorcode =  OtaCode.ERROR_EXEC_ERROR;
-                        LOG.error("Deploy DeviceOnProfile()  error: get fail request timeout, devId="+clientEndpoint);
+                        errorCode =  OtaCode.ERROR_EXEC_ERROR;
+                        errorMsg = cResponse.getErrmsg();
+                        LOG.error("Deploy DeviceOnProfile()  error:  agent exec error,, devId="+clientEndpoint+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
                     }else{
-                        errorcode = OtaCode.ERROR_EXEC_ERROR;
+                        errorCode = OtaCode.ERROR_EXEC_ERROR;
+                        errorMsg = cResponse.getErrmsg();
                         // it is sure fail, so update status to fail
-                        LOG.error("Deploy DeviceOnProfile()  error: get fail resp , devId="+clientEndpoint);
+                        LOG.error("Deploy DeviceOnProfile()  error: get fail resp , devId="+clientEndpoint+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
                     }
-                    sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "2", "");
+                    sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "2", "");
                 }
             }
 
@@ -575,38 +597,31 @@ public class LeshanServer implements LwM2mServer {
 
                 if (cResponse == null) {
                     // may success, so I can't update to fail now
-                    errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                    errorCode = OtaCode.ERROR_EXEC_ERROR;
                     LOG.error("[doPluginsScheduleSetup] error: response null , devId="+clientEndpoint);
                 }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
                     errorCode = OtaCode.NOT_SUPPORT;
-                    LOG.error("[doPluginsScheduleSetup] error: get fail resp not support, devId="+clientEndpoint);
+                    errorMsg = cResponse.getErrmsg();
+                    LOG.error("[doPluginsScheduleSetup] error: get fail resp not support, devId="+clientEndpoint+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
 
                 }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
-                    errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
-                    LOG.error("doPluginsScheduleSetup] error: get fail request timeout, devId="+clientEndpoint);
-
+                    if(cResponse.getErrmsg().equals("Request Timeout")){
+                        errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                    }else{
+                        errorCode =  OtaCode.ERROR_EXEC_ERROR;
+                    }
+                    errorMsg = cResponse.getErrmsg();
+                    LOG.error("doPluginsScheduleSetup] error: get fail request timeout, devId="+clientEndpoint+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
                 }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
                     errorCode =  OtaCode.ERROR_EXEC_ERROR;
+                    errorMsg = cResponse.getErrmsg();
                     LOG.error("doPluginsScheduleSetup()  error: get fail request timeout, devId="+clientEndpoint);
                 }else{
                     errorCode = OtaCode.ERROR_EXEC_ERROR;
+                    errorMsg = cResponse.getErrmsg();
                     // it is sure fail, so update status to fail
-                    LOG.error("[doPluginsScheduleSetup] error: get fail resp , devId="+clientEndpoint);
+                    LOG.error("[doPluginsScheduleSetup] error: get fail resp , devId="+clientEndpoint+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
                 }
-                if(cResponse!= null){
-                    String payload = cResponse.getErrmsg();
-                    JSONObject errorJson = JSONObject.fromObject(payload);
-                    if( errorJson.containsKey("errcode")){
-                        errorCode = errorJson.getInt("errcode");
-                    }
-                    if( errorJson.containsKey("data")&& errorJson.getString("data") != null){
-                        errorMsg = errorJson.getString("data");
-                    }
-                    if( errorJson.containsKey("errinfo")&& errorJson.getString("errinfo") != null){
-                        errorInfo = errorJson.getString("errinfo");
-                    }
-                }
-                LOG.info("errorInfo:"+errorInfo+"##cResponce: "+cResponse);
                 if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
                     sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "2", "");
                 }else{
@@ -1145,24 +1160,24 @@ public class LeshanServer implements LwM2mServer {
                 LOG.info("doDeployFile() is running , devId="+clientEndpoint);
 
             }else{
-                int errorcode = OtaCode.NO_ERROR;
+                int errorCode = OtaCode.NO_ERROR;
                 if (cResponse == null) {
-                    errorcode=OtaCode.ERROR_REQUEST_TIMEOUT;
+                    errorCode=OtaCode.ERROR_REQUEST_TIMEOUT;
                     LOG.error("doDeployFile() error: response null , devId="+clientEndpoint);
                 }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
-                    errorcode=OtaCode.OTA_UPDATE_STATUS_FAIL;
+                    errorCode=OtaCode.OTA_UPDATE_STATUS_FAIL;
                     LOG.error("doDeployFile() error: get fail resp not support, devId="+clientEndpoint);
                 }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
-                    errorcode=OtaCode.ERROR_REQUEST_TIMEOUT;
+                    errorCode=OtaCode.ERROR_REQUEST_TIMEOUT;
                     LOG.error("doDeployFile() error: get fail request timeout, devId="+clientEndpoint);
                 }else {
-                    errorcode=OtaCode.ERROR_EXEC_ERROR;
+                    errorCode=OtaCode.ERROR_EXEC_ERROR;
                     // it is sure fail, so update status to fail
                     LOG.error("doDeployFile() error: get fail resp , devId="+clientEndpoint);
                 }
-                sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "2", "");
+                sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "2", "");
                 deviceDeployFileStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                deviceDeployFileStatus.setErrorCode(errorcode);
+                deviceDeployFileStatus.setErrorCode(errorCode);
                 Date dt = new Date();
                 deviceDeployFileStatus.setTsEnd(dt.getTime());
                 deviceDeployFileStatusBean.updateStatus(deviceDeployFileStatus);
@@ -1311,30 +1326,30 @@ public class LeshanServer implements LwM2mServer {
                 LOG.info("installApk() is running , devId="+clientEndpoint);
 
             }else{
-                int errorcode = OtaCode.NO_ERROR;
+                int errorCode = OtaCode.NO_ERROR;
                 if (cResponse == null) {
-                    errorcode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                    errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
                     LOG.error("installApk() error: response null , devId="+clientEndpoint);
                 }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
-                    errorcode = OtaCode.NOT_SUPPORT;
+                    errorCode = OtaCode.NOT_SUPPORT;
                     LOG.error("installApk() error: get fail resp not support, devId="+clientEndpoint);
                 }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
-                    errorcode =  OtaCode.ERROR_REQUEST_TIMEOUT;
+                    errorCode =  OtaCode.ERROR_REQUEST_TIMEOUT;
                     LOG.error("installApk() error: get fail request timeout, devId="+clientEndpoint);
                 }else{
-                   errorcode = OtaCode.ERROR_EXEC_ERROR;
+                   errorCode = OtaCode.ERROR_EXEC_ERROR;
                     // it is sure fail, so update status to fail
                     LOG.error("installApk() error: get fail resp , devId="+clientEndpoint);
                 }
                 if(StringUtils.isEmpty(installApkContext.getProfileVersion())){
-                    sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "2", "");
+                    sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "2", "");
                 }else{
-                    sendProfileSettingDeployMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorcode ,target, client.getTz(), String.valueOf(new Date().getTime()), installApkContext.getFileName(),installApkContext.getPkgName(), installApkContext.getVersionName(), installApkContext.getProfileVersion(), "", "2");
+                    sendProfileSettingDeployMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), installApkContext.getFileName(),installApkContext.getPkgName(), installApkContext.getVersionName(), installApkContext.getProfileVersion(), "", "2");
                 }
 
                 if(deviceInstallAppStatus != null){
                     deviceInstallAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                    deviceInstallAppStatus.setErrorCode(errorcode);
+                    deviceInstallAppStatus.setErrorCode(errorCode);
                     Date dt = new Date();
                     deviceInstallAppStatus.setTsEnd(dt.getTime());
                     deviceInstallApkStatusBean.updateStatus(deviceInstallAppStatus);

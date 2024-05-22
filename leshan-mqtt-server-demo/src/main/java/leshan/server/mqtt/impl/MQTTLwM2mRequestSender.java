@@ -41,11 +41,6 @@ public class MQTTLwM2mRequestSender implements LwM2mRequestSender {
         this(endpointID, applicationID, observationRegistry, REQUEST_TIMEOUT_MILLIS);
     }
 
-    /**
-     * @param endpoints the CoAP endpoints to use for sending requests
-     * @param observationRegistry the registry for keeping track of observed resources
-     * @param timeoutMillis timeout for synchronously sending of CoAP request
-     */
     public MQTTLwM2mRequestSender(String endpointID, String applicationID, 
     		final ObservationRegistry observationRegistry,
             final long timeoutMillis) {
@@ -149,7 +144,7 @@ public class MQTTLwM2mRequestSender implements LwM2mRequestSender {
                         //throw new RuntimeException("Request Timed Out: " + mqttRequest + " (timeout)");
                         LOG.error("Request Timed Out: " + mqttRequest + " (timeout)");
                         Response mqttResponse = new Response(ResponseCode.SERVER_ERROR);
-                        mqttResponse.setPayload("Request Timed Out");
+                        mqttResponse.setPayload("Request Timeout");
                         final T lwM2mResponseT = buildResponse(mqttResponse);
                         if (lwM2mResponseT != null) {
                             ref.set(lwM2mResponseT);
