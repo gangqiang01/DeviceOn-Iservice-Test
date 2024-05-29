@@ -434,7 +434,7 @@ public class LeshanServer implements LwM2mServer {
             jsonObj.put("dpcomment", comment);
             jsonObj.put("version", version);
             jsonObj.put("bspimageurl", bspUrl);
-            jsonObj.put("productname", boardname);
+            jsonObj.put("boardname", boardname);
             jsonObj.put("extraInfo", extraInfo);
             //blob
             if(bspUrl != null&&bspUrl.startsWith("s3")){

@@ -103,8 +103,8 @@ public class DeployContext implements Serializable {
     @Override
     public String toString() {
         return String
-                .format("DeployContext [endpoint=%s, name=%s, type=%s, comment=%s, version=%s, bspUrl=%s, target=%s]",
-                        endpoint, name, type, comment, version, bspUrl, target);
+                .format("DeployContext [endpoint=%s, name=%s, type=%s, comment=%s, version=%s, bspUrl=%s, target=%s, boardname=%s]",
+                        endpoint, name, type, comment, version, bspUrl, target, boardname);
     }
 
     /*

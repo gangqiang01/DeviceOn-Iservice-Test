@@ -101,7 +101,7 @@ public class DeviceOnServlet  extends CommonServlet{
         final String deviceIdsList = parseRequestBody.getReqBodyValue("deviceIds");
         final String target =  parseRequestBody.getReqBodyValue("target");
         final String version = parseRequestBody.getReqBodyValue("version");
-        final String boardname = parseRequestBody.getReqBodyValue("boardName");
+        final String boardname = parseRequestBody.getReqBodyValue("boardname");
         final String cdnUrl = parseRequestBody.getReqBodyValue("cdnUrl");
         final String address = parseRequestBody.getReqBodyValue("address");
         final String extraInfo = parseRequestBody.getReqBodyValue("extraInfo");
