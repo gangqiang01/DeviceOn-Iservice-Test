@@ -311,4 +311,26 @@ public class AMQPSender {
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
         amqpExchange.send(register_queue_name, msg);
     }
+
+    public static void sendEmqpEventPkgMsg(
+            String endpoint,
+            String tz,
+            String tc,
+            String category,
+            String eventType,
+            String pkg,
+            String pkgVersion){
+        JSONObject json = new JSONObject();
+        json.put("deviceId", endpoint);
+        json.put("tz",tz);
+        json.put("tc", tc);
+        json.put("category", category);
+        json.put("eventType", eventType);
+        json.put("pkg", pkg);
+        json.put("pkgVersion", pkgVersion);
+        MessageBuilder messageBuilder = new MessageBuilder();
+        String msg = messageBuilder.getRequestMsg(endpoint, json);
+        AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
+        amqpExchange.send(event_pkg_queue_name, msg);
+    }
 }

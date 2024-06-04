@@ -27,8 +27,7 @@ import com.advantech.mdm.dbmger.intf.IDeviceUpgradeStatusBean;
 
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 
-import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpCallBackStatusMsg;
-import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendProfileSettingDeployMsg;
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.*;
 
 /**
  * Created by root on 12/20/18.
@@ -55,6 +54,8 @@ public class DeploystatusResource  extends MQTTResource {
     private static final String QUERY_PARAM_PROTOCOL_VERSION = "protocolVersion=";
     private static final String QUERY_PARAM_ERROR_MSG = "errorMsg=";
 
+    private static final String QUERY_PARAM_SPS_VERSION = "sps_ver=";
+    private static final String QUERY_PARAM_EVENT_TYPE = "eventType=";
     public DeploystatusResource() {
         super(RESOURCE_NAME);
     }
@@ -69,7 +70,7 @@ public class DeploystatusResource  extends MQTTResource {
         String dpName = null;
         String type = null;
         String version = null;
-        String target = null, tz=null, tc = null, fname = null, pversion = null, all=null, extra = null, protocolVersion = null, errorMsg=null;
+        String target = null, tz=null, tc = null, fname = null, pversion = null, all=null, extra = null, protocolVersion = null, errorMsg=null, spsVersion=null, eventType=null;
         int status = 0;
         int updstatus = 0;
         int errorcode = 0;
@@ -110,6 +111,10 @@ public class DeploystatusResource  extends MQTTResource {
                     protocolVersion = param.substring(16);
                 }else if(param.startsWith(QUERY_PARAM_ERROR_MSG)){
                     errorMsg = param.substring(9);
+                }else if(param.startsWith(QUERY_PARAM_SPS_VERSION)){
+                    spsVersion = param.substring(8);
+                }else if(param.startsWith(QUERY_PARAM_EVENT_TYPE)){
+                    eventType = param.substring(10);
                 }
             }
 
@@ -124,6 +129,9 @@ public class DeploystatusResource  extends MQTTResource {
                 }else{
                     if(StringUtils.isEmpty(all)){
                         sendProfileSettingDeployMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, fname, type, version, pversion, extra, protocolVersion);
+                        if (!StringUtils.isEmpty(spsVersion)){
+                            sendEmqpEventPkgMsg(endpoint, tz, tc, "sps", eventType, type, spsVersion);
+                        }
                     }else{
                         sendEmqpCallBackStatusMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, extra, protocolVersion, errorMsg);
                         String key = String.format("%s%s", endpoint, dpName);

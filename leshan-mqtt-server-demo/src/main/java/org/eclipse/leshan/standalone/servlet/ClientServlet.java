@@ -2061,10 +2061,17 @@ public class ClientServlet extends CommonServlet {
                     port = WebSSHServiceImpl.portMap.get(endpoint);
                 else
                     port = WebSSHServiceImpl.httpPortMap.get(endpoint);
-
                 if(StringUtils.isBlank(port)){
-                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                    resp.getWriter().format(ResponseError.genResponseError("Agent npc server not start")).flush();
+                    JSONObject json = new JSONObject();
+                    json.put("port", port);
+                    json.put("protocol", "tcp");
+                    server.send(client, new WriteRequest(target,
+                            new LwM2mResource(rscId, Value.newStringValue(json.toString())), null, true));
+                    resp.setContentType("application/json");
+                    JSONObject result = new JSONObject();
+                    result.put("status", ResponseCode.CHANGED.toString());
+                    resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+                    resp.setStatus(HttpServletResponse.SC_OK);
                     return;
                 }
 
