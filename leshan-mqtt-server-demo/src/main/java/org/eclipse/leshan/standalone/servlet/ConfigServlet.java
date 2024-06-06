@@ -79,17 +79,7 @@ public class ConfigServlet extends CommonServlet {
             return;
         }
 
-        int isVpn = user.getIsvpn();
-        String serverHost =  req.getServerName();
-        if(isVpn == 1 || serverHost.indexOf("127.0.0.1") > -1 || serverHost.indexOf("localhost") > -1){
-            if(user.getServerIp() != null && !user.getServerIp().equals("")){
-                serverHost = user.getServerIp();
-            }
-        }
-
-        if(!StringUtils.isBlank(System.getenv("SERVER_HOST"))){
-            serverHost = System.getenv("SERVER_HOST");
-        }
+        String serverHost = user.getServerIp();
  	    Properties properties = new Properties();
         FileInputStream stream = null;
         String serverId="";
@@ -155,17 +145,7 @@ public class ConfigServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("User not exist")).flush();
             return;
         }
-
-        int isVpn = user.getIsvpn();
-        String serverHost =  req.getServerName();
-        if(isVpn == 1 || serverHost.indexOf("127.0.0.1") > -1 || serverHost.indexOf("localhost") > -1){
-            if(user.getServerIp() != null && !user.getServerIp().equals("")){
-                serverHost = user.getServerIp();
-            }
-        }
-        if(!StringUtils.isBlank(System.getenv("SERVER_HOST"))){
-            serverHost = System.getenv("SERVER_HOST");
-        }
+        String serverHost = user.getServerIp();
         Properties properties = new Properties();
         FileInputStream stream = null;
         String serverId="";
@@ -293,7 +273,6 @@ public class ConfigServlet extends CommonServlet {
     }
 
     private void get_1_serverInfo(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String serverHost =  req.getServerName();
         String uname = adminUser;
         if(uname == null){
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
@@ -308,17 +287,7 @@ public class ConfigServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("User not exist")).flush();
             return;
         }
-
-        int isVpn = user.getIsvpn();
-        if(isVpn == 1 || serverHost.indexOf("127.0.0.1") > -1 || serverHost.indexOf("localhost") > -1){
-            if(user.getServerIp() != null && !user.getServerIp().equals("")){
-                serverHost = user.getServerIp();
-            }
-        }
-
-        if(!StringUtils.isBlank(System.getenv("SERVER_HOST"))){
-            serverHost = System.getenv("SERVER_HOST");
-        }
+        String serverHost = user.getServerIp();
         JSONObject toJson = new JSONObject();
         toJson.put("serverHost",serverHost);
         toJson.put("serverPort",  LeshanStandalone.PORT);
@@ -658,9 +627,6 @@ public class ConfigServlet extends CommonServlet {
             serverHost = user.getServerIp();
         }
 
-        if(!StringUtils.isBlank(System.getenv("SERVER_HOST"))){
-            serverHost = System.getenv("SERVER_HOST");
-        }
         Properties properties = new Properties();
         FileInputStream stream = null;
         String serverId="";

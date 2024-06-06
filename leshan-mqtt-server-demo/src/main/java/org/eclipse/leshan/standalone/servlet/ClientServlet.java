@@ -1885,18 +1885,7 @@ public class ClientServlet extends CommonServlet {
             return;
         }
 
-        int isVpn = user.getIsvpn();
-        String serverHost =  req.getServerName();
-        if(isVpn == 1 || serverHost.indexOf("127.0.0.1") > -1 || serverHost.indexOf("localhost") > -1){
-            if(user.getServerIp() != null && !user.getServerIp().equals("")){
-                serverHost = user.getServerIp();
-            }
-        }
-
-        if(!StringUtils.isBlank(System.getenv("SERVER_HOST"))){
-            serverHost = System.getenv("SERVER_HOST");
-        }
-        String terminalIp = serverHost;
+        String terminalIp = user.getServerIp();
         String endpoint = body.getReqBodyValue("endpoint");
         String target = body.getReqBodyValue("target");
         String protocol = body.getReqBodyValue("protocol");
@@ -1910,7 +1899,7 @@ public class ClientServlet extends CommonServlet {
         }
         String proxyPort = "";
         synchronized (LockObject.class){
-            //tcp port: 50500-50600  http port: 50600-50700
+            //tcp port: 50500-50550  http port: 50550-50600
             if(protocol.equals("tcp")){
                 if(WebSSHServiceImpl.portMap.containsKey(endpoint)){
                     String count =  WebSSHServiceImpl.portCount.get(endpoint);
@@ -1922,7 +1911,7 @@ public class ClientServlet extends CommonServlet {
                     while(i<5){
                         Random random = new Random();
 
-                        int tport = (int) (random.nextDouble() * 100) + 50500;
+                        int tport = (int) (random.nextDouble() * 50) + 50500;
                         boolean flag = false;
                         for(String key : WebSSHServiceImpl.portMap.keySet()){
                             if(Integer.valueOf(WebSSHServiceImpl.portMap.get(key)) == tport){
@@ -1959,7 +1948,7 @@ public class ClientServlet extends CommonServlet {
                     while (i < 5 ) {
                         Random random = new Random();
 
-                        int tport = (int) (random.nextDouble() * 100) + 50600;
+                        int tport = (int) (random.nextDouble() * 50) + 50550;
                         boolean flag = false;
                         for (String key : WebSSHServiceImpl.httpPortMap.keySet()) {
                             if (Integer.valueOf(WebSSHServiceImpl.httpPortMap.get(key)) == tport) {
