@@ -150,14 +150,14 @@ public class WebSSHServiceImpl implements WebSSHService {
 
 
     private void connectToSSH(SSHConnectInfo sshConnectInfo, WebSSHData webSSHData, org.eclipse.jetty.websocket.api.Session webSocketSession) throws JSchException, IOException {
-
+        String host = "apphub-nat";
         Properties config = new Properties();
         config.put("StrictHostKeyChecking", "no");
         String endpoint = webSSHData.getEndpoint();
         int port = Integer.valueOf(WebSSHServiceImpl.portMap.get(endpoint));
-        LOG.info("ip:"+webSSHData.getHost()+"##port:"+port+"##username:"+webSSHData.getUsername()+"#pwd:"+webSSHData.getPassword());
+        LOG.info("ip:"+host+"##port:"+port+"##username:"+webSSHData.getUsername()+"#pwd:"+webSSHData.getPassword());
         //获取jsch的会话
-        jsession = sshConnectInfo.getjSch().getSession(webSSHData.getUsername(), webSSHData.getHost(), port);
+        jsession = sshConnectInfo.getjSch().getSession(webSSHData.getUsername(), host, port);
         jsession.setConfig(config);
         //设置密码
         jsession.setPassword(webSSHData.getPassword());
