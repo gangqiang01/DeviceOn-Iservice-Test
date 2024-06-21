@@ -2,10 +2,7 @@ package org.eclipse.leshan.standalone.webssh.service.impl;
 
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.jcraft.jsch.Channel;
-import com.jcraft.jsch.JSch;
-import com.jcraft.jsch.JSchException;
-import com.jcraft.jsch.Session;
+import com.jcraft.jsch.*;
 import org.eclipse.leshan.standalone.webssh.constant.ConstantPool;
 import org.eclipse.leshan.standalone.webssh.pojo.SSHConnectInfo;
 import org.eclipse.leshan.standalone.webssh.pojo.WebSSHData;
@@ -164,8 +161,9 @@ public class WebSSHServiceImpl implements WebSSHService {
 
         jsession.connect(8000);
 
-        Channel channel = jsession.openChannel("shell");
-
+        ChannelShell channel = (ChannelShell)jsession.openChannel("shell");
+        channel.setPty(true);
+        channel.setPtySize(10000000, 24, 10000, 1000);
         channel.connect(8000);
 
         sshConnectInfo.setChannel(channel);
