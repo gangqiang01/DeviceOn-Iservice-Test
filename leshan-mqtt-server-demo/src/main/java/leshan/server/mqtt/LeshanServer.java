@@ -253,6 +253,16 @@ public class LeshanServer implements LwM2mServer {
         Client client = this.getClientRegistry().get(deviceId);
         LwM2mResponse cResponse = null;
         String errorMsg = "", errorInfo="";
+        if(client== null|| client.getIsOnline() == false){
+            if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)|| target.equals(StatusType.CANCEL_DEVICEON_SYSTEMSETTING)){
+                sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, client.getTz(), String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4,  OtaCode.ERROR_REQUEST_TIMEOUT, errorInfo, errorMsg);
+            }else{
+                sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL,  OtaCode.ERROR_REQUEST_TIMEOUT ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "2", "");
+                LOG.error("Ota profile is running , dpName="+dpName+"**error:"+ cResponse.toString());
+            }
+            profileSemaphore.release();
+            return;
+        }
         if(client != null){
             JSONObject jsonObj = new JSONObject();
             jsonObj.put("dpname", dpName);
@@ -428,6 +438,11 @@ public class LeshanServer implements LwM2mServer {
         Client client = this.getClientRegistry().get(clientEndpoint);
         LwM2mResponse cResponse = null;
         String errorMsg = "";
+        if(client== null|| client.getIsOnline() == false){
+            sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL, OtaCode.ERROR_REQUEST_TIMEOUT ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "2", "");
+            semaphore.release();
+            return;
+        }
         if(client != null){
             JSONObject jsonObj = new JSONObject();
             jsonObj.put("dpname", dpname);
@@ -572,6 +587,15 @@ public class LeshanServer implements LwM2mServer {
         Client client = this.getClientRegistry().get(clientEndpoint);
         LwM2mResponse cResponse = null;
         String errorMsg = "", errorInfo="";
+        if(client== null|| client.getIsOnline() == false){
+            if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
+                sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, OtaCode.ERROR_REQUEST_TIMEOUT ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "2", "");
+            }else{
+                sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_FAIL , client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), OtaCode.ERROR_REQUEST_TIMEOUT, errorInfo, errorMsg);
+            }
+            pluginsSemaphore.release();
+            return;
+        }
         if(client != null){
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
             cResponse =  this.send(client, new WriteRequest(target,

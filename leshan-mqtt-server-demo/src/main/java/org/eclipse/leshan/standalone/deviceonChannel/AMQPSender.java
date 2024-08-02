@@ -191,9 +191,10 @@ public class AMQPSender {
             String boardname,
             String osInfo,
             String spsVer,
-            String bspProp){
+            String bspProp,
+            String onlineMode){
 //        switch appname to category
-        int category = 1;
+        int category = 4;
         switch (appname){
             case "software":
                 category = 2;
@@ -206,6 +207,9 @@ public class AMQPSender {
                 break;
             case "info":
                 category = 4;
+                break;
+            case "battery":
+                category = 6;
                 break;
         }
         //switch type to level
@@ -250,6 +254,7 @@ public class AMQPSender {
         json.put("osInfo", osInfo);
         json.put("spsVersion", spsVer);
         json.put("bspProp", bspProp);
+        json.put("onlineMode", onlineMode);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
@@ -278,7 +283,8 @@ public class AMQPSender {
             String bios,
             String osInfo,
             String spsVer,
-            String bspProp){
+            String bspProp,
+            String onlineMode){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
@@ -306,6 +312,7 @@ public class AMQPSender {
         }else{
             json.put("battery", false);
         }
+        json.put("onlineMode", onlineMode);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);

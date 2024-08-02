@@ -69,7 +69,7 @@ public class HeartBeatResource extends MQTTResource {
                        device.setIsOnline(true);
                        ClientManager.add(device);
                    }
-                    sendEmqpEventMsg(endpoint, device.getDevName(), 4, device.getDevName()+" online", "info", "online", device.getTz(), String.valueOf(new Date().getTime()), device.getDevName(), "", "", "", "", true, "", "", "", "", "", "", "", "", "", "");
+                    sendEmqpEventMsg(endpoint, device.getDevName(), 4, device.getDevName()+" online", "info", "online", device.getTz(), String.valueOf(new Date().getTime()), device.getDevName(), "", "", "", "", true, "", "", "", "", "", "", "", "", "", "", "");
                     sendEventTrendMsg(endpoint, device.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "1", "1", "");
                     LOG.info("[HeartBeatResource][setOnlineClientDeviceByEp];endpoint="+endpoint + ";res="+res);
                 }

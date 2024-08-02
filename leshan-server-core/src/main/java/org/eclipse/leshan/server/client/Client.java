@@ -115,6 +115,14 @@ public class Client {
         this.batsdkinfo = batsdkinfo;
     }
 
+    private String connType;
+    public String getConnType(){
+        return this.connType;
+    }
+    public void setConnType(String connType){
+        this.connType = connType;
+    }
+
     private String manufacturer;
     public String getManufacturer(){
         return this.manufacturer;

@@ -1,16 +1,7 @@
 package leshan.server.mqtt.impl;
 
-import com.advantech.mdm.dbmger.bean.ClientDeviceBean;
-import com.advantech.mdm.dbmger.bean.EventMsgBean;
-import com.advantech.mdm.dbmger.bean.SolutionAppBean;
 import com.advantech.mdm.dbmger.entity.ClientDevice;
-import com.advantech.mdm.dbmger.entity.EventMsg;
-import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
-import com.advantech.mdm.dbmger.intf.IEventMsgBean;
-import com.advantech.mdm.dbmger.intf.ISolutionAppBean;
 import com.ibm.mqttv3.binding.*;
-import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
-import org.eclipse.leshan.standalone.servlet.constant.EventMsgType;
 import org.eclipse.leshan.standalone.utils.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -107,7 +98,7 @@ public class AutoReportResource  extends MQTTResource {
                     if(appName.equals("software") || appName.equals("hardware")){
                         String devname = clientDevice.getDevName();
                         //report deviceon event
-                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false,  "", "", "", "", "", "", "", "", "", "");
+                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false,  "", "", "", "", "", "", "", "", "", "", "");
 
                     }else if(appName.equals("peripheral")){
                         String[] list = content.split(" ");
@@ -123,12 +114,18 @@ public class AutoReportResource  extends MQTTResource {
                         }
                         String devname = clientDevice.getDevName();
                         //report deviceon event
-                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "",false, "", "", "", "", "", "", "", "", "", "");
+                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "",false, "", "", "", "", "", "", "", "", "", "", "");
                     }else if(appName.equals("eventTrend")){
                         sendEventTrendMsg(endpoint, trendMsg);
+                    }else if(appName.equals("reboot")){
+                        String devname = clientDevice.getDevName();
+                        sendEmqpEventMsg(endpoint, devname, type, content, "info", "reboot", tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "");
+                    }else if(appName.equals("battery")){
+                        String devname = clientDevice.getDevName();
+                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "");
                     }else{
                         String devname = clientDevice.getDevName();
-                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "");
+                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "");
                     }
                 } catch (NumberFormatException | IOException e) {
                     e.printStackTrace();

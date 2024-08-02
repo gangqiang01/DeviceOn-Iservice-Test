@@ -82,6 +82,8 @@ public class RegisterResource extends MQTTResource {
 
     private static final String QUERY_PARAM_SPSVERSION = "sps_ver=";
     private static final String QUERY_PARAM_BSPPROP = "bsp_prop=";
+
+    private static final String QUERY_PARAM_CONN_TYPE = "conn_type=";
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
 //    { LWM/S/adv/56781/ei-server/POST/rd [3 C4:00:AD:9E:5C:A3 ei-device ep=C4:00:AD:9E:5C:A3&ip=172.22.132.144&devnm=DESKTOP-07IABBO&os=windows&bdnm=POC-421-11B00D-CA&lt=86400&isbind=false&tc=1693216687494&tz=UTC+08:00&iotkey=XXXXXX&location=XXXXXX&its_en=false&lng=&lat=&tenantId=XXXXXX&mode=XXXXXX&bat=false&src=conf&agent_ver=1.5.0&signInfo=windows&batsdkinfo={"batsdkname":"IPS540H","batsdkversion":"1.0.6"}
     public static final String RESOURCE_NAME = "rd";
@@ -166,7 +168,7 @@ public class RegisterResource extends MQTTResource {
         String os = null;
         String uid = null, iotKey = null, location = null, mode = null, tenentId = null;
         String isbind = null, tc = null, tz = null;
-        String ithingsEnable = null, battery = null, resource = null, agentVersion = null, sign = null, batsdkinfo = null, menufacturer=null, snumber=null, cpuMode=null, bios=null, osInfo=null, spsVer=null, bspProp = null;
+        String ithingsEnable = null, battery = null, resource = null, agentVersion = null, sign = null, batsdkinfo = null, menufacturer=null, snumber=null, cpuMode=null, bios=null, osInfo=null, spsVer=null, bspProp = null, connType=null;
         try {
 
             for (String param : getParameters(request)) {
@@ -240,6 +242,8 @@ public class RegisterResource extends MQTTResource {
                     spsVer = param.substring(8);
                 }else if(param.startsWith(QUERY_PARAM_BSPPROP)){
                     bspProp = param.substring(9);
+                }else if(param.startsWith(QUERY_PARAM_CONN_TYPE)){
+                    connType = param.substring(10);
                 }
             }
 
@@ -305,7 +309,6 @@ public class RegisterResource extends MQTTResource {
                 client.setAgentVersion(agentVersion);
                 client.setSign(sign);
                 client.setBatsdkinfo(batsdkinfo);
-
                 client.setManufacturer(menufacturer);
                 client.setSerialNumber(snumber);
                 client.setCpuMode(cpuMode);
@@ -313,6 +316,7 @@ public class RegisterResource extends MQTTResource {
                 client.setOsInfo(osInfo);
                 client.setSpsVersion(spsVer);
                 client.setBspProp(bspProp);
+                client.setConnType(connType);
 //                LOG.info("New registered client: {}", client);
                 ret = clientRegistry.registerClient(client);
 
