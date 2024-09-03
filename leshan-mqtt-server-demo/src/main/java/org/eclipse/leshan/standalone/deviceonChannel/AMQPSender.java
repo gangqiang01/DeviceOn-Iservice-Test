@@ -192,7 +192,9 @@ public class AMQPSender {
             String osInfo,
             String spsVer,
             String bspProp,
-            String onlineMode){
+            String onlineMode,
+            String lng,
+            String lat){
 //        switch appname to category
         int category = 4;
         switch (appname){
@@ -210,6 +212,12 @@ public class AMQPSender {
                 break;
             case "battery":
                 category = 6;
+                break;
+            case "network_status":
+                category = 7;
+                break;
+            case "device_security":
+                category = 12;
                 break;
         }
         //switch type to level
@@ -255,6 +263,8 @@ public class AMQPSender {
         json.put("spsVersion", spsVer);
         json.put("bspProp", bspProp);
         json.put("onlineMode", onlineMode);
+        json.put("longitude", lng);
+        json.put("latitude", lat);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);

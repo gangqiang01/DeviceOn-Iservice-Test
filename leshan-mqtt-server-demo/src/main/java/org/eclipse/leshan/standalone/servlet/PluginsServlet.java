@@ -83,18 +83,6 @@ public class PluginsServlet extends CommonServlet {
         else
             length = path.length;
         switch (length) {
-            case 1:
-                if(path[0].equals("bypageingroup")){
-                    get_1_getpluginsstatusbypageingroup(req, resp, parseRequestBody);
-                    break;
-                }else if(path[0].equals("bypageandstatusingroup")){
-                    get_1_getpluginsstatusbypageandstatusingroup(req, resp, parseRequestBody);
-                    break;
-                }
-                else if(path[0].equals("overview")){
-                    get_1_getpluginsstatusoverview(req, resp, parseRequestBody);
-                    break;
-                }
             case 4:
                 // /clients/endPoint/LWRequest : do LightWeight M2M read request on a given client.
                 get_4_readresource(req, resp, parseRequestBody);
@@ -104,140 +92,7 @@ public class PluginsServlet extends CommonServlet {
                 return;
         }
     }
-
-    private void get_1_getpluginsstatusoverview(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
-        String taskname = body.getReqBodyValue("taskname");
-        String type = body.getReqBodyValue("type");
-        if(taskname == null|| taskname.equals("")){
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
-            return;
-        }
-        JSONObject overviewData = new JSONObject();
-        IPluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
-        boolean ret1 = false;
-        ret1 = pluginsStatusBean.isExistByTaskname(taskname, type);
-        if (ret1 == false) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Taskname is not exist")).flush();
-            return;
-        }
-        long total = pluginsStatusBean.getStatusCountByTaskname(taskname);
-        long installing = pluginsStatusBean.getStatusCountByTaskname(taskname, UPDATE_STATUS_INSTALL);
-        long success = pluginsStatusBean.getStatusCountByTaskname(taskname, UPDATE_STATUS_SUCCESS);
-        long fail = pluginsStatusBean.getStatusCountByTaskname(taskname, UPDATE_STATUS_FAIL);
-//            LOG.info("total:"+total+"installing:"+installing+"success:"+success+"fail:"+fail);
-        if(total>0&& installing>= 0&& success>= 0&& fail>= 0 ){
-            overviewData.put("total", total);
-            overviewData.put("installing",installing);
-            overviewData.put("fail", fail);
-            overviewData.put("success", success);
-        }else{
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Taskname is not found")).flush();
-            return;
-        }
-
-        resp.setContentType("application/json");
-        resp.getOutputStream().write(overviewData.toString().getBytes("UTF-8"));
-        resp.setStatus(HttpServletResponse.SC_OK);
-        return;
-    }
-
-    private void get_1_getpluginsstatusbypageingroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
-        String groupname = body.getReqBodyValue("groupname");
-        String type = body.getReqBodyValue("type");
-        String currentpage = body.getReqBodyValue("currentpage");
-        String limit = body.getReqBodyValue("limit");
-        if(groupname == null|| groupname.equals("")
-                ||currentpage == null || currentpage.equals("")
-                ||limit == null || limit.equals("")){
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
-            return;
-        }
-
-        IPluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
-        List<PluginsStatus> pluginsStatus = pluginsStatusBean.getStatusInGroupByPage(groupname, Integer.valueOf(currentpage), Integer.valueOf(limit), type);
-        if (pluginsStatus == null) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Plugins status is empty")).flush();
-            return;
-        }
-
-        //lazy-check and update
-        Date dt = new Date();
-        Long timeStamp = dt.getTime();
-        for (PluginsStatus status: pluginsStatus) {
-            if (status.getStatus() == UPDATE_STATUS_INSTALL &&
-                    (status.getTs()+"") != "" &&
-                    timeStamp - status.getTs() > INSTALL_TIMEOUT){
-                status.setStatus(UPDATE_STATUS_FAIL);
-                status.setErrorcode(OtaCode.ERROR_DISCARD);
-                pluginsStatusBean.updateStatus(status);
-            }
-        }
-
-        String json = this.gson.toJson(pluginsStatus);
-        long count = pluginsStatusBean.getStatusCountInGroup(groupname, type);
-        JSONObject result = new JSONObject();
-        result.put("count",count);
-        result.put("data",json);
-        resp.setContentType("application/json");
-        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
-        resp.setStatus(HttpServletResponse.SC_OK);
-        return;
-    }
-
-    private void get_1_getpluginsstatusbypageandstatusingroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
-        String groupname = body.getReqBodyValue("groupname");
-        String type = body.getReqBodyValue("type");
-        String currentpage = body.getReqBodyValue("currentpage");
-        String limit = body.getReqBodyValue("limit");
-        String pstatus = body.getReqBodyValue("status");
-        if(groupname == null|| groupname.equals("")
-                ||currentpage == null || currentpage.equals("")
-                ||limit == null || limit.equals("")
-                ||pstatus == null || pstatus.equals("")){
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
-            return;
-        }
-        List<Integer> statusList = this.gson.fromJson(pstatus, new TypeToken<List<Integer>>() {
-        }.getType());
-
-        IPluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
-        List<PluginsStatus> pluginsStatus = pluginsStatusBean.getStatusInGroupByPage(groupname, Integer.valueOf(currentpage), Integer.valueOf(limit), statusList, type);
-        if (pluginsStatus == null) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Plugins status is empty")).flush();
-            return;
-        }
-
-        //lazy-check and update
-        Date dt = new Date();
-        Long timeStamp = dt.getTime();
-        for (PluginsStatus status: pluginsStatus) {
-            if (status.getStatus() == UPDATE_STATUS_INSTALL &&
-                    (status.getTs()+"") != "" &&
-                    timeStamp - status.getTs() > INSTALL_TIMEOUT){
-                status.setStatus(UPDATE_STATUS_FAIL);
-                status.setErrorcode(OtaCode.ERROR_DISCARD);
-                pluginsStatusBean.updateStatus(status);
-            }
-        }
-
-        String json = this.gson.toJson(pluginsStatus);
-        long count = pluginsStatusBean.getStatusCountByStatusInGroup(groupname, statusList, type);
-        JSONObject result = new JSONObject();
-        result.put("count",count);
-        result.put("data",json);
-        resp.setContentType("application/json");
-        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
-        resp.setStatus(HttpServletResponse.SC_OK);
-        return;
-    }
-
+//device on get plugin
     private void get_4_readresource(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         String[] path = org.apache.commons.lang.StringUtils.split(req.getPathInfo(), '/');
         String clientEndpoint = path[0];
@@ -300,106 +155,6 @@ public class PluginsServlet extends CommonServlet {
         }
     }
 
-
-    @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String[] path = StringUtils.split(req.getPathInfo(), '/');
-        ParseRequestBody parseRequestBody = new ParseRequestBody(req);
-        int length = 0;
-        if(path == null)
-            length = 0;
-        else
-            length = path.length;
-        switch (length) {
-            case 1:
-                if(path[0].equals("deletebygroup")){
-                    post_1_deleteStatusByGroup(req, resp, parseRequestBody);
-                    break;
-                }else if(path[0].equals("batchdelete")){
-                    post_1_batchDeletePluginsStatus(req, resp, parseRequestBody);
-                    break;
-                }
-            default:
-                resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path");
-                return;
-        }
-    }
-
-    private void post_1_batchDeletePluginsStatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
-        String psids = body.getReqBodyValue("psids");
-
-        if(psids == null || psids.equals("")){
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("psids is null")).flush();
-            return;
-        }
-        try {
-            boolean isDelete = false;
-            List<String> psidlist = this.gson.fromJson(psids, new TypeToken<List<String>>() {
-            }.getType());
-            for(String psidString: psidlist){
-                IPluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
-                long psid = Long.valueOf(psidString);
-                isDelete = pluginsStatusBean.deleteStatusByPsid(psid);
-            }
-            JSONObject repResult = new JSONObject();
-            if(isDelete){
-                repResult.put("status", org.eclipse.leshan.ResponseCode.CHANGED);
-                resp.setStatus(HttpServletResponse.SC_OK);
-                resp.getWriter().println(repResult);
-                return;
-            }else{
-                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                resp.getWriter().format(ResponseError.genResponseError("Delete plugins status status error")).flush();
-                return;
-            }
-        }catch(JsonSyntaxException e){
-            e.printStackTrace();
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
-            return;
-        }catch(Exception e){
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().format(ResponseError.genResponseError("Server error")).flush();
-            return;
-        }
-    }
-
-    private void post_1_deleteStatusByGroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
-        String groupname = body.getReqBodyValue("groupname");
-        String type = body.getReqBodyValue("type");
-        if(groupname == null|| groupname.equals("")){
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
-            return;
-        }
-        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-        List<ClientDevice> clientDevices = clientDeviceBean.getClientDeviceAllByGroup(groupname);
-        if(clientDevices == null){
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().format(ResponseError.genResponseError("Groupname error")).flush();
-            return;
-        }
-        List<String> devIdArray = new ArrayList<>();
-        for(ClientDevice clientDevice: clientDevices){
-            devIdArray.add(clientDevice.getEndpoint());
-        }
-
-        IPluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
-        JSONObject repResult = new JSONObject();
-        Boolean isDelete = pluginsStatusBean.deleteStatusByDevIdArray(devIdArray, type);
-        if(isDelete){
-            repResult.put("status", ResponseCode.CHANGED.toString());
-            resp.setStatus(HttpServletResponse.SC_OK);
-            resp.getWriter().println(repResult);
-            return;
-        }else{
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().format(ResponseError.genResponseError("Delete plugins status history by group fail")).flush();
-            return;
-        }
-    }
-
     @Override
     protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -428,15 +183,15 @@ public class PluginsServlet extends CommonServlet {
                 } else if(path[0].equals("batchschedule")){
                     put_4_batchScheduleSetDeviceStatus(req, resp, parseRequestBody);
                     break;
+                }else if(path[0].equals("batchsetsecuritymonitor")) {
+                    put_4_batchSetSecurityMonitorStatus(req, resp, parseRequestBody);
+                    break;
                 }
                 put_4_writevalue(req, resp, parseRequestBody);
                 break;
             case 5:
                 if(path[0].equals("batch")){
                     put_5_batchSetDeviceStatus(req, resp, parseRequestBody);
-                    break;
-                } else if(path[0].equals("repeat")){
-                    put_5_repeatSetDeviceStatus(req, resp, parseRequestBody);
                     break;
                 } else if(path[0].equals("batchsetthreshold")) {
                     put_5_batchSetThresholdStatus(req, resp, parseRequestBody);
@@ -484,77 +239,6 @@ public class PluginsServlet extends CommonServlet {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().append(e.getMessage()).flush();
         }
-    }
-
-    protected void put_5_repeatSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
-        String[] path = org.apache.commons.lang.StringUtils.split(req.getPathInfo(), '/');
-        final String value =parseRequestBody.getReqBodyValue("value");
-        JSONObject pluginValueJson = JSONObject.fromObject(value);
-        final String taskname =pluginValueJson.getString("taskname");
-        String clientEndpoint = path[1];
-        final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/repeat/" + clientEndpoint);
-        IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-        ClientDevice device = clientDeviceBean.getClientDeviceByEp(clientEndpoint);
-        IPluginsStatusBean pluginsStatusBean = new PluginsStatusBean();
-        boolean ret = false;
-        boolean isChecked = true;
-        int errorCode = OtaCode.NO_ERROR;
-        if (device.getIsOnline() == false) {
-            isChecked = false;
-            errorCode = OtaCode.ERROR_DEVICE_OFFLINE;
-            PluginsStatus pluginsStatus = pluginsStatusBean.getStatus(clientEndpoint, taskname);
-            pluginsStatus.setErrorcode(errorCode);
-            pluginsStatus.setStatus(1);
-            Date date = new Date();
-            pluginsStatus.setTs(date.getTime());
-            ret = pluginsStatusBean.updateStatus(pluginsStatus);
-            if (!ret) {
-                LOG.error("put_5_repeatSetDeviceStatus: update success status to db failed, devId=" + clientEndpoint);
-            }
-            return;
-        }
-        if (isChecked) {
-            PluginsStatus pluginsStatus = pluginsStatusBean.getStatus(clientEndpoint, taskname);
-            pluginsStatus.setErrorcode(errorCode);
-            pluginsStatus.setStatus(0);
-            Date date = new Date();
-            pluginsStatus.setTs(date.getTime());
-            ret = pluginsStatusBean.updateStatus(pluginsStatus);
-            if (!ret) {
-                LOG.error("put_5_repeatSetDeviceStatus: update success status to db failed, devId=" + clientEndpoint);
-            }
-        } else {
-            PluginsStatus pluginsStatus = pluginsStatusBean.getStatus(clientEndpoint, taskname);
-            pluginsStatus.setErrorcode(errorCode);
-            pluginsStatus.setStatus(1);
-            Date date = new Date();
-            pluginsStatus.setTs(date.getTime());
-            ret = pluginsStatusBean.updateStatus(pluginsStatus);
-            if (!ret) {
-                LOG.error("put_5_repeatSetDeviceStatus error: update fail status to db failed, devId=" + clientEndpoint);
-            }
-            return;
-        }
-        PluginsBatchScheduleContext pluginsBatchScheduleContext = new PluginsBatchScheduleContext(value);
-        pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
-        pluginsBatchScheduleContext.setTaskname(taskname);
-        pluginsBatchScheduleContext.setParseRequestBody(value);
-        pluginsBatchScheduleContext.setTarget(target);
-        if (server instanceof LeshanServer) {
-            boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
-            if (setupRet == false) {
-                LOG.error("put_5_repeatSetDeviceStatus error: queue offer() fail, clientId=" + clientEndpoint);
-                //isChecked = false;
-            }
-        } else {
-            LOG.error("[put_5_repeatSetDeviceStatus] thread:server type unknown");
-        }
-        JSONObject repResult = new JSONObject();
-        repResult.put("status", ResponseCode.CHANGED);
-        resp.setStatus(HttpServletResponse.SC_OK);
-        resp.getWriter().println(repResult);
-        return;
-
     }
 
 
@@ -872,7 +556,67 @@ public class PluginsServlet extends CommonServlet {
 
         return;
     }
+    protected void put_4_batchSetSecurityMonitorStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        final String value =parseRequestBody.getReqBodyValue("value");
+        final String version = parseRequestBody.getReqBodyValue("version");
+        JSONObject pluginValueJson = JSONObject.fromObject(value);
+        final String taskname =pluginValueJson.getString("taskname");
+        final String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/batchsetsecuritymonitor");
+        final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
+        if (clientIds == null|| clientIds.equals("")) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("ClientIds empty")).flush();
+            return;
+        }
 
+        List<String> clientIdlist = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+        }.getType());
+
+        final Iterator<String> it = clientIdlist.iterator();
+        Thread pluginSetup = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while(it.hasNext()){
+                    String clientEndpoint = it.next();
+                    PluginsBatchScheduleContext pluginsBatchScheduleContext = new PluginsBatchScheduleContext(value);
+                    pluginsBatchScheduleContext.setEndpoint(clientEndpoint);
+                    pluginsBatchScheduleContext.setTaskname(taskname);
+                    pluginsBatchScheduleContext.setParseRequestBody(value);
+                    pluginsBatchScheduleContext.setTarget(target);
+                    pluginsBatchScheduleContext.setType(6);
+                    pluginsBatchScheduleContext.setVersion(version);
+                    if (server instanceof LeshanServer) {
+                        boolean setupRet = ((LeshanServer) server).getPluginsbatchScheduleQueue().offer(pluginsBatchScheduleContext);
+                        if(setupRet == false){
+                            LOG.error("put_4_batchSetSecurityMonitorStatus error: queue offer() fail, clientId=" + clientEndpoint);
+                            //isChecked = false;
+                        }
+                    }else {
+                        LOG.error("[put_4_batchSetSecurityMonitorStatus] thread:server type unknown");
+                    }
+                }
+            }
+        });
+        pluginSetup.start();
+
+        try{
+            if(clientIdlist.size()>500){
+                Thread.sleep(2000);
+            }else {
+                Thread.sleep(1000);
+            }
+
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+
+        JSONObject repResult = new JSONObject();
+        repResult.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+
+        return;
+    }
    //////deviceon end
 
 

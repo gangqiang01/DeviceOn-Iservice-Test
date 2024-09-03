@@ -14,6 +14,7 @@ import com.advantech.mdm.dbmger.entity.User;
 import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
 import com.advantech.mdm.dbmger.intf.IUserBean;
 import net.sf.json.JSONObject;
+import org.eclipse.jetty.util.StringUtil;
 import org.eclipse.leshan.LinkObject;
 import org.eclipse.leshan.standalone.heartBeat.Maintain;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
@@ -82,6 +83,8 @@ public class RegisterResource extends MQTTResource {
 
     private static final String QUERY_PARAM_SPSVERSION = "sps_ver=";
     private static final String QUERY_PARAM_BSPPROP = "bsp_prop=";
+    private static final String LNG = "lng";
+    private static final String LAT = "lat";
 
     private static final String QUERY_PARAM_CONN_TYPE = "conn_type=";
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
@@ -168,7 +171,7 @@ public class RegisterResource extends MQTTResource {
         String os = null;
         String uid = null, iotKey = null, location = null, mode = null, tenentId = null;
         String isbind = null, tc = null, tz = null;
-        String ithingsEnable = null, battery = null, resource = null, agentVersion = null, sign = null, batsdkinfo = null, menufacturer=null, snumber=null, cpuMode=null, bios=null, osInfo=null, spsVer=null, bspProp = null, connType=null;
+        String ithingsEnable = null, battery = null, resource = null, agentVersion = null, sign = null, batsdkinfo = null, lng = null, lat = null, menufacturer=null, snumber=null, cpuMode=null, bios=null, osInfo=null, spsVer=null, bspProp = null, connType=null;
         try {
 
             for (String param : getParameters(request)) {
@@ -244,6 +247,10 @@ public class RegisterResource extends MQTTResource {
                     bspProp = param.substring(9);
                 }else if(param.startsWith(QUERY_PARAM_CONN_TYPE)){
                     connType = param.substring(10);
+                }else if(param.startsWith(LNG)){
+                    lng = param.substring(4);
+                }else if(param.startsWith(LAT)){
+                    lat = param.substring(4);
                 }
             }
 
@@ -304,7 +311,12 @@ public class RegisterResource extends MQTTResource {
                 }else{
                     client.setOs("android");
                 }
-
+                if(!StringUtil.isBlank(lat)){
+                    client.setLat(lat);
+                }
+                if(!StringUtil.isBlank(lng)){
+                    client.setLng(lng);
+                }
                 client.setBattery(battery);
                 client.setAgentVersion(agentVersion);
                 client.setSign(sign);

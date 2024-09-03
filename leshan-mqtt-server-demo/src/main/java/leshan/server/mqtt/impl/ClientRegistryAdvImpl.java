@@ -299,7 +299,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                         sendEmqpRegistryMsg(endpoint, client.getDevName(), client.getAddress().getHostAddress(), client.getBoardName(),client.getOs(), client.getTz(), client.getTc(), client.getIotKey(), client.getLocation(), client.getTenantId(), client.getMode(), client.getBattery(), client.getAgentVersion(), client.getSign(), client.getBatsdkinfo(), client.getManufacturer(), client.getSerialNumber(), client.getCpuMode(), client.getBios(), client.getOsInfo(), client.getSpsVersion(), client.getBspProp(), client.getConnType());
                     }else{
                         //online
-                        sendEmqpEventMsg(endpoint, client.getDevName(), 4, "", "info", "online", client.getTz(), client.getTc(), deviceCheck.getDevName(), "", client.getAgentVersion(), client.getSign(), client.getBatsdkinfo(), false, client.getManufacturer(), client.getSerialNumber(), client.getCpuMode(), client.getBios(), client.getAddress().getHostAddress(), client.getOs(), client.getBoardName(), client.getOsInfo(), client.getSpsVersion(), client.getBspProp(), client.getConnType());
+                        sendEmqpEventMsg(endpoint, client.getDevName(), 4, "", "info", "online", client.getTz(), client.getTc(), deviceCheck.getDevName(), "", client.getAgentVersion(), client.getSign(), client.getBatsdkinfo(), false, client.getManufacturer(), client.getSerialNumber(), client.getCpuMode(), client.getBios(), client.getAddress().getHostAddress(), client.getOs(), client.getBoardName(), client.getOsInfo(), client.getSpsVersion(), client.getBspProp(), client.getConnType(), client.getLng(), client.getLat());
                         sendEventTrendMsg(endpoint, client.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "1", "1", "");
                     }
                 }
@@ -334,7 +334,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 l.updated(clientUpdated);
             }
 //            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "register", "register", "connect", 0);
-            sendEmqpEventMsg(deviceCheck.getEndpoint(), deviceCheck.getDevName(), 4,  "", "info", "online", deviceCheck.getTz(), String.valueOf(new Date().getTime()), deviceCheck.getDevName(), "", "", "", "", true, "", "", "", "", "", "", "", "", "", "",  "");
+            sendEmqpEventMsg(deviceCheck.getEndpoint(), deviceCheck.getDevName(), 4,  "", "info", "online", deviceCheck.getTz(), String.valueOf(new Date().getTime()), deviceCheck.getDevName(), "", "", "", "", true, "", "", "", "", "", "", "", "", "", "",  "", "", "");
             sendEventTrendMsg(deviceCheck.getEndpoint(), client.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "1", "1", "");
             return clientUpdated;
         }
@@ -373,7 +373,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 }
 //            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
                 //report deviceon offline
-                sendEmqpEventMsg(unregistered.getEndpoint(), unregistered.getDevName(), 4,  "", "info", "offline",  unregistered.getTz(),  String.valueOf(new Date().getTime()), unregistered.getDevName(), "", "", "", "", false, "", "", "", "", "", "", "", "", "", "", "");
+                sendEmqpEventMsg(unregistered.getEndpoint(), unregistered.getDevName(), 4,  "", "info", "offline",  unregistered.getTz(),  String.valueOf(new Date().getTime()), unregistered.getDevName(), "", "", "", "", false, "", "", "", "", "", "", "", "", "", "", "", "", "");
                 sendEventTrendMsg(unregistered.getEndpoint(), unregistered.getTz(),  String.valueOf(new Date().getTime()), "", "", "offline", "0", "0", "");
             }
 
@@ -417,7 +417,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     //                LOG.info("Deregistered client: {}", unregistered);
 
                     //report deviceon offline
-                    sendEmqpEventMsg(endpointId, deviceCheck.getDevName(), 4,  "", "info", "offline", deviceCheck.getTz(), String.valueOf(new Date().getTime()), deviceCheck.getDevName(), "", "", "", "", false, "", "", "", "", "", "", "", "", "", "", "");
+                    sendEmqpEventMsg(endpointId, deviceCheck.getDevName(), 4,  "", "info", "offline", deviceCheck.getTz(), String.valueOf(new Date().getTime()), deviceCheck.getDevName(), "", "", "", "", false, "", "", "", "", "", "", "", "", "", "", "", "", "");
                     sendEventTrendMsg(endpointId, deviceCheck.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "0", "0", "");
                 }
                 return unregistered;

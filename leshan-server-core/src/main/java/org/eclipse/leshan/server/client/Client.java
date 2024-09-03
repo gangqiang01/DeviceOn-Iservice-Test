@@ -276,8 +276,23 @@ public class Client {
     public static long getDefaultLifetimeInSec() {
         return DEFAULT_LIFETIME_IN_SEC;
     }
-    
 
+    private String lng;
+    private String lat;
+
+    public String getLng() {
+        return this.lng;
+    }
+    public void setLng(String lng) {
+        this.lng = lng;
+    }
+    public String getLat() {
+        return this.lat;
+    }
+
+    public void setLat(String lat) {
+        this.lat = lat;
+    }
     public Client(String registrationId, String endpoint, InetAddress address, int port,
                   InetSocketAddress registrationEndpointAddress) {
         this(registrationId, endpoint, address, port, null, null, null, null, null, registrationEndpointAddress);
