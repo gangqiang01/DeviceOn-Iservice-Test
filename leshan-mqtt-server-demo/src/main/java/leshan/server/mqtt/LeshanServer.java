@@ -600,6 +600,13 @@ public class LeshanServer implements LwM2mServer {
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
             cResponse =  this.send(client, new WriteRequest(target,
                     new LwM2mResource(rscId, Value.newStringValue(parseRequestBody)), ContentFormat.TEXT, true));
+            //not send amqp msg when action contains set_device_lock or set_device_unlock
+            if(pluginsBatchScheduleContext.getParseRequestBody().contains("set_device_lock")||
+                    pluginsBatchScheduleContext.getParseRequestBody().contains("set_device_unlock")){
+                LOG.info("action contains set_device_lock or set_device_unlock  return");
+                pluginsSemaphore.release();
+                return;
+            }
             int errorCode = OtaCode.NO_ERROR;
             if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
                 if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
