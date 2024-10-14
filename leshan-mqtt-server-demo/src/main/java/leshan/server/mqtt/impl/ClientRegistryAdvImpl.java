@@ -204,29 +204,18 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         LOG.info("Registering new client: {}", client);
 
         final String endpoint = client.getEndpoint();
-        final String pkgname = "connect";
-        final String funcid = "register";
-        long count = 0;
-        boolean isExist = false;
         IClientDeviceBean devBean = new ClientDeviceBean();
         final ClientDevice deviceCheck, deviceUpdate;
         IDeviceGroupBean groupBean = new DeviceGroupBean();
         DeviceGroup group = null;
 
-        //license check
-//        count = devBean.getOnlineClientDeviceCount();
-//        if(count >= getMaxAgent()){
-//            LOG.error("quantity in excess of permit");
-//            return false;
-//        }
-
         deviceCheck = devBean.getClientDeviceByEp(endpoint);
         final String onlineDescription ;
         boolean isReport = false;
         if(deviceCheck != null){
-            if(deviceCheck.getIsOnline() == false){
+//            if(deviceCheck.getIsOnline() == false){
                 isReport = true;
-            }
+//            }
             int bindingMode = bindModeToInt(client.getBindingMode());
             Gson gson = new Gson();
             // need update
@@ -252,14 +241,10 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             deviceCheck.setIsBind(client.getIsBind());
             deviceCheck.setIthingsEnable(client.getIthingEnable());
             deviceCheck.setTz(client.getTz());
-            // should not update: name and endpoint
-            // deviceCheck.setDevName(client.getEndpoint());
             if(!devBean.updateClientDevice(deviceCheck)){
                 return false;
             }
 	        ClientManager.add(deviceCheck);
-            onlineDescription = "device online";
-
         } else{
             // add device
             group = groupBean.getDeviceGroupByName("default");
@@ -288,9 +273,9 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
 //                        grpcImpl.reportAgentState(endpoint, "online", client1.getDevName());
 //                    }
 //                    grpcImpl.reportIthingsAlertMsg("Connect Status", onlineDescription, 0, endpoint, client1.getDevName());
-                    for (ClientRegistryListener l : listeners) {
-                        l.registered(client1);
-                    }
+//                    for (ClientRegistryListener l : listeners) {
+//                        l.registered(client1);
+//                    }
     //                websocketRegistry.reportData(endpoint, client1.getDevName(), "register", "register", "connect", 0);
 
                     //report deviceon
@@ -343,8 +328,6 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     @Override
     public Client deregisterClient(String registrationId) {
         Validate.notNull(registrationId);
-        String pkgname = "connect";
-        String funcid = "deregister";
         LOG.info("Deregistering client with registrationId: {}", registrationId);
         IClientDeviceBean devBean = new ClientDeviceBean();
         ClientDevice deviceCheck;
@@ -368,9 +351,9 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
 //                }
 //                grpcImpl.reportIthingsAlertMsg( "Connect Status", "device offline", 2, deviceCheck.getEndpoint(), deviceCheck.getDevName());
 
-                for (ClientRegistryListener l : listeners) {
-                    l.unregistered(unregistered);
-                }
+//                for (ClientRegistryListener l : listeners) {
+//                    l.unregistered(unregistered);
+//                }
 //            websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
                 //report deviceon offline
                 sendEmqpEventMsg(unregistered.getEndpoint(), unregistered.getDevName(), 4,  "", "info", "offline",  unregistered.getTz(),  String.valueOf(new Date().getTime()), unregistered.getDevName(), "", "", "", "", false, "", "", "", "", "", "", "", "", "", "", "", "", "");
@@ -410,9 +393,9 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
 //                        grpcImpl.reportAgentState(endpointId, "offline", deviceCheck.getDevName());
 //                    }
 //                    grpcImpl.reportIthingsAlertMsg("Connect Status", "device offline", 2, deviceCheck.getEndpoint(), deviceCheck.getDevName());
-                    for (ClientRegistryListener l : listeners) {
-                        l.unregistered(unregistered);
-                    }
+//                    for (ClientRegistryListener l : listeners) {
+//                        l.unregistered(unregistered);
+//                    }
     //                websocketRegistry.reportData(deviceCheck.getEndpoint(), deviceCheck.getDevName(), "deregister", "deregister", "disconnect", 1);
     //                LOG.info("Deregistered client: {}", unregistered);
 
