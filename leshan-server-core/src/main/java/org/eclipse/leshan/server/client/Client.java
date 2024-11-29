@@ -107,6 +107,14 @@ public class Client {
         this.sign = sign;
     }
 
+    private String deviceOwner;
+    public String getDeviceOwner(){
+        return this.deviceOwner;
+    }
+    public void setDeviceOwner(String deviceOwner){
+        this.deviceOwner = deviceOwner;
+    }
+
     private String batsdkinfo;
     public String getBatsdkinfo(){
         return this.batsdkinfo;

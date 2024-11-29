@@ -98,7 +98,7 @@ public class AutoReportResource  extends MQTTResource {
                     if(appName.equals("software") || appName.equals("hardware")){
                         String devname = clientDevice.getDevName();
                         //report deviceon event
-                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false,  "", "", "", "", "", "", "", "", "", "", "","","");
+                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false,  "", "", "", "", "", "", "", "", "", "", "","","", "");
 
                     }else if(appName.equals("peripheral")){
                         String[] list = content.split(" ");
@@ -114,26 +114,26 @@ public class AutoReportResource  extends MQTTResource {
                         }
                         String devname = clientDevice.getDevName();
                         //report deviceon event
-                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "",false, "", "", "", "", "", "", "", "", "", "", "","","");
+                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "",false, "", "", "", "", "", "", "", "", "", "", "","","", "");
                     }else if(appName.equals("eventTrend")){
                         sendEventTrendMsg(endpoint, trendMsg);
                     }else if(appName.equals("reboot")){
                         String devname = clientDevice.getDevName();
-                        sendEmqpEventMsg(endpoint, devname, type, content, "info", "reboot", tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "", "", "");
+                        sendEmqpEventMsg(endpoint, devname, type, content, "info", "reboot", tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "", "", "", "");
                     }else if(appName.equals("battery")){
                         String devname = clientDevice.getDevName();
-                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "","","");
+                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "","","", "");
                     }else if(appName.equals("device_security")){
                         String devname = clientDevice.getDevName();
                         if(funcId.equals("network_status")){
-                            sendEmqpEventMsg(endpoint, devname, type, content, "network_status", funcId, tz, tc, targetName, content, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "","","");
+                            sendEmqpEventMsg(endpoint, devname, type, content, "network_status", funcId, tz, tc, targetName, content, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "","","", "");
                         }else{
-                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, content, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "","","");
+                            sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, content, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "","","", "");
                         }
 
                     }else{
                         String devname = clientDevice.getDevName();
-                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "","","");
+                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "","","", "");
                     }
                 } catch (NumberFormatException | IOException e) {
                     e.printStackTrace();

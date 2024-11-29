@@ -194,7 +194,8 @@ public class AMQPSender {
             String bspProp,
             String onlineMode,
             String lng,
-            String lat){
+            String lat,
+            String spsDeviceOwner){
 //        switch appname to category
         int category = 4;
         switch (appname){
@@ -265,6 +266,7 @@ public class AMQPSender {
         json.put("onlineMode", onlineMode);
         json.put("longitude", lng);
         json.put("latitude", lat);
+        json.put("spsDeviceOwner", spsDeviceOwner);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
@@ -294,7 +296,8 @@ public class AMQPSender {
             String osInfo,
             String spsVer,
             String bspProp,
-            String onlineMode){
+            String onlineMode,
+            String spsDeviceOwner){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
@@ -317,6 +320,7 @@ public class AMQPSender {
         json.put("osInfo", osInfo);
         json.put("spsVersion", spsVer);
         json.put("bspProp", bspProp);
+        json.put("spsDeviceOwner", spsDeviceOwner);
         if(battery!= null&& battery.equals("true")){
             json.put("battery", true);
         }else{
