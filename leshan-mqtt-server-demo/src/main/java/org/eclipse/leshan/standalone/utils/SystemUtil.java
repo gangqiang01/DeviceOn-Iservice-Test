@@ -203,7 +203,7 @@ public class SystemUtil {
         }catch (Exception e){
             e.printStackTrace();
         }
-        LOG.info("desk info:" +deskInfo);
+//        LOG.info("desk info:" +deskInfo);
         JSONObject json = new JSONObject();
         String[] desks = deskInfo.split("/", 2);
         if(desks.length >1){
