@@ -253,7 +253,7 @@ public class RegisterResource extends MQTTResource {
                 }else if(param.startsWith(LAT)){
                     lat = param.substring(4);
                 }else if(param.startsWith(QUERY_PARAM_DEVICE_OWNER)){
-                    deviceOwner = param.substring(12);
+                    deviceOwner = param.substring(7);
                 }
             }
 
@@ -357,12 +357,17 @@ public class RegisterResource extends MQTTResource {
                         }
                         if (device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_SLEEP)){
                             exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&deactivated&devname="+devName+"&sign="+signInfo);
+                            return;
                         }else if(device.getRunningStatus() != null&& device.getRunningStatus().equals(StatusType.DEVICE_STATUS_AWAKEN)){
                             exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&activate&devname="+devName+"&sign="+signInfo);
+                            return;
                         }else{
                             exchange.respond(ResponseCode.CREATED, RESOURCE_NAME + "/" + client.getRegistrationId()+"&devname="+devName+"&sign="+signInfo);
+                            return;
                         }
                     }
+                    exchange.respond(ResponseCode.CREATED, RESOURCE_NAME);
+                    return;
                 } else {
                     exchange.respond(ResponseCode.BAD_REQUEST, "quantity in excess of permit");
                 }
