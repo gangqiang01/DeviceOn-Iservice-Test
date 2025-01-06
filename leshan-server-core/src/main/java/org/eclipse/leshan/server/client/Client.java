@@ -83,6 +83,13 @@ public class Client {
     private String location;
     private String tenantId;
     private String mode;
+    private String mac;
+    public String getMac(){
+        return this.mac;
+    }
+    public void setMac(String mac){
+        this.mac = mac;
+    }
     private String ithingEnable;
     public String getIthingEnable(){
         return this.ithingEnable;
