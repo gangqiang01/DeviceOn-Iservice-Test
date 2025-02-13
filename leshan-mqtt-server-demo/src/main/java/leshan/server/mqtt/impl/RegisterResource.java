@@ -302,6 +302,9 @@ public class RegisterResource extends MQTTResource {
                 client.setHardwarestatus(0);
                 client.setSoftwarestatus(0);
                 client.setResurce(resource);
+                if(StringUtil.isBlank(mac)){
+                    mac = endpoint;
+                }
                 client.setMac(mac);
                 if(isbind!= null&& isbind.equals("true")){
                     client.setIsBind(true);

@@ -131,6 +131,9 @@ public class AutoReportResource  extends MQTTResource {
                             sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, content, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "","","", "", "");
                         }
 
+                    }else if(appName.equals("software_change")){
+                        String devname = clientDevice.getDevName();
+                        sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
                     }else{
                         String devname = clientDevice.getDevName();
                         sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "","","", "", "");

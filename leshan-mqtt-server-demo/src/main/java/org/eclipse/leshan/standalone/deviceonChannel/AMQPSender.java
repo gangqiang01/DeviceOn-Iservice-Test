@@ -221,6 +221,8 @@ public class AMQPSender {
             case "device_security":
                 category = 12;
                 break;
+            case "software_change":
+                category = 14;
         }
         //switch type to level
         String level = "info";
