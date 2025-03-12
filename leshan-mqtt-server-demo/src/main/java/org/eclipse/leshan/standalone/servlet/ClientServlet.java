@@ -711,7 +711,57 @@ public class ClientServlet extends CommonServlet {
         resp.setStatus(HttpServletResponse.SC_OK);
         return;
     }
-
+    private void get_1_screenImagePkg(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body)  throws ServletException, IOException {
+        String taskname = body.getReqBodyValue("taskname");
+        if(StringUtils.isEmpty(taskname)){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        FileInputStream fileInputStream = null;
+        File imageFile = null;
+        File imagePkgFile = null;
+        try{
+            String screenImagePath = screenShotDir+"/"+ taskname;
+            String ScreenImagePkgPath = screenShotDir+"/"+ taskname+".zip";
+            boolean res = FileUtil.zipDirectory(screenImagePath, ScreenImagePkgPath);
+            if(res == false){
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                resp.getWriter().format(ResponseError.genResponseError("Failed to package screenshots.")).flush();
+                return;
+            }
+            imageFile = new File(screenImagePath);
+            imagePkgFile = new File(ScreenImagePkgPath);
+            fileInputStream = new FileInputStream(ScreenImagePkgPath);
+            byte[] buffer = new byte[4096];
+            int bytesRead;
+            OutputStream os = resp.getOutputStream();
+            while ((bytesRead = fileInputStream.read(buffer)) != -1) {
+                os.write(buffer, 0, bytesRead);
+            }
+            resp.setHeader("Content-Disposition", "attachment; filename=\"" + imagePkgFile.getName() + "\"");
+            resp.setContentLength((int) imagePkgFile.length());
+            resp.setStatus(HttpServletResponse.SC_OK);
+        }catch(IOException ex){
+            ex.printStackTrace();
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Reading screen package error")).flush();
+        }catch (Exception e){
+            e.printStackTrace();
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Get screen package error")).flush();
+        }finally{
+            if(fileInputStream != null){
+                fileInputStream.close();
+            }
+            if(imageFile.exists()){
+                imageFile.delete();
+            }
+            if(imagePkgFile.exists()){
+                imagePkgFile.delete();
+            }
+        }
+    }
     private void get_1_screenshotimg(HttpServletRequest req, HttpServletResponse resp, String endpoint)  throws ServletException, IOException {
 
         if(endpoint == null || endpoint.equals("")){
@@ -1352,6 +1402,8 @@ public class ClientServlet extends CommonServlet {
                     get_1_devicesWithSubDevice(req, resp, parseRequestBody);
                 }else if(path[0].equals("withsubdevicebygroup")){
                     get_1_devicesWithSubDeviceByGroup(req, resp, parseRequestBody);
+                }else if(path[0].equals("screenImagePkg")){
+                    get_1_screenImagePkg(req, resp, parseRequestBody);
                 }
                 // get device info by devID
                 else {
@@ -1378,7 +1430,66 @@ public class ClientServlet extends CommonServlet {
         }
 
     }
+    protected void put_1_batchScreenShot(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
+        final String clientIds = parseRequestBody.getReqBodyValue("clientIds");
+        final String taskname = parseRequestBody.getReqBodyValue("taskname");
+        final String target = parseRequestBody.getReqBodyValue("target");
+        final String address = parseRequestBody.getReqBodyValue("address");
+        if(StringUtils.isEmpty(taskname)|| StringUtils.isEmpty(target)|| StringUtils.isEmpty(address)|| StringUtils.isEmpty(clientIds)){
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        List<String> clientIdList = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+        }.getType());
 
+        Iterator<String>  it = clientIdList.iterator();
+        while (it.hasNext()){
+            final String clientId = it.next();
+            JSONObject body = new JSONObject();
+            body.put("address",address);
+            body.put("taskname", taskname);
+            final String value = body.toString();
+            new Thread(){
+                @Override
+                public void run() {
+                    Client client = server.getClientRegistry().get(clientId);
+                    int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+                    LwM2mResponse cResponse = server.send(client, new WriteRequest(target,
+                            new LwM2mResource(rscId, Value.newStringValue(value)), null, true));
+                    if (cResponse == null) {
+                        LOG.error("Mqtt request timeout, id="+clientId);
+                    }else {
+                        if(cResponse.getCode().equals(ResponseCode.CHANGED)){
+                            LOG.error("Send batch screen shot to agent success, id="+clientId);
+                        }else if(cResponse.getCode().equals(ResponseCode.NOT_FOUND)){
+                            LOG.error("The current version of the client does not support this function, id="+clientId);
+                        }else if(cResponse.getCode().equals(ResponseCode.SERVER_ERROR)){
+                            LOG.error("Mqtt request timeout, id="+clientId);
+                        }else{
+                            LOG.error(cResponse.getErrmsg()+", id="+clientId);
+                        }
+                    }
+                }
+            }.start();
+        }
+        try{
+            if(clientIdList.size()>500){
+                Thread.sleep(5000);
+            }else {
+                Thread.sleep(2000);
+            }
+
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+        JSONObject res = new JSONObject();
+        resp.setContentType("application/json");
+        res.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(res);
+        return;
+    }
     protected void put_2_setdevname(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
         final String endpoint = path[0];
@@ -2174,6 +2285,8 @@ public class ClientServlet extends CommonServlet {
                     put_1_stopNpc(req, resp, parseRequestBody);
                 }else if(path[0].equals("batchExec")){
                     put_1_batchExec(req, resp, parseRequestBody);
+                }else if(path[0].equals("batchScreenShot")){
+                    put_1_batchScreenShot(req, resp, parseRequestBody);
                 }
                 break;
             case 2:
@@ -3960,8 +4073,6 @@ public class ClientServlet extends CommonServlet {
             clientEndpoint = path[0];
             target = StringUtils.removeStart(req.getPathInfo(), "/" + clientEndpoint);
         }
-
-
         boolean ret = false;
         String taskname = parseRequestBody.getReqBodyValue("taskname");
         String filename = parseRequestBody.getReqBodyValue("filename");
@@ -3980,10 +4091,7 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
-
-
         //set type
-
         if(target.equals(StatusType.APP_INSTALL_TARGET)){
             type = StatusType.APP_INSTALL_SINGLE;
         }
@@ -5081,44 +5189,52 @@ public class ClientServlet extends CommonServlet {
         //解析request
         try {
             List<FileItem> list=sfu.parseRequest(req);
+            FileItem ifile = null;
+            String saveDir = "";
             for (FileItem fileItem : list) {
-                String ofilename = fileItem.getName().toLowerCase();
-                String saveAddress = screenShotDir + "/"+ofilename;
-
-                try {
-                    File sf = new File(screenShotDir);
-                    if(!sf.exists()){
-                        sf.mkdirs();
-                    }
-                    out = new FileOutputStream(new File(saveAddress));
-                    filecontent = fileItem.getInputStream();
-                    int read = 0;
-                    final byte[] bytes = new byte[1024];
-
-                    while ((read = filecontent.read(bytes)) != -1) {
-                        out.write(bytes, 0, read);
-                    }
-                    LOG.info("upload screenshot success");
-                    JSONObject result = new JSONObject();
-                    result.put("status", ResponseCode.CHANGED.toString());
-                    resp.setStatus(HttpServletResponse.SC_OK);
-                    resp.getWriter().println(result);
-                    return;
-
-                } catch (FileNotFoundException fne) {
-                    fne.printStackTrace();
-                } catch (Exception ex){
-                    ex.printStackTrace();
-                }finally {
-                    if (out != null) {
-                        out.close();
-                    }
-                    if (filecontent != null) {
-                        filecontent.close();
-                    }
+                LOG.info("fileItem:"+fileItem.getFieldName());
+                if(fileItem.isFormField()){
+                    if(fileItem.getFieldName().equals("taskname")) saveDir = fileItem.getString("UTF-8");
+                }else{
+                    ifile = fileItem;
                 }
             }
-
+            try {
+                String ofilename = ifile.getName().toLowerCase();
+                String saveAddress = screenShotDir + "/"+ofilename;
+                File sf = new File(screenShotDir);
+                if(!StringUtils.isEmpty(saveDir)){
+                    saveAddress = screenShotDir +"/"+ saveDir+ "/"+ofilename;
+                    sf = new File(screenShotDir+"/"+ saveDir);
+                }
+                if(!sf.exists()){
+                    sf.mkdirs();
+                }
+                out = new FileOutputStream(new File(saveAddress));
+                filecontent = ifile.getInputStream();
+                int read = 0;
+                final byte[] bytes = new byte[1024];
+                while ((read = filecontent.read(bytes)) != -1) {
+                    out.write(bytes, 0, read);
+                }
+                LOG.info("upload screenshot success: deviceId="+ofilename);
+                JSONObject result = new JSONObject();
+                result.put("status", ResponseCode.CHANGED.toString());
+                resp.setStatus(HttpServletResponse.SC_OK);
+                resp.getWriter().println(result);
+                return;
+            } catch (FileNotFoundException fne) {
+                fne.printStackTrace();
+            } catch (Exception ex){
+                ex.printStackTrace();
+            }finally {
+                if (out != null) {
+                    out.close();
+                }
+                if (filecontent != null) {
+                    filecontent.close();
+                }
+            }
         } catch (FileUploadException e) {
             // TODO Auto-generated catch block
             e.printStackTrace();

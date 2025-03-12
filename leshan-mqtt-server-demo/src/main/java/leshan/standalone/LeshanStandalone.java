@@ -47,6 +47,7 @@ import org.eclipse.leshan.standalone.deviceonChannel.AMQPServer;
 import org.eclipse.leshan.standalone.grpcImpl.GrpcServer;
 import org.eclipse.leshan.standalone.servlet.*;
 import org.eclipse.leshan.standalone.truelicense.VerifyLicense;
+import org.eclipse.leshan.standalone.utils.FileUtil;
 import org.eclipse.leshan.standalone.utils.SystemUtil;
 import org.eclipse.leshan.standalone.utils.VerifyEnsaasLicense;
 import org.eclipse.leshan.standalone.utils.VerifyWpLicense;

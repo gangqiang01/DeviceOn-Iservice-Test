@@ -907,6 +907,24 @@ public class LeshanServer implements LwM2mServer {
         t.start();
     }
     public static  String getBlobInfo(){
+        int tryCount = 3;
+        String blobInfo = "";
+        for (int i = 0; i < tryCount; i++) {
+            blobInfo = runBlobInfoApi();
+            if (!StringUtils.isEmpty(blobInfo)) {
+                return blobInfo;
+            }else{
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+        return blobInfo;
+    }
+
+    private static String runBlobInfoApi(){
         RepoRestfulManager repoRestfulManager = new RepoRestfulManager();
         String resp = repoRestfulManager.doGet("/configMap");
         if(resp == null){

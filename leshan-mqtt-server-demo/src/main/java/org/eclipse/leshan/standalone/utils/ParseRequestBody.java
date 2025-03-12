@@ -33,7 +33,6 @@ public class ParseRequestBody {
     public  String getReqBodyValue(String rParameters) throws IOException{
         // query parameter get null
         String contentType = HttpFields.valueParameters(this.req.getContentType(), parameters);
-
         //get query string ?a=a&b=b
         if(contentType == null){
             String queryString = this.req.getQueryString();
@@ -76,6 +75,44 @@ public class ParseRequestBody {
             }catch(Exception e){
                 e.printStackTrace();
                 LOG.error("[ParseRequestBody]exception: "+e.toString());
+            }
+        }else{
+            if(req.getMethod().equals("GET")){
+                String queryString = this.req.getQueryString();
+                if(queryString != null|| !queryString.equals("")){
+                    JSONObject json = splitString(queryString);
+                    this.jsonContent  = json.toString();
+                    if(json.containsKey(rParameters)){
+                        String value = json.getString(rParameters);
+                        if(value != null){
+                            value = URLDecoder.decode(value, "UTF-8");
+                        }
+                        return value;
+                    }
+                }
+            }else if(req.getMethod().equals("POST")|| req.getMethod().equals("PUT")){
+                if(this.jsonContent == null){
+                    //The second execution get null
+                    this.jsonContent = IOUtils.toString(this.req.getInputStream(), parameters.get("charset"));
+                }
+
+                try {
+                    JSONObject content = JSONObject.fromObject(this.jsonContent);
+                    if(content.has(rParameters)){
+                        String value = content.getString(rParameters);
+                        if(value != null){
+                            value = URLDecoder.decode(value, "UTF-8");
+                        }
+                        return value;
+                    }
+
+                }catch (NullPointerException e){
+                    e.printStackTrace();
+                    LOG.error(rParameters+" dose not exist in "+ this.jsonContent);
+                }catch(Exception e){
+                    e.printStackTrace();
+                    LOG.error("[ParseRequestBody]exception: "+e.toString());
+                }
             }
         }
 
