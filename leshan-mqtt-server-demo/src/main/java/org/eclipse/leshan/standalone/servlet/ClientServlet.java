@@ -754,12 +754,25 @@ public class ClientServlet extends CommonServlet {
             if(fileInputStream != null){
                 fileInputStream.close();
             }
-            if(imageFile.exists()){
-                imageFile.delete();
-            }
-            if(imagePkgFile.exists()){
-                imagePkgFile.delete();
-            }
+            final File iFile = imageFile;
+            final File pkgFile = imagePkgFile;
+            Thread thread = new Thread() {
+                @Override
+                public void run() {
+                    try {
+                        Thread.sleep(1000* 60 *10);
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+                    if(iFile.exists()){
+                        iFile.delete();
+                    }
+                    if(pkgFile.exists()){
+                        pkgFile.delete();
+                    }
+                }
+            };
+            thread.start();
         }
     }
     private void get_1_screenshotimg(HttpServletRequest req, HttpServletResponse resp, String endpoint)  throws ServletException, IOException {
@@ -2287,18 +2300,22 @@ public class ClientServlet extends CommonServlet {
                     put_1_batchExec(req, resp, parseRequestBody);
                 }else if(path[0].equals("batchScreenShot")){
                     put_1_batchScreenShot(req, resp, parseRequestBody);
+                }else {
+                    resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path or parameter");
                 }
                 break;
             case 2:
                 // eg: /52:54:4a:96:8d:c2/devname -- set device name
                 if("devname".equals(path[path.length - 1])){
                     put_2_setdevname(req, resp, parseRequestBody);
-                }if("signInfo".equals(path[path.length - 1])){
+                }else if("signInfo".equals(path[path.length - 1])){
                     put_2_setSignInfo(req, resp, parseRequestBody);
                 }else if(path[1].equals("deactivate")){
                     put_2_deactivateDevice(req, resp);
                 }else if(path[1].equals("activate")){
                     put_2_activateDevice(req, resp);
+                }else {
+                    resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path or parameter");
                 }
                 break;
             case 4:
