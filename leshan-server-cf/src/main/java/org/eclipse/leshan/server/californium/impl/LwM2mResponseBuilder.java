@@ -33,6 +33,7 @@ import org.eclipse.leshan.core.response.ValueResponse;
 import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.server.observation.ObservationRegistry;
 import org.eclipse.leshan.server.request.ResourceAccessException;
+import org.eclipse.leshan.util.Charsets;
 import org.eclipse.leshan.util.Validate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -88,13 +89,8 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
         case CONTENT:
             lwM2mresponse = buildContentResponse(request.getPath(), coapResponse);
             break;
-        case UNAUTHORIZED:
-        case NOT_FOUND:
-        case METHOD_NOT_ALLOWED:
-            lwM2mresponse = new ValueResponse(fromCoapCode(coapResponse.getCode().value));
-            break;
         default:
-            handleUnexpectedResponseCode(client.getEndpoint(), coapRequest, coapResponse);
+            lwM2mresponse = new ValueResponse(fromCoapCode(coapResponse.getCode().value), new String(coapResponse.getPayload(), Charsets.UTF_8));
         }
     }
 
@@ -104,13 +100,8 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
             case CONTENT:
                 lwM2mresponse = buildContentResponse(request.getPath(), coapResponse);
                 break;
-            case UNAUTHORIZED:
-            case NOT_FOUND:
-            case METHOD_NOT_ALLOWED:
-                lwM2mresponse = new ValueResponse(fromCoapCode(coapResponse.getCode().value));
-                break;
             default:
-                handleUnexpectedResponseCode(client.getEndpoint(), coapRequest, coapResponse);
+                lwM2mresponse = new ValueResponse(fromCoapCode(coapResponse.getCode().value),  new String(coapResponse.getPayload(), Charsets.UTF_8));
         }
     }
 
@@ -149,7 +140,7 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
         case NOT_FOUND:
         case UNAUTHORIZED:
         case METHOD_NOT_ALLOWED:
-            lwM2mresponse = new LwM2mResponse(fromCoapCode(coapResponse.getCode().value));
+            lwM2mresponse = new LwM2mResponse(fromCoapCode(coapResponse.getCode().value), new String(coapResponse.getPayload(), Charsets.UTF_8));
             break;
         default:
             handleUnexpectedResponseCode(client.getEndpoint(), coapRequest, coapResponse);
@@ -183,7 +174,7 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
         case UNAUTHORIZED:
         case NOT_FOUND:
         case METHOD_NOT_ALLOWED:
-            lwM2mresponse = new LwM2mResponse(fromCoapCode(coapResponse.getCode().value));
+            lwM2mresponse = new LwM2mResponse(fromCoapCode(coapResponse.getCode().value), new String(coapResponse.getPayload(), Charsets.UTF_8));
             break;
         default:
             handleUnexpectedResponseCode(client.getEndpoint(), coapRequest, coapResponse);
@@ -218,7 +209,7 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
         case UNAUTHORIZED:
         case NOT_FOUND:
         case METHOD_NOT_ALLOWED:
-            lwM2mresponse = new LwM2mResponse(fromCoapCode(coapResponse.getCode().value));
+            lwM2mresponse = new LwM2mResponse(fromCoapCode(coapResponse.getCode().value), new String(coapResponse.getPayload(), Charsets.UTF_8));
             break;
         default:
             handleUnexpectedResponseCode(client.getEndpoint(), coapRequest, coapResponse);
@@ -244,7 +235,7 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
             break;
         case NOT_FOUND:
         case METHOD_NOT_ALLOWED:
-            lwM2mresponse = new ValueResponse(fromCoapCode(coapResponse.getCode().value));
+            lwM2mresponse = new ValueResponse(fromCoapCode(coapResponse.getCode().value), new String(coapResponse.getPayload(), Charsets.UTF_8));
             break;
         default:
             handleUnexpectedResponseCode(client.getEndpoint(), coapRequest, coapResponse);
@@ -269,13 +260,6 @@ public class LwM2mResponseBuilder<T extends LwM2mResponse> implements DownlinkRe
         return (T) lwM2mresponse;
     }
 
-    /**
-     * Throws a generic {@link ResourceAccessException} indicating that the client returned an unexpected response code.
-     *
-     * @param request
-     * @param coapRequest
-     * @param coapResponse
-     */
     private void handleUnexpectedResponseCode(final String clientEndpoint, final Request coapRequest,
             final Response coapResponse) {
         final String msg = String.format("Client [%s] returned unexpected response code [%s]", clientEndpoint,

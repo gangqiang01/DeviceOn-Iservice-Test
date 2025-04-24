@@ -81,6 +81,7 @@ public class AMQPSender {
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
+        //卸载android&windows&linux app
         if(target.equals("/40004/0/30002")||target.equals("/50001/0/30002")|| target.equals("/60001/0/30002")){
             amqpExchange.send(profile_setting_undeploy, msg);
         }else{
@@ -167,6 +168,7 @@ public class AMQPSender {
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
         amqpExchange.send(event_trend_notice, msg);
     }
+    //deviceon  agent report msg to DO
     public static void sendEmqpEventMsg(
             String endpoint,
             String devname,

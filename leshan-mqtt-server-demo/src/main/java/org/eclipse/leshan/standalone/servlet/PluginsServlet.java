@@ -243,6 +243,7 @@ public class PluginsServlet extends CommonServlet {
 
 
     /////////////////////////////deviceOn
+//    批量设置排程任务
     protected void put_4_batchScheduleSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
@@ -303,7 +304,7 @@ public class PluginsServlet extends CommonServlet {
         resp.getWriter().println(repResult);
         return;
     }
-//deviceOn  device control
+//deviceOn  device control 如设置音量，背景光
     protected void put_4_batchSetDeviceStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
@@ -492,7 +493,7 @@ public class PluginsServlet extends CommonServlet {
 
         return;
     }
-//deviceon Peripheral
+//deviceon Peripheral setting
     protected void put_4_batchSetPeripheralMonitorStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");
@@ -556,6 +557,8 @@ public class PluginsServlet extends CommonServlet {
 
         return;
     }
+
+    //deviceon device security setting
     protected void put_4_batchSetSecurityMonitorStatus(HttpServletRequest req, HttpServletResponse resp, final ParseRequestBody parseRequestBody) throws ServletException, IOException {
         final String value =parseRequestBody.getReqBodyValue("value");
         final String version = parseRequestBody.getReqBodyValue("version");

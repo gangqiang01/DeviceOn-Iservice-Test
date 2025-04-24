@@ -194,7 +194,7 @@ public class LeshanServer implements LwM2mServer {
             return null;
         }
     }
-
+// device ota|| system setting
     public void scheduleProfile(){
         Thread t = new Thread(new Runnable() {
             public void run() {

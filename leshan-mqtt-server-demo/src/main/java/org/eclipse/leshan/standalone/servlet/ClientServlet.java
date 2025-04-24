@@ -270,7 +270,7 @@ public class ClientServlet extends CommonServlet {
             Client client = server.getClientRegistry().get(clientEndpoint);
             if (client != null) {
                 String param = parseRequestBody.getReqJsonContent();
-                ValueResponse cResponse = null;
+                LwM2mResponse cResponse = null;
                 if(!StringUtils.isBlank(param)){
                     ReadParamRequest request = new ReadParamRequest(target, param);
                     cResponse = server.send(client, request);
@@ -856,6 +856,71 @@ public class ClientServlet extends CommonServlet {
         resp.getWriter().format(ResponseError.genResponseError("Get log file error")).flush();
         return;
     }
+//deviceon
+    private void get_1_agent_common_Log(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body)  throws ServletException, IOException {
+        String type = body.getReqBodyValue("type");
+        String value = body.getReqBodyValue("value");
+        String clientId = body.getReqBodyValue("clientId");
+        String filename = body.getReqBodyValue("filename");
+        if(StringUtils.isEmpty(type)){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        String devicename = clientDeviceBean.getDevnameByDevId(clientId);
+        String ep = clientId.replaceAll(":", "").toLowerCase();
+        String logPath = "";
+        if(type.equals("system")){
+            logPath = agentLogDir+"/"+ ep+"_system_log.zip";
+        }else if(type.equals("app")){
+            if(StringUtils.isEmpty(value)){
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                resp.getWriter().format(ResponseError.genResponseError("Parameter value cannot be empty")).flush();
+                return;
+            }
+//            c400ad505f33_app_webchat_log.zip
+            logPath = agentLogDir+"/"+ ep+"_app"+"_"+value+"_log.zip";
+        }else if(type.equals("network")){
+            logPath = agentLogDir+"/"+ ep+"_network_log.zip";
+        }else{
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter type error")).flush();
+            return;
+        }
+        if(!new File(logPath).exists()){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("The log file does not exist")).flush();
+            return;
+        }
+
+        FileInputStream fileInputStream = null;
+        String enfilename = new String(filename.getBytes(), "ISO-8859-1");
+        try{
+            fileInputStream = new FileInputStream(logPath);
+            int i = fileInputStream.available();
+            byte data[]=new byte[i];
+            fileInputStream.read(data);
+            resp.setHeader("content-type", "application/octet-stream");
+            resp.setContentType("application/x-download");
+            resp.setHeader("Content-Disposition", "attachment;filename="+enfilename);
+            resp.getOutputStream().write(data);
+            resp.setStatus(HttpServletResponse.SC_OK);
+            new File(logPath).delete();
+            return;
+        }catch(IOException ex){
+            ex.printStackTrace();
+        }catch (Exception e){
+            e.printStackTrace();
+        }finally {
+            if(fileInputStream != null){
+                fileInputStream.close();
+            }
+        }
+        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        resp.getWriter().format(ResponseError.genResponseError("Get log error")).flush();
+        return;
+    }
 
     //get devices by os
     private void get_1_classifyDeviceByStatusAndOsInGroup(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
@@ -1324,6 +1389,21 @@ public class ClientServlet extends CommonServlet {
         //context.stop();
         return;
     }
+    private void get_1_devicesByPageAnCondition(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
+        String currentpage = body.getReqBodyValue("currentpage");
+        String limit = body.getReqBodyValue("limit");
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        ClientDevice[] devices = clientDeviceBean.getClientDeviceByPage(Integer.valueOf(currentpage), Integer.valueOf(limit));
+        long count = clientDeviceBean.getClientDeviceCount();
+        String json = this.gson.toJson(devices);
+        JSONObject result = new JSONObject();
+        result.put("count",count);
+        result.put("data",json);
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         //Timer.Context context = requests.time();
@@ -1341,7 +1421,11 @@ public class ClientServlet extends CommonServlet {
                 break;
             case 1:
                 // get devices by groupname
-                if(path[0].equals("bygroupname")){
+                if(path[0].equals("byPageAndCondition")){
+                    get_1_devicesByPageAnCondition(req, resp, parseRequestBody);
+                    break;
+                }
+                else if(path[0].equals("bygroupname")){
                     get_1_devicesbygroup(req, resp, parseRequestBody);
                 }
                 else if(path[0].equals("alldevicestatus")){
@@ -1417,6 +1501,9 @@ public class ClientServlet extends CommonServlet {
                     get_1_devicesWithSubDeviceByGroup(req, resp, parseRequestBody);
                 }else if(path[0].equals("screenImagePkg")){
                     get_1_screenImagePkg(req, resp, parseRequestBody);
+                }else if(path[0].equals("log")){
+                    get_1_agent_common_Log(req, resp, parseRequestBody);
+                    break;
                 }
                 // get device info by devID
                 else {
@@ -6061,6 +6148,7 @@ public class ClientServlet extends CommonServlet {
     }
 
     private void processDeviceResponse(HttpServletResponse resp, LwM2mResponse cResponse, String type) throws IOException {
+        LOG.info("code:"+cResponse.getCode()+", msg:"+cResponse.getErrmsg());
         String response = null;
 //        LOG.info(cResponse.getCode().toString());
         if (cResponse == null) {
@@ -6085,13 +6173,13 @@ public class ClientServlet extends CommonServlet {
                 }
             }else if(cResponse.getCode().equals(ResponseCode.NOT_FOUND)){
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                resp.getWriter().format(ResponseError.genResponseError("The current version of the client does not support this function")).flush();
+                resp.getWriter().format(ResponseError.genResponseError(cResponse.getErrmsg())).flush();
                 return;
             }else if(cResponse.getCode().equals(ResponseCode.SERVER_ERROR)){
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                resp.getWriter().format(ResponseError.genResponseError("Internal server error")).flush();
+                resp.getWriter().format(ResponseError.genResponseError(cResponse.getErrmsg())).flush();
                 return;
-                //deviceon vnc password verification failed
+                //deviceon vnc password verification failed code
             }else if(cResponse.getCode().equals(ResponseCode.BADOPTION)){
                 JSONObject repResult = new JSONObject();
                 repResult.put("status", ResponseCode.BAD_REQUEST);
@@ -6102,6 +6190,7 @@ public class ClientServlet extends CommonServlet {
                 return;
             }else{
                 resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                resp.getWriter().format(ResponseError.genResponseError(cResponse.getErrmsg())).flush();
                 resp.getOutputStream().write(response.getBytes("UTF-8"));
                 return;
             }

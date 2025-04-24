@@ -17,15 +17,18 @@ package org.eclipse.leshan.core.response;
 
 import org.eclipse.leshan.ResponseCode;
 import org.eclipse.leshan.core.node.LwM2mNode;
+import org.eclipse.leshan.core.node.LwM2mNodeVisitor;
 import org.eclipse.leshan.util.Validate;
 
 public class ValueResponse extends LwM2mResponse {
 
     private final LwM2mNode content;
 
-    public ValueResponse(ResponseCode code) {
-        this(code, null);
+    public ValueResponse(ResponseCode code, String msg) {
+        super(code, msg);
+        this.content = null;
     }
+
 
     public ValueResponse(ResponseCode code, LwM2mNode content) {
         super(code);

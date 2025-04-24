@@ -127,11 +127,13 @@ public class DeploystatusResource  extends MQTTResource {
                         LeshanServer.bspMap.remove(key);
                     }
                 }else{
+                    //分项
                     if(StringUtils.isEmpty(all)){
                         sendProfileSettingDeployMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, fname, type, version, pversion, extra, protocolVersion);
                         if (!StringUtils.isEmpty(spsVersion)){
                             sendEmqpEventPkgMsg(endpoint, tz, tc, "sps", eventType, type, spsVersion);
                         }
+                    //总项
                     }else{
                         sendEmqpCallBackStatusMsg(endpoint, dpName, updstatus, errorcode ,target, tz, tc, extra, protocolVersion, errorMsg);
                         String key = String.format("%s%s", endpoint, dpName);
