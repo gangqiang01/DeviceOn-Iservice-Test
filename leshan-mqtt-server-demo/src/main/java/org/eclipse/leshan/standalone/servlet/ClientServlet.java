@@ -906,7 +906,19 @@ public class ClientServlet extends CommonServlet {
             resp.setHeader("Content-Disposition", "attachment;filename="+enfilename);
             resp.getOutputStream().write(data);
             resp.setStatus(HttpServletResponse.SC_OK);
-            new File(logPath).delete();
+            final File logfile = new File(logPath);
+            Thread thread = new Thread() {
+                @Override
+                public void run() {
+                    try {
+                        Thread.sleep(1000* 60 *10);
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+                    logfile.delete();
+                }
+            };
+            thread.start();
             return;
         }catch(IOException ex){
             ex.printStackTrace();
