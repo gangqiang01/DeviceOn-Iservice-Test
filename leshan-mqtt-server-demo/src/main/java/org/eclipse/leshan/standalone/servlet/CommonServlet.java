@@ -65,6 +65,7 @@ public class CommonServlet extends HttpServlet
                 ||req.getRequestURI().indexOf("/api/solutionApp/getIconByName") != -1
                 ||req.getRequestURI().indexOf("/api/configmgr/downloadConfigFile") != -1
                 ||req.getRequestURI().indexOf("/api/devicemgr/agentLog") > -1
+                ||req.getRequestURI().indexOf("/api/devicemgr/log") > -1
                 //screen shot
                 ||req.getRequestURI().indexOf("/api/devicemgr/screenshotimg") > -1
                 ||req.getRequestURI().indexOf("/api/configmgr/time") > -1

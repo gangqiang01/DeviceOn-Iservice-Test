@@ -6150,16 +6150,24 @@ public class ClientServlet extends CommonServlet {
     private void processDeviceResponse(HttpServletResponse resp, LwM2mResponse cResponse, String type) throws IOException {
         LOG.info("code:"+cResponse.getCode()+", msg:"+cResponse.getErrmsg());
         String response = null;
+        int code = -10000;
 //        LOG.info(cResponse.getCode().toString());
         if (cResponse == null) {
-            response = ResponseError.genResponseError("Mqtt request timeout");
+            JSONObject repResult = new JSONObject();
+            repResult.put("status", ResponseCode.BAD_REQUEST);
+            repResult.put("code",code);
+            repResult.put("msg", "Mqtt request timeout");
+            resp.setContentType("application/json");
+            resp.setStatus(HttpServletResponse.SC_OK);
+            resp.getWriter().println(repResult);
+            return;
         } else {
             response = this.gson.toJson(cResponse);
             if(cResponse.getCode().equals(ResponseCode.CHANGED)
             ||cResponse.getCode().equals(ResponseCode.CONTENT)
             ||cResponse.getCode().equals(ResponseCode.CREATED)
             ||cResponse.getCode().equals(ResponseCode.DELETED)){
-                if(type.equals("put")){
+                if(type.equals("put")|| type.equals("post") ||type.equals("delete")){
                     JSONObject repResult = new JSONObject();
                     repResult.put("status", ResponseCode.CHANGED);
                     resp.setStatus(HttpServletResponse.SC_OK);
@@ -6171,15 +6179,6 @@ public class ClientServlet extends CommonServlet {
                     resp.getOutputStream().write(response.getBytes("UTF-8"));
                     return;
                 }
-            }else if(cResponse.getCode().equals(ResponseCode.NOT_FOUND)){
-                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                resp.getWriter().format(ResponseError.genResponseError(cResponse.getErrmsg())).flush();
-                return;
-            }else if(cResponse.getCode().equals(ResponseCode.SERVER_ERROR)){
-                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                resp.getWriter().format(ResponseError.genResponseError(cResponse.getErrmsg())).flush();
-                return;
-                //deviceon vnc password verification failed code
             }else if(cResponse.getCode().equals(ResponseCode.BADOPTION)){
                 JSONObject repResult = new JSONObject();
                 repResult.put("status", ResponseCode.BAD_REQUEST);
@@ -6189,9 +6188,20 @@ public class ClientServlet extends CommonServlet {
                 resp.getWriter().println(repResult);
                 return;
             }else{
-                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                resp.getWriter().format(ResponseError.genResponseError(cResponse.getErrmsg())).flush();
-                resp.getOutputStream().write(response.getBytes("UTF-8"));
+                //for device return error code, agent return 5.0 "errorCode"
+
+                try{
+                    code = Integer.valueOf(cResponse.getErrmsg());
+                }catch(Exception e){
+                    e.printStackTrace();
+                }
+                JSONObject repResult = new JSONObject();
+                repResult.put("status", ResponseCode.BAD_REQUEST);
+                repResult.put("code",code);
+                repResult.put("msg", cResponse.getErrmsg());
+                resp.setContentType("application/json");
+                resp.setStatus(HttpServletResponse.SC_OK);
+                resp.getWriter().println(repResult);
                 return;
             }
         }
