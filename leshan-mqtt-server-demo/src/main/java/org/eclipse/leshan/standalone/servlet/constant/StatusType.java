@@ -136,6 +136,10 @@ public class StatusType {
 
 
     static public final int NO_ERROR = 0;
+    ////deviceon api return error code
     static public final int VNC_PWD_ERROR_CODE = 1001;
+//    2001：指定文件夹不存在
+//    2002：文件夹中未找到指定文件
+//    2003：其他错误
 }
 
