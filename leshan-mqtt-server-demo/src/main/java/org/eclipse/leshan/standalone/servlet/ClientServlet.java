@@ -88,7 +88,7 @@ import static org.eclipse.leshan.standalone.servlet.constant.StatusType.VNC_PWD_
  * Service HTTP REST API calls.
  */
 public class ClientServlet extends CommonServlet {
-
+    private static Map<String, String> agentLogStatus = new HashMap<>();
     private static final Logger LOG = LoggerFactory.getLogger(ClientServlet.class);
 
     private final String BSP_DEPLOY_NAME = "sysbsp";
@@ -857,6 +857,34 @@ public class ClientServlet extends CommonServlet {
         return;
     }
 //deviceon
+    private void get_1_logStatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body)  throws ServletException, IOException {
+        String actionId = body.getReqBodyValue("actionId");
+        LOG.info("actionId:"+actionId);
+        if(StringUtils.isBlank(actionId)){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        JSONObject res = new JSONObject();
+        LOG.info("logStatus:"+agentLogStatus);
+        if(!agentLogStatus.containsKey(actionId)){
+            res.put("result", "none");
+            res.put("actionId", actionId);
+        }else{
+            String result = agentLogStatus.get(actionId);
+            if(result.equals("success")){
+                res.put("result", "success");
+                res.put("actionId", actionId);
+                agentLogStatus.remove(actionId);
+            }else{
+                res.put("result", "running");
+                res.put("actionId", actionId);
+            }
+        }
+        resp.setContentType("application/json");
+        resp.getOutputStream().write(res.toString().getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+    }
     private void get_1_agent_common_Log(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body)  throws ServletException, IOException {
         String type = body.getReqBodyValue("type");
         String value = body.getReqBodyValue("value");
@@ -880,7 +908,7 @@ public class ClientServlet extends CommonServlet {
                 return;
             }
 //            c400ad505f33_app_webchat_log.zip
-            logPath = agentLogDir+"/"+ ep+"_app"+"_"+value+"_log.zip";
+            logPath = agentLogDir+"/"+ ep+"_app"+"_"+value.toLowerCase()+"_log.zip";
         }else if(type.equals("network")){
             logPath = agentLogDir+"/"+ ep+"_network_log.zip";
         }else{
@@ -889,6 +917,7 @@ public class ClientServlet extends CommonServlet {
             return;
         }
         if(!new File(logPath).exists()){
+            LOG.info("logPath:"+logPath);
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("The log file does not exist")).flush();
             return;
@@ -1515,6 +1544,9 @@ public class ClientServlet extends CommonServlet {
                     get_1_screenImagePkg(req, resp, parseRequestBody);
                 }else if(path[0].equals("log")){
                     get_1_agent_common_Log(req, resp, parseRequestBody);
+                    break;
+                }else if(path[0].equals("logStatus")){
+                    get_1_logStatus(req, resp, parseRequestBody);
                     break;
                 }
                 // get device info by devID
@@ -5366,47 +5398,60 @@ public class ClientServlet extends CommonServlet {
         ServletFileUpload sfu=new ServletFileUpload(factoy);
         OutputStream out = null;
         InputStream filecontent = null;
+        String actionId = null;
+        FileItem ifile = null;
         //解析request
         try {
             List<FileItem> list=sfu.parseRequest(req);
             for (FileItem fileItem : list) {
-                String ofilename = fileItem.getName().toLowerCase();
-                String saveAddress = agentLogDir + "/"+ofilename;
-
-                try {
-                    File sf = new File(agentLogDir);
-                    if(!sf.exists()){
-                        sf.mkdirs();
-                    }
-                    out = new FileOutputStream(new File(saveAddress));
-                    filecontent = fileItem.getInputStream();
-                    int read = 0;
-                    final byte[] bytes = new byte[1024];
-
-                    while ((read = filecontent.read(bytes)) != -1) {
-                        out.write(bytes, 0, read);
-                    }
-                    LOG.info("upload agent log success, path:"+ saveAddress);
-                    JSONObject result = new JSONObject();
-                    result.put("status", ResponseCode.CHANGED.toString());
-                    resp.setStatus(HttpServletResponse.SC_OK);
-                    resp.getWriter().println(result);
-                    return;
-
-                } catch (FileNotFoundException fne) {
-                    fne.printStackTrace();
-                } catch (Exception ex){
-                    ex.printStackTrace();
-                }finally {
-                    if (out != null) {
-                        out.close();
-                    }
-                    if (filecontent != null) {
-                        filecontent.close();
-                    }
+                LOG.info("fileItem:"+fileItem.getFieldName());
+                if(fileItem.isFormField()){
+                    if(fileItem.getFieldName().equals("actionId")) actionId = fileItem.getString("UTF-8");
+                }else{
+                    ifile = fileItem;
                 }
             }
+            String ofilename = ifile.getName().toLowerCase();
+            LOG.info("filename:"+ofilename);
+            String saveAddress = agentLogDir + "/"+ofilename;
 
+            try {
+                File sf = new File(agentLogDir);
+                if(!sf.exists()){
+                    sf.mkdirs();
+                }
+                out = new FileOutputStream(new File(saveAddress));
+                filecontent = ifile.getInputStream();
+                int read = 0;
+                final byte[] bytes = new byte[1024];
+
+                while ((read = filecontent.read(bytes)) != -1) {
+                    out.write(bytes, 0, read);
+                }
+                LOG.info("actionId"+actionId);
+                if(!StringUtils.isEmpty(actionId)){
+                    agentLogStatus.put(actionId, "success");
+                }
+
+                LOG.info("upload agent log success, path:"+ saveAddress);
+                JSONObject result = new JSONObject();
+                result.put("status", ResponseCode.CHANGED.toString());
+                resp.setStatus(HttpServletResponse.SC_OK);
+                resp.getWriter().println(result);
+                return;
+
+            } catch (FileNotFoundException fne) {
+                fne.printStackTrace();
+            } catch (Exception ex){
+                ex.printStackTrace();
+            }finally {
+                if (out != null) {
+                    out.close();
+                }
+                if (filecontent != null) {
+                    filecontent.close();
+                }
+            }
         } catch (FileUploadException e) {
             // TODO Auto-generated catch block
             e.printStackTrace();

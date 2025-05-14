@@ -64,17 +64,18 @@ public class ParseRequestBody {
                 if(content.has(rParameters)){
                     String value = content.getString(rParameters);
                     if(value != null){
+                        value = value.replaceAll("%(?![0-9a-fA-F]{2})", "%25");
+                        value = value.replaceAll("\\+", "%2B");
                         value = URLDecoder.decode(value, "UTF-8");
                     }
                     return value;
                 }
-
             }catch (NullPointerException e){
                 e.printStackTrace();
                 LOG.error(rParameters+" dose not exist in "+ this.jsonContent);
             }catch(Exception e){
                 e.printStackTrace();
-                LOG.error("[ParseRequestBody]exception: "+e.toString());
+                LOG.error("[ParseRequestBody]exception: "+e.toString()+ ",JSON:"+ this.jsonContent);
             }
         }else{
             if(req.getMethod().equals("GET")){
@@ -116,7 +117,41 @@ public class ParseRequestBody {
             }
         }
 
-        LOG.error("[getReqBodyValue]Not support request content type");
+//        LOG.error("[getReqBodyValue]Not support request content type:"+contentType);
+        return null;
+    }
+
+    public String getBodyValueNoDecode(String rParameters){
+        if(req.getMethod().equals("GET")){
+            String queryString = this.req.getQueryString();
+            if(queryString != null|| !queryString.equals("")){
+                JSONObject json = splitString(queryString);
+                this.jsonContent  = json.toString();
+                if(json.containsKey(rParameters)){
+                    String value = json.getString(rParameters);
+                    return value;
+                }
+            }
+        }else if(req.getMethod().equals("POST")|| req.getMethod().equals("PUT")){
+            try {
+                if(this.jsonContent == null){
+                    //The second execution get null
+                    this.jsonContent = IOUtils.toString(this.req.getInputStream(), parameters.get("charset"));
+                }
+                JSONObject content = JSONObject.fromObject(this.jsonContent);
+                if(content.has(rParameters)){
+                    String value = content.getString(rParameters);
+                    return value;
+                }
+
+            }catch (NullPointerException e){
+                e.printStackTrace();
+                LOG.error(rParameters+" dose not exist in "+ this.jsonContent);
+            }catch(Exception e){
+                e.printStackTrace();
+                LOG.error("[ParseRequestBody]exception: "+e.toString());
+            }
+        }
         return null;
     }
 
@@ -135,17 +170,20 @@ public class ParseRequestBody {
             }else if("application/json".equals(contentType)){
                 this.jsonContent = IOUtils.toString(this.req.getInputStream(), parameters.get("charset"));
             }else{
-                LOG.error("[getReqJsonContent]Not support request content type");
+//                LOG.error("[getReqJsonContent]Not support request content type");
                 return null;
             }
 
         }
         if(this.jsonContent != null){
-            return URLDecoder.decode(this.jsonContent);
-        }else{
-            return null;
+            try{
+                this.jsonContent = URLDecoder.decode(this.jsonContent);
+            }catch (Exception e){
+                e.printStackTrace();
+            }
+            return this.jsonContent;
         }
-
+        return null;
     }
 
 
