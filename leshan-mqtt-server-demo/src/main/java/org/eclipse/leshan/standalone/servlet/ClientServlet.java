@@ -868,7 +868,7 @@ public class ClientServlet extends CommonServlet {
         JSONObject res = new JSONObject();
         LOG.info("logStatus:"+agentLogStatus);
         if(!agentLogStatus.containsKey(actionId)){
-            res.put("result", "none");
+            res.put("result", "running");
             res.put("actionId", actionId);
         }else{
             String result = agentLogStatus.get(actionId);
@@ -5428,9 +5428,24 @@ public class ClientServlet extends CommonServlet {
                 while ((read = filecontent.read(bytes)) != -1) {
                     out.write(bytes, 0, read);
                 }
-                LOG.info("actionId"+actionId);
+                LOG.info("actionId:"+actionId);
                 if(!StringUtils.isEmpty(actionId)){
                     agentLogStatus.put(actionId, "success");
+                    final String actId = actionId;
+                    Thread thread = new Thread() {
+                        @Override
+                        public void run() {
+                            try {
+                                Thread.sleep(1000* 60 *10);
+                                if(agentLogStatus.containsKey(actId)){
+                                    agentLogStatus.remove(actId);
+                                }
+                            } catch (InterruptedException e) {
+                                e.printStackTrace();
+                            }
+                        }
+                    };
+                    thread.start();
                 }
 
                 LOG.info("upload agent log success, path:"+ saveAddress);
