@@ -1579,6 +1579,7 @@ public class ClientServlet extends CommonServlet {
         final String taskname = parseRequestBody.getReqBodyValue("taskname");
         final String target = parseRequestBody.getReqBodyValue("target");
         final String address = parseRequestBody.getReqBodyValue("address");
+        final String actionId = parseRequestBody.getReqBodyValue("actionId");
         if(StringUtils.isEmpty(taskname)|| StringUtils.isEmpty(target)|| StringUtils.isEmpty(address)|| StringUtils.isEmpty(clientIds)){
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
@@ -1593,6 +1594,7 @@ public class ClientServlet extends CommonServlet {
             JSONObject body = new JSONObject();
             body.put("address",address);
             body.put("taskname", taskname);
+            body.put("actionId", actionId);
             final String value = body.toString();
             new Thread(){
                 @Override
