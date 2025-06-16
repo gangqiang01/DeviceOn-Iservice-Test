@@ -5341,9 +5341,11 @@ public class ClientServlet extends CommonServlet {
             List<FileItem> list=sfu.parseRequest(req);
             FileItem ifile = null;
             String saveDir = "";
+            String actionId = null;
             for (FileItem fileItem : list) {
                 LOG.info("fileItem:"+fileItem.getFieldName());
                 if(fileItem.isFormField()){
+                    if(fileItem.getFieldName().equals("actionId")) actionId = fileItem.getString("UTF-8");
                     if(fileItem.getFieldName().equals("taskname")) saveDir = fileItem.getString("UTF-8");
                 }else{
                     ifile = fileItem;
@@ -5366,6 +5368,25 @@ public class ClientServlet extends CommonServlet {
                 final byte[] bytes = new byte[1024];
                 while ((read = filecontent.read(bytes)) != -1) {
                     out.write(bytes, 0, read);
+                }
+                LOG.info("actionId:"+actionId);
+                if(!StringUtils.isEmpty(actionId)){
+                    agentLogStatus.put(actionId, "success");
+                    final String actId = actionId;
+                    Thread thread = new Thread() {
+                        @Override
+                        public void run() {
+                            try {
+                                Thread.sleep(1000* 60 *10);
+                                if(agentLogStatus.containsKey(actId)){
+                                    agentLogStatus.remove(actId);
+                                }
+                            } catch (InterruptedException e) {
+                                e.printStackTrace();
+                            }
+                        }
+                    };
+                    thread.start();
                 }
                 LOG.info("upload screenshot success: deviceId="+ofilename);
                 JSONObject result = new JSONObject();
