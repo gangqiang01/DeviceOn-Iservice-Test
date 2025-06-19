@@ -5371,7 +5371,7 @@ public class ClientServlet extends CommonServlet {
                 }
                 LOG.info("actionId:"+actionId);
                 if(!StringUtils.isEmpty(actionId)){
-                    agentLogStatus.put(actionId, "success");
+                    agentLogStatus.put(actionId.trim(), "success");
                     final String actId = actionId;
                     Thread thread = new Thread() {
                         @Override
@@ -5453,7 +5453,7 @@ public class ClientServlet extends CommonServlet {
                 }
                 LOG.info("actionId:"+actionId);
                 if(!StringUtils.isEmpty(actionId)){
-                    agentLogStatus.put(actionId, "success");
+                    agentLogStatus.put(actionId.trim(), "success");
                     final String actId = actionId;
                     Thread thread = new Thread() {
                         @Override
