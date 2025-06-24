@@ -236,12 +236,6 @@ public class LeshanServer implements LwM2mServer {
         boolean isSuc = false;
         Date bdt = new Date();
         Long bTimeStamp = bdt.getTime();
-        try{
-            profileSemaphore.acquire();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return;
-        }
         LOG.info("deviceOnProfileContext() context="+ deviceOnProfileContext.toString());
 
         String deviceId = deviceOnProfileContext.getDeviceId();
@@ -254,13 +248,23 @@ public class LeshanServer implements LwM2mServer {
         LwM2mResponse cResponse = null;
         String errorMsg = "", errorInfo="";
         if(client== null|| client.getIsOnline() == false){
-            LOG.info("Ota profile() client is null , devId="+deviceId);
+            LOG.info("Ota profile() client is null or offline , devId="+deviceId);
             if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)|| target.equals(StatusType.CANCEL_DEVICEON_SYSTEMSETTING)){
                 sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, "", String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4,  OtaCode.ERROR_REQUEST_TIMEOUT, errorInfo, errorMsg);
             }else{
                 sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL,  OtaCode.ERROR_REQUEST_TIMEOUT ,target, "", String.valueOf(new Date().getTime()),extraInfo, "2", "");
             }
-            profileSemaphore.release();
+            return;
+        }
+        try{
+            profileSemaphore.acquire();
+        } catch (InterruptedException e) {
+            LOG.error("profileSemaphore acquire error:"+ e.getMessage());
+            if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)|| target.equals(StatusType.CANCEL_DEVICEON_SYSTEMSETTING)){
+                sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, "", String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4,  OtaCode.ERROR_REQUEST_TIMEOUT, errorInfo, errorMsg);
+            }else{
+                sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL,  OtaCode.ERROR_REQUEST_TIMEOUT ,target, "", String.valueOf(new Date().getTime()),extraInfo, "2", "");
+            }
             return;
         }
         if(client != null){
@@ -273,8 +277,20 @@ public class LeshanServer implements LwM2mServer {
             //blob
             jsonObj.put(MSGBODYITEM, getBlobInfo());
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
-            cResponse =  this.send(client, new WriteRequest(target,
-                    new LwM2mResource(rscId, Value.newStringValue(jsonObj.toString())), ContentFormat.TEXT, true));
+            try{
+                cResponse =  this.send(client, new WriteRequest(target,
+                        new LwM2mResource(rscId, Value.newStringValue(jsonObj.toString())), ContentFormat.TEXT, true));
+            }catch (Exception e){
+                LOG.error("[doDeviceOnProfile]send mqtt msg  error: "+ e.getMessage());
+                if(target.equals(StatusType.DEVICEON_SYSTEMSETTING)|| target.equals(StatusType.CANCEL_DEVICEON_SYSTEMSETTING)){
+                    sendProfileSettingStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, "", String.valueOf(new Date().getTime()), deviceOnProfileContext.getProfileVersion(), 4,  OtaCode.ERROR_REQUEST_TIMEOUT, errorInfo, errorMsg);
+                }else{
+                    sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL,  OtaCode.ERROR_REQUEST_TIMEOUT ,target, "", String.valueOf(new Date().getTime()),extraInfo, "2", "");
+                }
+                profileSemaphore.release();
+                return;
+            }
+
             int errorCode = OtaCode.NO_ERROR;
             if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
                 //set all tsBegin
@@ -412,17 +428,11 @@ public class LeshanServer implements LwM2mServer {
         });
         t.start();
     }
-    // deviceon bsp  ota
+    // deviceon bsp ota
     protected void doDeploy(DeployContext dpContext){
         Boolean isSuc = false;
         Date bdt = new Date();
         Long bTimeStamp = bdt.getTime();
-        try{
-            semaphore.acquire();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return;
-        }
         //TODO
         LOG.info("doDeploy() context="+dpContext.toString());
         String clientEndpoint = dpContext.getEndpoint();
@@ -440,7 +450,13 @@ public class LeshanServer implements LwM2mServer {
         String errorMsg = "";
         if(client== null|| client.getIsOnline() == false){
             sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL, OtaCode.ERROR_REQUEST_TIMEOUT ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "2", "");
-            semaphore.release();
+            return;
+        }
+        try{
+            semaphore.acquire();
+        } catch (InterruptedException e) {
+            LOG.error("semaphore acquire error:"+ e.getMessage());
+            sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL, OtaCode.ERROR_REQUEST_TIMEOUT ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "2", "");
             return;
         }
         if(client != null){
@@ -458,8 +474,15 @@ public class LeshanServer implements LwM2mServer {
             }
             String content = jsonObj.toString();
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
-            cResponse =  this.send(client, new WriteRequest(target,
-                    new LwM2mResource(rscId, Value.newStringValue(content)), ContentFormat.TEXT, true));
+            try{
+                cResponse =  this.send(client, new WriteRequest(target,
+                        new LwM2mResource(rscId, Value.newStringValue(content)), ContentFormat.TEXT, true));
+            }catch (Exception e){
+                LOG.error("[doDeploy]send mqtt msg  error: "+ e.getMessage());
+                sendEmqpCallBackStatusMsg(clientEndpoint, dpname, OtaCode.OTA_UPDATE_STATUS_FAIL, OtaCode.ERROR_REQUEST_TIMEOUT ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "2", "");
+                semaphore.release();
+                return;
+            }
             int errorCode = OtaCode.NO_ERROR;
             if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
                 isSuc = true;
@@ -573,12 +596,6 @@ public class LeshanServer implements LwM2mServer {
 
     //deviceOn plugin
     protected  void doPluginsScheduleSetup(PluginsBatchScheduleContext pluginsBatchScheduleContext){
-        try{
-            pluginsSemaphore.acquire();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return;
-        }
         LOG.info("plugins() context="+ pluginsBatchScheduleContext.toString());
         String target = pluginsBatchScheduleContext.getTarget();
         String clientEndpoint = pluginsBatchScheduleContext.getEndpoint();
@@ -593,18 +610,26 @@ public class LeshanServer implements LwM2mServer {
             }else{
                 sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_FAIL , client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), OtaCode.ERROR_REQUEST_TIMEOUT, errorInfo, errorMsg);
             }
-            pluginsSemaphore.release();
             return;
         }
         if(client != null){
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
-            cResponse =  this.send(client, new WriteRequest(target,
-                    new LwM2mResource(rscId, Value.newStringValue(parseRequestBody)), ContentFormat.TEXT, true));
+            try{
+                cResponse =  this.send(client, new WriteRequest(target,
+                        new LwM2mResource(rscId, Value.newStringValue(parseRequestBody)), ContentFormat.TEXT, true));
+            }catch (Exception e){
+                LOG.error("[doPluginsScheduleSetup]send mqtt msg  error: "+ e.getMessage());
+                if(StringUtils.isEmpty(pluginsBatchScheduleContext.getVersion())){
+                    sendEmqpCallBackStatusMsg(clientEndpoint, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, OtaCode.ERROR_REQUEST_TIMEOUT ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "2", "");
+                }else{
+                    sendProfileSettingStatusMsg(clientEndpoint, OtaCode.PROFILE_SETTING_STATUS_FAIL , client.getTz(), String.valueOf(new Date().getTime()), pluginsBatchScheduleContext.getVersion(), pluginsBatchScheduleContext.getType(), OtaCode.ERROR_REQUEST_TIMEOUT, errorInfo, errorMsg);
+                }
+                return;
+            }
             //not send amqp msg when action contains set_device_lock or set_device_unlock
             if(pluginsBatchScheduleContext.getParseRequestBody().contains("set_device_lock")||
                     pluginsBatchScheduleContext.getParseRequestBody().contains("set_device_unlock")){
                 LOG.info("action contains set_device_lock or set_device_unlock  return");
-                pluginsSemaphore.release();
                 return;
             }
             int errorCode = OtaCode.NO_ERROR;
@@ -653,7 +678,6 @@ public class LeshanServer implements LwM2mServer {
                 }
             }
         }
-        pluginsSemaphore.release();
     }
 //device on end//////////////////////////////////////
 
