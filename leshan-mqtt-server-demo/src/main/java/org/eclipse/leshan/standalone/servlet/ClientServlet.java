@@ -5369,7 +5369,7 @@ public class ClientServlet extends CommonServlet {
                 while ((read = filecontent.read(bytes)) != -1) {
                     out.write(bytes, 0, read);
                 }
-                LOG.info("actionId:"+actionId);
+                LOG.info("actionId:"+actionId+ ";taskname="+saveDir);
                 if(!StringUtils.isEmpty(actionId)){
                     agentLogStatus.put(actionId.trim(), "success");
                     final String actId = actionId;
