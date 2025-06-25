@@ -1667,7 +1667,7 @@ public class LeshanServer implements LwM2mServer {
         int wdInstQueue = 10000;
         int appInstQueue = 10000;
         int bspInstQueue = 10000;
-        int pluginsSetupQueue = 3000;
+        int pluginsSetupQueue = 10000;
         int execInstQueue = 10000;
         int fileInstQueue = 10000;
         int solutionAppIntQueue = 10000;
