@@ -54,6 +54,7 @@ public class SessionFactoryUtil {
 						.addAnnotatedClass(SolutionAppStatus.class)
 						.addAnnotatedClass(PluginsStatus.class)
 						.addAnnotatedClass(SystemConfig.class)
+						.addAnnotatedClass(DeviceRecord.class)
 						//db connect property
 						.setProperty("hibernate.bytecode.use_reflection_optimizer", "false")
 						.setProperty("hibernate.connection.driver_class", "org.postgresql.Driver")

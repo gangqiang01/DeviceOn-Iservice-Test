@@ -1,7 +1,10 @@
 package leshan.server.mqtt.impl;
 
 import com.advantech.mdm.dbmger.bean.ClientDeviceBean;
+import com.advantech.mdm.dbmger.bean.DeviceRecordBean;
 import com.advantech.mdm.dbmger.entity.ClientDevice;
+import com.advantech.mdm.dbmger.entity.DeviceRecord;
+import com.advantech.mdm.dbmger.intf.IDeviceRecordBean;
 import com.ibm.mqttv3.binding.MQTTExchange;
 import com.ibm.mqttv3.binding.MQTTResource;
 import com.ibm.mqttv3.binding.Request;
@@ -58,10 +61,18 @@ public class HeartBeatResource extends MQTTResource {
                 Maintain hbMaintain = Maintain.getInstance(clientRegistry);
                 ConcurrentHashMap<String, String> hbMaintainMap =  hbMaintain.getMaintainMap();
                 //not add hbMaintainMap when first receive heart beat
-              ClientDevice device = ClientManager.get(endpoint);
+                ClientDevice device = ClientManager.get(endpoint);
                 if(device == null){
-                    exchange.respond(ResponseCode.UNAUTHORIZED, "clear config");
-                    return;
+                    IDeviceRecordBean deviceRecordBean = new DeviceRecordBean();
+                    DeviceRecord deviceRecord = deviceRecordBean.getRecordByDeviceId(endpoint);
+                    if(deviceRecord != null){
+                        exchange.respond(ResponseCode.UNAUTHORIZED, "clear config");
+                        deviceRecordBean.deleteByDeviceId(endpoint);
+                        return;
+                    }else{
+                        exchange.respond(ResponseCode.BAD_REQUEST, "device is null");
+                        return;
+                    }
                 }
                 if(!device.getIsOnline()){
                    boolean res = clientDeviceBean.setOnlineClientDeviceByEp(endpoint);
@@ -98,6 +109,8 @@ public class HeartBeatResource extends MQTTResource {
             exchange.respond(ResponseCode.CHANGED);
         } catch (NumberFormatException e) {
             exchange.respond(ResponseCode.BAD_REQUEST, "Lifetime parameter must be a valid number");
+        } catch (Exception e){
+            exchange.respond(ResponseCode.BAD_REQUEST, "Server Error");
         }
     }
     private List<String> getParameters(Request request) {

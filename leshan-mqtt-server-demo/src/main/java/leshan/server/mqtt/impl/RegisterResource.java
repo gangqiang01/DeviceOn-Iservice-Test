@@ -8,10 +8,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.Date;
 
 import com.advantech.mdm.dbmger.bean.ClientDeviceBean;
+import com.advantech.mdm.dbmger.bean.DeviceRecordBean;
 import com.advantech.mdm.dbmger.bean.UserBean;
 import com.advantech.mdm.dbmger.entity.ClientDevice;
+import com.advantech.mdm.dbmger.entity.DeviceRecord;
 import com.advantech.mdm.dbmger.entity.User;
 import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
+import com.advantech.mdm.dbmger.intf.IDeviceRecordBean;
 import com.advantech.mdm.dbmger.intf.IUserBean;
 import net.sf.json.JSONObject;
 import org.eclipse.jetty.util.StringUtil;
@@ -277,8 +280,13 @@ public class RegisterResource extends MQTTResource {
                 }
                 if(resource!= null&& resource.equals("conf")){
                     if(device == null){
-                        exchange.respond(ResponseCode.UNAUTHORIZED, "clear config");
-                        return;
+                        IDeviceRecordBean deviceRecordBean = new DeviceRecordBean();
+                        DeviceRecord deviceRecord = deviceRecordBean.getRecordByDeviceId(endpoint);
+                        if(deviceRecord != null){
+                            exchange.respond(ResponseCode.UNAUTHORIZED, "clear config");
+                            deviceRecordBean.deleteByDeviceId(endpoint);
+                            return;
+                        }
                     }
                 }
                 // register

@@ -4734,6 +4734,17 @@ public class ClientServlet extends CommonServlet {
                         isDelete = true;
                     }
                     ClientManager.delete(endpoint);
+                    IDeviceRecordBean deviceRecordBean = new DeviceRecordBean();
+                    DeviceRecord deviceRecord = deviceRecordBean.getRecordByDeviceId(endpoint);
+                    if(deviceRecord == null){
+                        deviceRecord = new DeviceRecord();
+                        deviceRecord.setDeviceId(endpoint);
+                        if(deviceRecordBean.insertRecord(deviceRecord)){
+                            LOG.info("Insert device delete record successful");
+                        }else{
+                            LOG.info("Insert device delete record failed");
+                        }
+                    }
                 }
             }
             JSONObject repResult = new JSONObject();
@@ -6153,6 +6164,17 @@ public class ClientServlet extends CommonServlet {
         Boolean isDelete = deviceBean.deleteClientDeviceByEp(clientEndpoint);
         if(isDelete){
             ClientManager.delete(clientEndpoint);
+            IDeviceRecordBean deviceRecordBean = new DeviceRecordBean();
+            DeviceRecord deviceRecord = deviceRecordBean.getRecordByDeviceId(clientEndpoint);
+            if(deviceRecord == null){
+                deviceRecord = new DeviceRecord();
+                deviceRecord.setDeviceId(clientEndpoint);
+                if(deviceRecordBean.insertRecord(deviceRecord)){
+                    LOG.info("Insert device delete record successful");
+                }else{
+                    LOG.info("Insert device delete record failed");
+                }
+            }
             repResult.put("status", ResponseCode.CHANGED.toString());
             resp.setStatus(HttpServletResponse.SC_OK);
         }else{
