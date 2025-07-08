@@ -88,7 +88,7 @@ public class CommonServlet extends HttpServlet
             String[] resArray = result.split(SEPARATOR);
             long nowTime = System.currentTimeMillis()/1000;
             long otime = Long.valueOf(resArray[0]).longValue();
-            LOG.info(nowTime+"##"+otime);
+//            LOG.info(nowTime+"##"+otime);
             String srpname = resArray[1];
 
             if((nowTime-otime) < TIMEOUT && srpname.equals(SRPNAME)){

@@ -89,6 +89,8 @@ import static org.eclipse.leshan.standalone.servlet.constant.StatusType.VNC_PWD_
  */
 public class ClientServlet extends CommonServlet {
     private static Map<String, String> agentLogStatus = new HashMap<>();
+    private static Map<String, Integer> batchStatusTotal = new HashMap<>();
+    private static Map<String, Integer> batchStatusCount = new HashMap<>();
     private static final Logger LOG = LoggerFactory.getLogger(ClientServlet.class);
 
     private final String BSP_DEPLOY_NAME = "sysbsp";
@@ -1607,6 +1609,13 @@ public class ClientServlet extends CommonServlet {
                         LOG.error("Mqtt request timeout, id="+clientId);
                     }else {
                         if(cResponse.getCode().equals(ResponseCode.CHANGED)){
+                            if(!batchStatusTotal.containsKey(actionId)){
+                                batchStatusTotal.put(actionId, 1);
+                            }else{
+                                int count = batchStatusTotal.get(actionId);
+                                count++;
+                                batchStatusTotal.put(actionId, count);
+                            }
                             LOG.error("Send batch screen shot to agent success, id="+clientId);
                         }else if(cResponse.getCode().equals(ResponseCode.NOT_FOUND)){
                             LOG.error("The current version of the client does not support this function, id="+clientId);
@@ -1629,6 +1638,20 @@ public class ClientServlet extends CommonServlet {
         }catch (Exception e){
             e.printStackTrace();
         }
+        Thread thread = new Thread() {
+            @Override
+            public void run() {
+                try {
+                    Thread.sleep(1000* 60*3);
+                    if(batchStatusTotal.containsKey(actionId)){
+                        batchStatusTotal.remove(actionId);
+                    }
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+            }
+        };
+        thread.start();
         JSONObject res = new JSONObject();
         resp.setContentType("application/json");
         res.put("status", ResponseCode.CHANGED);
@@ -5362,6 +5385,7 @@ public class ClientServlet extends CommonServlet {
                     ifile = fileItem;
                 }
             }
+            actionId = actionId.trim();
             try {
                 String ofilename = ifile.getName().toLowerCase();
                 String saveAddress = screenShotDir + "/"+ofilename;
@@ -5382,15 +5406,39 @@ public class ClientServlet extends CommonServlet {
                 }
                 LOG.info("actionId:"+actionId+ ";taskname="+saveDir);
                 if(!StringUtils.isEmpty(actionId)){
-                    agentLogStatus.put(actionId.trim(), "success");
+                    if(batchStatusTotal.containsKey(actionId)){
+                        int ct = batchStatusTotal.get(actionId);
+                        int count = 1;
+                        if(batchStatusCount.containsKey(actionId)){
+                            count = batchStatusCount.get(actionId);
+                            count++;
+                        }
+                        LOG.info("batch screen total:"+ ct+ ";count="+count);
+                        if(count == ct){
+                            LOG.info("batch screen set success");
+                            agentLogStatus.put(actionId, "success");
+                        }else{
+                            batchStatusCount.put(actionId, count);
+                        }
+                    }else{
+                        agentLogStatus.put(actionId, "success");
+                    }
                     final String actId = actionId;
                     Thread thread = new Thread() {
                         @Override
                         public void run() {
                             try {
-                                Thread.sleep(1000* 60 *10);
+                                Thread.sleep(1000* 100);
+                                agentLogStatus.put(actId.trim(), "success");
+                                Thread.sleep(1000* 60);
                                 if(agentLogStatus.containsKey(actId)){
                                     agentLogStatus.remove(actId);
+                                }
+                                if(batchStatusCount.containsKey(actId)){
+                                    batchStatusCount.remove(actId);
+                                }
+                                if(batchStatusTotal.containsKey(actId)){
+                                    batchStatusTotal.remove(actId);
                                 }
                             } catch (InterruptedException e) {
                                 e.printStackTrace();
