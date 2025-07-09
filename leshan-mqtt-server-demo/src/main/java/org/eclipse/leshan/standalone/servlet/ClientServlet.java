@@ -1586,20 +1586,20 @@ public class ClientServlet extends CommonServlet {
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
-        List<String> clientIdList = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
-        }.getType());
 
-        Iterator<String>  it = clientIdList.iterator();
-        while (it.hasNext()){
-            final String clientId = it.next();
-            JSONObject body = new JSONObject();
-            body.put("address",address);
-            body.put("taskname", taskname);
-            body.put("actionId", actionId);
-            final String value = body.toString();
-            new Thread(){
-                @Override
-                public void run() {
+        final List<String> clientIdList = this.gson.fromJson(clientIds, new TypeToken<List<String>>() {
+        }.getType());
+        new Thread(){
+            @Override
+            public void run() {
+                Iterator<String>  it = clientIdList.iterator();
+                while (it.hasNext()){
+                    final String clientId = it.next();
+                    JSONObject body = new JSONObject();
+                    body.put("address",address);
+                    body.put("taskname", taskname);
+                    body.put("actionId", actionId);
+                    final String value = body.toString();
                     Client client = server.getClientRegistry().get(clientId);
                     int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
                     LwM2mResponse cResponse = server.send(client, new WriteRequest(target,
@@ -1624,9 +1624,15 @@ public class ClientServlet extends CommonServlet {
                             LOG.error(cResponse.getErrmsg()+", id="+clientId);
                         }
                     }
+                    try{
+                        Thread.sleep(200);
+                    }catch (Exception e){
+                        e.printStackTrace();
+                    }
                 }
-            }.start();
-        }
+            }
+        }.start();
+
         try{
             if(clientIdList.size()>500){
                 Thread.sleep(5000);
@@ -5412,7 +5418,7 @@ public class ClientServlet extends CommonServlet {
                             count = batchStatusCount.get(actionId);
                             count++;
                         }
-//                        LOG.info("batch screen total:"+ ct+ ";count="+count);
+                        LOG.info("batch screen total:"+ ct+ ";count="+count);
                         if(count == ct){
 //                            LOG.info("batch screen set success");
                             agentLogStatus.put(actionId, "success");
