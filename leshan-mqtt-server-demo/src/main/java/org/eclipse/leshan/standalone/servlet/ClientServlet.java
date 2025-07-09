@@ -861,14 +861,13 @@ public class ClientServlet extends CommonServlet {
 //deviceon
     private void get_1_logStatus(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body)  throws ServletException, IOException {
         String actionId = body.getReqBodyValue("actionId");
-        LOG.info("actionId:"+actionId);
         if(StringUtils.isBlank(actionId)){
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
         JSONObject res = new JSONObject();
-        LOG.info("logStatus:"+agentLogStatus);
+        LOG.info("actionId:"+actionId+",logStatus:"+agentLogStatus);
         if(!agentLogStatus.containsKey(actionId)){
             res.put("result", "running");
             res.put("actionId", actionId);
@@ -5413,9 +5412,9 @@ public class ClientServlet extends CommonServlet {
                             count = batchStatusCount.get(actionId);
                             count++;
                         }
-                        LOG.info("batch screen total:"+ ct+ ";count="+count);
+//                        LOG.info("batch screen total:"+ ct+ ";count="+count);
                         if(count == ct){
-                            LOG.info("batch screen set success");
+//                            LOG.info("batch screen set success");
                             agentLogStatus.put(actionId, "success");
                         }else{
                             batchStatusCount.put(actionId, count);
