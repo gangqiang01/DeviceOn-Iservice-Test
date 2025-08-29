@@ -42,6 +42,7 @@ public class ParseRequestBody {
                 if(json.containsKey(rParameters)){
                     String value = json.getString(rParameters);
                     if(value != null){
+                        value = value.replaceAll("\\+", "%2B");
                         value = URLDecoder.decode(value, "UTF-8");
                     }
                     return value;
@@ -50,6 +51,7 @@ public class ParseRequestBody {
         }else if("application/x-www-form-urlencoded".equals(contentType)){
             String value = this.req.getParameter(rParameters);
             if(value != null){
+                value = value.replaceAll("\\+", "%2B");
                 value = URLDecoder.decode(value, "UTF-8");
             }
             return value;
@@ -86,6 +88,7 @@ public class ParseRequestBody {
                     if(json.containsKey(rParameters)){
                         String value = json.getString(rParameters);
                         if(value != null){
+                            value = value.replaceAll("\\+", "%2B");
                             value = URLDecoder.decode(value, "UTF-8");
                         }
                         return value;
@@ -102,6 +105,7 @@ public class ParseRequestBody {
                     if(content.has(rParameters)){
                         String value = content.getString(rParameters);
                         if(value != null){
+                            value = value.replaceAll("\\+", "%2B");
                             value = URLDecoder.decode(value, "UTF-8");
                         }
                         return value;
@@ -177,6 +181,7 @@ public class ParseRequestBody {
         }
         if(this.jsonContent != null){
             try{
+                this.jsonContent = this.jsonContent.replaceAll("\\+", "%2B");
                 this.jsonContent = URLDecoder.decode(this.jsonContent);
             }catch (Exception e){
                 e.printStackTrace();
