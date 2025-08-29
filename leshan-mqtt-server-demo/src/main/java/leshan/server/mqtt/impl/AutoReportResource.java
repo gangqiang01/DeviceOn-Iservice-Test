@@ -9,8 +9,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.*;
 
-import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpEventMsg;
-import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEventTrendMsg;
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.*;
 
 /**
  * Created by root on 12/20/18.
@@ -25,12 +24,15 @@ public class AutoReportResource  extends MQTTResource {
     private static final String QUERY_PARAM_TYPE = "type=";
 
     //deviceon amqp param
-    private static final String QUERY_PARAM_TZ = "tz";
-    private static final String QUERY_PARAM_TC = "tc";
-    private static final String QUERY_PARAM_TARGETNAME = "tgname";
-    private static final String QUERY_PARAM_PID = "pid";
+    private static final String QUERY_PARAM_TZ = "tz=";
+    private static final String QUERY_PARAM_TC = "tc=";
+    private static final String QUERY_PARAM_TARGETNAME = "tgname=";
+    private static final String QUERY_PARAM_PID = "pid=";
 
     private static final String QUERY_PARAM_TREND_MSG = "trendMsg=";
+
+    private static final String QUERY_PARAM_ADDRESS = "address=";
+    private static final String QUERY_PARAM_KEYWORD = "keyword=";
     private static AutoReportRegistry autoReportRegistry = new AutoReportRegistry();
     private static WebsocketRegistry websocketRegistry = new WebsocketRegistry();
 
@@ -63,7 +65,7 @@ public class AutoReportResource  extends MQTTResource {
                 String endpoint = null;
                 String appName = null;
                 String funcId = null;
-                String content = null, tz=null, tc = null, targetName = null, pid = null, trendMsg= null;
+                String content = null, tz=null, tc = null, targetName = null, pid = null, trendMsg= null, address=null, keyword=null;
                 Integer type = null;
                 try {
                     for (String param : getParameters(request)) {
@@ -87,6 +89,10 @@ public class AutoReportResource  extends MQTTResource {
                             pid = param.substring(4);
                         }else if(param.startsWith(QUERY_PARAM_TREND_MSG)){
                             trendMsg = param.substring(9);
+                        }else if(param.startsWith(QUERY_PARAM_ADDRESS)){
+                            address = param.substring(8);
+                        }else if(param.startsWith(QUERY_PARAM_KEYWORD)){
+                            keyword = param.substring(8);
                         }
                     }
                     ClientDevice clientDevice = ClientManager.get(endpoint);
@@ -134,6 +140,8 @@ public class AutoReportResource  extends MQTTResource {
                     }else if(appName.equals("software_change")){
                         String devname = clientDevice.getDevName();
                         sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
+                    }else if(appName.equals("service_detect")){
+                        sendEmqpServiceDetectMsg(endpoint,  tz, tc, funcId, keyword, address, Integer.valueOf(content));
                     }else{
                         String devname = clientDevice.getDevName();
                         sendEmqpEventMsg(endpoint, devname, type, content, appName, funcId, tz, tc, targetName, pid, "", "", "", false, "", "", "", "", "", "", "", "", "", "", "","","", "", "");

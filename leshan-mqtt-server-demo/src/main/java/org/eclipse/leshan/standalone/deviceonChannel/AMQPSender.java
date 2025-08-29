@@ -362,4 +362,26 @@ public class AMQPSender {
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
         amqpExchange.send(event_pkg_queue_name, msg);
     }
+
+    public static void sendEmqpServiceDetectMsg(
+            String endpoint,
+            String tz,
+            String tc,
+            String uuid,
+            String keywords,
+            String address,
+            int status){
+        JSONObject json = new JSONObject();
+        json.put("deviceId", endpoint);
+        json.put("tz",tz);
+        json.put("tc", tc);
+        json.put("uuid", uuid);
+        json.put("keywords", keywords);
+        json.put("address", address);
+        json.put("status", status);
+        MessageBuilder messageBuilder = new MessageBuilder();
+        String msg = messageBuilder.getRequestMsg(endpoint, json);
+        AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
+        amqpExchange.send(event_service_detect_name, msg);
+    }
 }

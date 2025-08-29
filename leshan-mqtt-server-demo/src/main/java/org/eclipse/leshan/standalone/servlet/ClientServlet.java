@@ -63,6 +63,7 @@ import org.eclipse.leshan.server.LwM2mServer;
 import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.server.request.ResourceAccessException;
 import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
+import org.eclipse.leshan.standalone.servlet.constant.DefaultType;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.standalone.servlet.json.*;
 import org.eclipse.leshan.standalone.servlet.log.MqttMessageTracer;
@@ -2195,15 +2196,15 @@ public class ClientServlet extends CommonServlet {
                     int i = 0;
                     while(i<5){
                         Random random = new Random();
-
-                        int tport = (int) (random.nextDouble() * 50) + 50500;
+                        int tport = (int) (random.nextDouble() * 40000) + 10000;
+//                        int tport = startPort +i;
                         boolean flag = false;
                         for(String key : WebSSHServiceImpl.portMap.keySet()){
                             if(Integer.valueOf(WebSSHServiceImpl.portMap.get(key)) == tport){
                                 flag = true;
                             }
                         }
-                        if(!SystemUtil.isPortUsing("127.0.0.1", tport)&& !flag){
+                        if(!SystemUtil.isPortUsing(DefaultType.NOVNC_INNER_SERVER_HOST, tport)&& !flag){
                             WebSSHServiceImpl.portMap.put(endpoint, String.valueOf(tport));
                             WebSSHServiceImpl.portCount.put(endpoint, String.valueOf(0));
                             break;

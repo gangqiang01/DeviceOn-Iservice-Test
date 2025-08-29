@@ -3,6 +3,7 @@ package org.eclipse.leshan.standalone.webssh.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jcraft.jsch.*;
+import org.eclipse.leshan.standalone.servlet.constant.DefaultType;
 import org.eclipse.leshan.standalone.webssh.constant.ConstantPool;
 import org.eclipse.leshan.standalone.webssh.pojo.SSHConnectInfo;
 import org.eclipse.leshan.standalone.webssh.pojo.WebSSHData;
@@ -42,8 +43,8 @@ public class WebSSHServiceImpl implements WebSSHService {
     //线程池
 //    private ExecutorService executorService = Executors.newCachedThreadPool();
     private static ThreadPoolExecutor executorService = new ThreadPoolExecutor(
-            5,
-            5,
+            50,
+            50,
             1,
             TimeUnit.SECONDS,
             new LinkedBlockingQueue<Runnable>(100),
@@ -147,7 +148,7 @@ public class WebSSHServiceImpl implements WebSSHService {
 
 
     private void connectToSSH(SSHConnectInfo sshConnectInfo, WebSSHData webSSHData, org.eclipse.jetty.websocket.api.Session webSocketSession) throws JSchException, IOException {
-        String host = "apphub-nat";
+        String host = DefaultType.NOVNC_INNER_SERVER_HOST;
         Properties config = new Properties();
         config.put("StrictHostKeyChecking", "no");
         String endpoint = webSSHData.getEndpoint();
