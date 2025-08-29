@@ -135,6 +135,9 @@ public class StatusType {
     static public final String CANCEL_DEVICEON_SYSTEMSETTING = "/5/1/21";
 
 
+    static public final String DEVICEON_SET_DETECT_PORT = "/40001/0/27027";
+
+
     static public final int NO_ERROR = 0;
     ////deviceon api return error code
     static public final int VNC_PWD_ERROR_CODE = 1001;

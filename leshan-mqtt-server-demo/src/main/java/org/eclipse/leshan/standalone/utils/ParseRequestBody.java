@@ -181,12 +181,31 @@ public class ParseRequestBody {
         }
         if(this.jsonContent != null){
             try{
-                this.jsonContent = this.jsonContent.replaceAll("\\+", "%2B");
+//                this.jsonContent = this.jsonContent.replaceAll("\\+", "%2B");
                 this.jsonContent = URLDecoder.decode(this.jsonContent);
             }catch (Exception e){
                 e.printStackTrace();
             }
             return this.jsonContent;
+        }
+        return null;
+    }
+
+    public String getReqJsonContentWithoutDecode() throws IOException{
+        String contentType = HttpFields.valueParameters(this.req.getContentType(), parameters);
+        if(this.jsonContent == null){
+            //The second execution get null
+            if(contentType == null){
+                String queryString = this.req.getQueryString();
+                if(!StringUtils.isEmpty(queryString)){
+                    JSONObject json = splitString(queryString);
+                    this.jsonContent = json.toString();
+                    return this.jsonContent;
+                }
+            }else if("application/json".equals(contentType)){
+                this.jsonContent = IOUtils.toString(this.req.getInputStream(), parameters.get("charset"));
+                return this.jsonContent;
+            }
         }
         return null;
     }

@@ -82,8 +82,7 @@ import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Timer;
 import static com.codahale.metrics.MetricRegistry.name;
 import static leshan.server.mqtt.LeshanServer.getBlobInfo;
-import static org.eclipse.leshan.standalone.servlet.constant.StatusType.NO_ERROR;
-import static org.eclipse.leshan.standalone.servlet.constant.StatusType.VNC_PWD_ERROR_CODE;
+import static org.eclipse.leshan.standalone.servlet.constant.StatusType.*;
 
 /**
  * Service HTTP REST API calls.
@@ -6392,7 +6391,13 @@ public class ClientServlet extends CommonServlet {
         } else if ("application/json".equals(contentType)
         ||"application/x-www-form-urlencoded".equals(contentType)) {
 //            String content = IOUtils.toString(req.getInputStream(), parameters.get("charset"));
-            String content = parseRequestBody.getReqJsonContent();
+            String content ="";
+            //deviceon
+            if(target.equals(DEVICEON_SET_DETECT_PORT)){
+                content = parseRequestBody.getReqJsonContentWithoutDecode();
+            }else{
+                content = parseRequestBody.getReqJsonContent();
+            }
             HttpSession session = req.getSession();
             if(target.equals("/5/1/2")){
                 String dpname = parseRequestBody.getReqBodyValue("dpname");
