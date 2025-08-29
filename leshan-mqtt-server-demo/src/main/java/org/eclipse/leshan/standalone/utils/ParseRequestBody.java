@@ -207,7 +207,7 @@ public class ParseRequestBody {
                 return this.jsonContent;
             }
         }
-        return null;
+        return this.jsonContent;
     }
 
 
