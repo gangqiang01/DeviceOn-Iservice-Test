@@ -26,7 +26,7 @@ public class MessageBuilder {
     public static String profile_setting_undeploy = "profile_setting_undeploy";
     public static String event_trend_notice = "event_trend_notice";
     public static String event_pkg_queue_name = "event_pkg";
-    public static String event_service_detect_name = "agent_port_status ";
+    public static String event_service_detect_name = "agent_port_status";
 
 
     public String getRequestMsg(String deviceId, JSONObject agentMessageJson){
