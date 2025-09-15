@@ -1827,6 +1827,7 @@ public class ClientServlet extends CommonServlet {
                     }.start();
                     clientDevice.setRunningStatus(StatusType.DEVICE_STATUS_SLEEP);
                     if(deviceBean.updateClientDevice(clientDevice)){
+                        ClientManager.add(clientDevice);
                         resp.setContentType("application/json");
                         repResult.put("status", ResponseCode.CHANGED);
                         resp.setStatus(HttpServletResponse.SC_OK);
@@ -1844,6 +1845,7 @@ public class ClientServlet extends CommonServlet {
             }else{
                 clientDevice.setRunningStatus(StatusType.DEVICE_STATUS_SLEEP);
                 if(deviceBean.updateClientDevice(clientDevice)){
+                    ClientManager.add(clientDevice);
                     resp.setContentType("application/json");
                     repResult.put("status", ResponseCode.CHANGED);
                     resp.setStatus(HttpServletResponse.SC_OK);
@@ -1897,6 +1899,7 @@ public class ClientServlet extends CommonServlet {
                     }.start();
                     clientDevice.setRunningStatus(StatusType.DEVICE_STATUS_AWAKEN);
                     if(deviceBean.updateClientDevice(clientDevice)){
+                        ClientManager.add(clientDevice);
                         resp.setContentType("application/json");
                         repResult.put("status", ResponseCode.CHANGED);
                         resp.setStatus(HttpServletResponse.SC_OK);
@@ -1915,6 +1918,7 @@ public class ClientServlet extends CommonServlet {
             }else{
                 clientDevice.setRunningStatus(StatusType.DEVICE_STATUS_AWAKEN);
                 if(deviceBean.updateClientDevice(clientDevice)){
+                    ClientManager.add(clientDevice);
                     resp.setContentType("application/json");
                     repResult.put("status", ResponseCode.CHANGED);
                     resp.setStatus(HttpServletResponse.SC_OK);
