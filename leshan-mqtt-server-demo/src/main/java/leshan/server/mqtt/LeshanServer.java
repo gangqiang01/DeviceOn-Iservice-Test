@@ -169,6 +169,8 @@ public class LeshanServer implements LwM2mServer {
     public static ConcurrentHashMap<String, Boolean> profileMap= new ConcurrentHashMap<String, Boolean>();
     public static ConcurrentHashMap<String, Boolean> bspMap= new ConcurrentHashMap<String, Boolean>();
     private ArrayBlockingQueue<DeviceOnProfileContext> profileQueue = null;
+    private ArrayBlockingQueue<DeviceOnProfileContext> batchExecQueue = null;
+    private ExecutorService batchExecExecutor = null;
     private ExecutorService profileExecutor = null;
     private Semaphore profileSemaphore = null;
 
@@ -182,6 +184,107 @@ public class LeshanServer implements LwM2mServer {
     private ArrayBlockingQueue<PluginsBatchScheduleContext>  pluginsbatchScheduleQueue =null;
     public ArrayBlockingQueue<PluginsBatchScheduleContext> getPluginsbatchScheduleQueue(){
         return pluginsbatchScheduleQueue;
+    }
+
+    //deviceon batch exec sync value
+    public ArrayBlockingQueue<DeviceOnProfileContext> getDeviceOnBatchExecQueue(){
+        return batchExecQueue;
+    }
+    protected DeviceOnProfileContext getDeviceOnBatchExecContext(){
+        DeviceOnProfileContext batchExecContext;
+        try {
+            batchExecContext = batchExecQueue.take();
+            return batchExecContext;
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+    // device ota|| system setting
+    public void batchExec(){
+        Thread t = new Thread(new Runnable() {
+            public void run() {
+                while (true) {
+                    final DeviceOnProfileContext deviceOnProfileContext = getDeviceOnBatchExecContext();
+                    while(deviceOnProfileContext != null) {
+                        batchExecExecutor.execute(new Runnable() {
+                            public void run() {// other threads
+                            try {
+                                doDeviceOnBatchExec(deviceOnProfileContext);
+                            } catch (Throwable t) {
+                                t.printStackTrace();
+                            }
+                            }
+                        });
+                        break;
+                    }
+                }
+            }
+        });
+        t.start();
+    }
+    protected  void doDeviceOnBatchExec(DeviceOnProfileContext deviceOnProfileContext){
+        LOG.info("doDeviceOnBatchExecContext() context="+ deviceOnProfileContext.toString());
+
+        String deviceId = deviceOnProfileContext.getDeviceId();
+        String dpName = deviceOnProfileContext.getTaskName();
+        String profileVersion = deviceOnProfileContext.getProfileVersion();
+        String content = deviceOnProfileContext.getContent();
+        String target = deviceOnProfileContext.getTarget();
+        String extraInfo = deviceOnProfileContext.getExtraInfo();
+        Client client = this.getClientRegistry().get(deviceId);
+        LwM2mResponse cResponse = null;
+        String errorMsg = "", errorInfo="";
+        if(client== null|| client.getIsOnline() == false){
+            LOG.info("[doDeviceOnBatchExec]client is null or offline , devId="+deviceId);
+            sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL,  OtaCode.ERROR_REQUEST_TIMEOUT ,target, "", String.valueOf(new Date().getTime()),extraInfo, "2", "");
+            return;
+        }
+        if(client != null){
+            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
+            try{
+                cResponse =  this.send(client, new WriteRequest(target,
+                        new LwM2mResource(rscId, Value.newStringValue(content)), ContentFormat.TEXT, true));
+            }catch (Exception e){
+                LOG.error("[doDeviceOnBatchExec]send mqtt msg  error: "+ e.getMessage());
+                sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL,  OtaCode.ERROR_REQUEST_TIMEOUT ,target, "", String.valueOf(new Date().getTime()),extraInfo, "2", "");
+                return;
+            }
+
+            int errorCode = OtaCode.NO_ERROR;
+            if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
+                sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.PROFILE_SETTING_STATUS_SUCCESS, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "", "");
+                LOG.info("[doDeviceOnBatchExec]send mqtt msg success, devId="+deviceId);
+            }else{
+                if (cResponse == null) {
+                    errorCode = OtaCode.ERROR_EXEC_ERROR;
+                    LOG.error("[doDeviceOnBatchExec]error: response null , devId="+deviceId);
+                }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
+                    errorCode = OtaCode.NOT_SUPPORT;
+                    LOG.error("[doDeviceOnBatchExec] error: get fail resp not support, devId="+deviceId+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
+                }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
+                    if(cResponse.getErrmsg().equals("Request Timeout")){
+                        errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                    }else{
+                        errorCode =  OtaCode.ERROR_EXEC_ERROR;
+                    }
+                    LOG.error("[doDeviceOnBatchExec]error: get fail request timeout, devId="+deviceId+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
+                }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
+                    errorCode =  OtaCode.ERROR_EXEC_ERROR;
+                    LOG.error("[doDeviceOnBatchExec]error: agent exec error, devId="+deviceId+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
+                }else{
+                    errorCode = OtaCode.ERROR_EXEC_ERROR;
+                    // it is sure fail, so update status to fail
+                    LOG.error("[doDeviceOnBatchExec] error: get fail resp , devId="+deviceId+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
+                }
+
+                sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "2", "");
+                LOG.error("[doDeviceOnBatchExec]send mqtt msg error , dpName="+dpName+"**error:"+ cResponse.toString());
+
+            }
+        }else{
+            LOG.error("Client null");
+        }
     }
 
     protected DeviceOnProfileContext getDeviceOnProfileContext(){
@@ -1901,6 +2004,16 @@ public class LeshanServer implements LwM2mServer {
                         Executors.defaultThreadFactory(),
                         new ThreadPoolExecutor.DiscardPolicy());
         profileSemaphore = new Semaphore(appInstThreads);
+        batchExecQueue = new ArrayBlockingQueue<DeviceOnProfileContext>(appInstQueue);
+        batchExecExecutor=
+                new ThreadPoolExecutor(
+                        appInstThreads+1,
+                        appInstThreads+1,
+                        3,
+                        TimeUnit.SECONDS,
+                        new LinkedBlockingQueue<Runnable>(10000),
+                        Executors.defaultThreadFactory(),
+                        new ThreadPoolExecutor.DiscardPolicy());
     }
 
     /**

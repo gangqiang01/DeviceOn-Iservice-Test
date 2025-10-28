@@ -10,6 +10,7 @@ import org.apache.commons.lang.StringUtils;
 import org.eclipse.leshan.ResponseCode;
 import org.eclipse.leshan.server.LwM2mServer;
 import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
+import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.standalone.utils.DeployContext;
 import org.eclipse.leshan.standalone.utils.DeviceOnProfileContext;
 import org.eclipse.leshan.standalone.utils.ParseRequestBody;
@@ -203,12 +204,22 @@ public class DeviceOnServlet  extends CommonServlet{
                     deviceOnProfileContext.setContent(value);
                     deviceOnProfileContext.setProfileVersion(profileVersion);
                     if (server instanceof LeshanServer) {
-                        boolean installRet = ((LeshanServer) server).getDeviceOnProfileQueue().offer(deviceOnProfileContext);
-                        if (installRet) {
-                            LeshanServer.profileMap.put(String.format("%s%s",deviceId, taskname), true);
+
+                        //批量同步消息
+                        if(target.equals(StatusType.START_MDNS)|| target.equals(StatusType.STOP_MDNS)){
+                            boolean installRet = ((LeshanServer) server).getDeviceOnBatchExecQueue().offer(deviceOnProfileContext);
+                            if(installRet == false){
+                                LOG.error("Device on batch exec error: queue offer() fail, clientId=" + deviceId);
+                            }
                         }else{
-                            LOG.error("Profile ota error: queue offer() fail, clientId=" + deviceId);
+                            boolean installRet = ((LeshanServer) server).getDeviceOnProfileQueue().offer(deviceOnProfileContext);
+                            if (installRet) {
+                                LeshanServer.profileMap.put(String.format("%s%s",deviceId, taskname), true);
+                            }else{
+                                LOG.error("Profile ota error: queue offer() fail, clientId=" + deviceId);
+                            }
                         }
+
                     }else {
                         LOG.error("[post_1_profile ota] thread:server type unknown");
                     }
@@ -216,13 +227,6 @@ public class DeviceOnServlet  extends CommonServlet{
             }
         });
         otaTh.start();
-
-        try{
-            Thread.sleep(3000);
-
-        }catch (Exception e){
-            e.printStackTrace();
-        }
         JSONObject repResult = new JSONObject();
         repResult.put("status", ResponseCode.CHANGED);
         resp.setStatus(HttpServletResponse.SC_OK);

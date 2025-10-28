@@ -308,6 +308,16 @@ public class Client {
     public void setLat(String lat) {
         this.lat = lat;
     }
+
+    private boolean autoRegister;
+    public Boolean getAutoRegister() {
+        return autoRegister;
+    }
+
+    public void setAutoRegister(Boolean autoRegister) {
+        this.autoRegister = autoRegister;
+    }
+
     public Client(String registrationId, String endpoint, InetAddress address, int port,
                   InetSocketAddress registrationEndpointAddress) {
         this(registrationId, endpoint, address, port, null, null, null, null, null, registrationEndpointAddress);

@@ -168,7 +168,7 @@ public class AMQPSender {
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
         amqpExchange.send(event_trend_notice, msg);
     }
-    //deviceon  agent report msg to DO
+
     public static void sendEmqpEventMsg(
             String endpoint,
             String devname,
@@ -199,6 +199,43 @@ public class AMQPSender {
             String lat,
             String spsDeviceOwner,
             String mac){
+        sendEmqpEventMsg(
+                endpoint, devname, type, content,appname, eventType, tz, tc, targetName,
+                value, agentVersion, sign, batSdkInfo, isRecoverOnline, manufacturer, serialNumber, cpuMode, bios, ip, os, boardname,osInfo,
+                spsVer, bspProp, onlineMode,lng, lat, spsDeviceOwner, mac, null);
+    }
+    //deviceon  agent report msg to DO
+    public static void sendEmqpEventMsg(
+            String endpoint,
+            String devname,
+            int type,
+            String content,
+            String appname,
+            String eventType,
+            String tz,
+            String tc,
+            String targetName,
+            String value,
+            String agentVersion,
+            String sign,
+            String batSdkInfo,
+            boolean isRecoverOnline,
+            String manufacturer,
+            String serialNumber,
+            String cpuMode,
+            String bios,
+            String ip,
+            String os,
+            String boardname,
+            String osInfo,
+            String spsVer,
+            String bspProp,
+            String onlineMode,
+            String lng,
+            String lat,
+            String spsDeviceOwner,
+            String mac,
+            Boolean autoRegister){
 //        switch appname to category
         int category = 4;
         switch (appname){
@@ -273,6 +310,7 @@ public class AMQPSender {
         json.put("latitude", lat);
         json.put("spsDeviceOwner", spsDeviceOwner);
         json.put("mac", mac);
+        json.put("autoRegister", autoRegister);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
@@ -304,7 +342,8 @@ public class AMQPSender {
             String bspProp,
             String onlineMode,
             String spsDeviceOwner,
-            String mac){
+            String mac,
+            boolean autoRegister){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
@@ -329,6 +368,7 @@ public class AMQPSender {
         json.put("bspProp", bspProp);
         json.put("spsDeviceOwner", spsDeviceOwner);
         json.put("mac", mac);
+        json.put("autoRegister", autoRegister);
         if(battery!= null&& battery.equals("true")){
             json.put("battery", true);
         }else{

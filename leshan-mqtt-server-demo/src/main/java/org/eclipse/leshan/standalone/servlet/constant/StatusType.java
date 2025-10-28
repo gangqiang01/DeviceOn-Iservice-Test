@@ -133,6 +133,8 @@ public class StatusType {
 //    deviceon target
     static public final String DEVICEON_SYSTEMSETTING = "/5/1/20";
     static public final String CANCEL_DEVICEON_SYSTEMSETTING = "/5/1/21";
+     static public final String START_MDNS = "/40001/0/27028";
+     static public final String STOP_MDNS = "/40001/0/27029";
 
 
     static public final String DEVICEON_SET_DETECT_PORT = "/40001/0/27027";

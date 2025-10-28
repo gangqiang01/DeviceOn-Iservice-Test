@@ -120,6 +120,7 @@ public class LeshanStandalone {
         lwServer.schedulePluginsSetup();
         lwServer.scheduleProfile();
         lwServer.scheduleDeployBsp();
+        lwServer.batchExec();
     }
     public void initDB(String username, String passwd){
 
