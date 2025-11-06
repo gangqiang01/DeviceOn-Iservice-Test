@@ -206,6 +206,14 @@ public class Client {
     public void setBattery(String battery){
         this.battery = battery;
     }
+
+    private String osVersion;
+    public String getOsVersion(){
+        return this.osVersion;
+    }
+    public void setOsVersion(String osVersion){
+        this.osVersion = osVersion;
+    }
     private String extra;
     public String getExtra() {
         return extra;

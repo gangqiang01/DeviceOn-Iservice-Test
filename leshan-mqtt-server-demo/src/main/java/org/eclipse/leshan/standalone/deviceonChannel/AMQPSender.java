@@ -202,7 +202,7 @@ public class AMQPSender {
         sendEmqpEventMsg(
                 endpoint, devname, type, content,appname, eventType, tz, tc, targetName,
                 value, agentVersion, sign, batSdkInfo, isRecoverOnline, manufacturer, serialNumber, cpuMode, bios, ip, os, boardname,osInfo,
-                spsVer, bspProp, onlineMode,lng, lat, spsDeviceOwner, mac, null);
+                spsVer, bspProp, onlineMode,lng, lat, spsDeviceOwner, mac, null, null);
     }
     //deviceon  agent report msg to DO
     public static void sendEmqpEventMsg(
@@ -235,7 +235,8 @@ public class AMQPSender {
             String lat,
             String spsDeviceOwner,
             String mac,
-            Boolean autoRegister){
+            Boolean autoRegister,
+            String osVersion){
 //        switch appname to category
         int category = 4;
         switch (appname){
@@ -311,6 +312,7 @@ public class AMQPSender {
         json.put("spsDeviceOwner", spsDeviceOwner);
         json.put("mac", mac);
         json.put("autoRegister", autoRegister);
+        json.put("osVersion", osVersion);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
