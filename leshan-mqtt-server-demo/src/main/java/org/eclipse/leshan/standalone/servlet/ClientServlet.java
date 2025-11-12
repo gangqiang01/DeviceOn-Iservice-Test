@@ -6363,11 +6363,10 @@ public class ClientServlet extends CommonServlet {
                 return;
             }else{
                 //for device return error code, agent return 5.0 "errorCode"
-
                 try{
                     code = Integer.valueOf(cResponse.getErrmsg());
                 }catch(Exception e){
-                    e.printStackTrace();
+                    LOG.error(String.format("%s is not code, skip...", cResponse.getErrmsg()));
                 }
                 JSONObject repResult = new JSONObject();
                 repResult.put("status", ResponseCode.BAD_REQUEST);

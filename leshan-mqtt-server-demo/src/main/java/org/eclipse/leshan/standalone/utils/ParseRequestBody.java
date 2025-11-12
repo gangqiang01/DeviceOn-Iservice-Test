@@ -82,7 +82,7 @@ public class ParseRequestBody {
         }else{
             if(req.getMethod().equals("GET")){
                 String queryString = this.req.getQueryString();
-                if(queryString != null|| !queryString.equals("")){
+                if(!StringUtils.isEmpty(queryString)){
                     JSONObject json = splitString(queryString);
                     this.jsonContent  = json.toString();
                     if(json.containsKey(rParameters)){
