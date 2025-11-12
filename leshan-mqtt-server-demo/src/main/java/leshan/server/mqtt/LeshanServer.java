@@ -253,7 +253,7 @@ public class LeshanServer implements LwM2mServer {
 
             int errorCode = OtaCode.NO_ERROR;
             if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
-                sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.PROFILE_SETTING_STATUS_SUCCESS, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "", "");
+                sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "", "");
                 LOG.info("[doDeviceOnBatchExec]send mqtt msg success, devId="+deviceId);
             }else{
                 if (cResponse == null) {
