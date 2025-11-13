@@ -6322,7 +6322,7 @@ public class ClientServlet extends CommonServlet {
     }
 
     private void processDeviceResponse(HttpServletResponse resp, LwM2mResponse cResponse, String type) throws IOException {
-        LOG.info("code:"+cResponse.getCode()+", msg:"+cResponse.getErrmsg());
+//        LOG.info("code:"+cResponse.getCode()+", msg:"+cResponse.getErrmsg());
         String response = null;
         int code = -10000;
 //        LOG.info(cResponse.getCode().toString());

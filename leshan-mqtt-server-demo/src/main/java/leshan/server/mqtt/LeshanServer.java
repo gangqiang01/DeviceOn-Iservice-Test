@@ -295,12 +295,11 @@ public class LeshanServer implements LwM2mServer {
                     LOG.error("[doDeviceOnBatchExec] error: get fail resp , devId="+deviceId+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
                 }
                 if(target.equals(StatusType.START_MDNS)|| target.equals(StatusType.STOP_MDNS)){
-                    sendDeviceProxyStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, client.getTz(), String.valueOf(new Date().getTime()), "", enrollCode);
+                    sendDeviceProxyStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, client.getTz(), String.valueOf(new Date().getTime()), cResponse.getErrmsg(), enrollCode);
                 }else {
-                    sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "2", "");
+                    sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "", cResponse.getErrmsg());
                 }
                 LOG.error("[doDeviceOnBatchExec]send mqtt msg error , dpName="+dpName+"**error:"+ cResponse.toString());
-
             }
         }else{
             LOG.error("Client null");
