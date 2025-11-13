@@ -350,7 +350,7 @@ public class RegisterResource extends MQTTResource {
                     client.setLng(lng);
                 }
                 client.setBattery(battery);
-                client.setOs(osVersion);
+                client.setOsVersion(osVersion);
                 client.setAgentVersion(agentVersion);
                 client.setSign(sign);
                 client.setBatsdkinfo(batsdkinfo);
