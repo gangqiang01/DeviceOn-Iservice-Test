@@ -242,7 +242,7 @@ public class LeshanServer implements LwM2mServer {
         if(client== null|| client.getIsOnline() == false){
             LOG.info("[doDeviceOnBatchExec]client is null or offline , devId="+deviceId);
             if(target.equals(StatusType.START_MDNS)|| target.equals(StatusType.STOP_MDNS)){
-                sendDeviceProxyStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, "", String.valueOf(new Date().getTime()), "Device is offline", enrollCode);
+                sendDeviceProxyStatusMsg(deviceId,dpName,  OtaCode.PROFILE_SETTING_STATUS_FAIL, "", String.valueOf(new Date().getTime()), "Device is offline", enrollCode);
             }else{
                 sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL,  OtaCode.ERROR_REQUEST_TIMEOUT ,target, "", String.valueOf(new Date().getTime()),extraInfo, "", "Device is offline");
             }
@@ -256,7 +256,7 @@ public class LeshanServer implements LwM2mServer {
             }catch (Exception e){
                 LOG.error("[doDeviceOnBatchExec]send mqtt msg  error: "+ e.getMessage());
                 if(target.equals(StatusType.START_MDNS)|| target.equals(StatusType.STOP_MDNS)){
-                    sendDeviceProxyStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, "", String.valueOf(new Date().getTime()), "Send mqtt msg  error", enrollCode);
+                    sendDeviceProxyStatusMsg(deviceId,dpName, OtaCode.PROFILE_SETTING_STATUS_FAIL, "", String.valueOf(new Date().getTime()), "Send mqtt msg  error", enrollCode);
                 }else {
                     sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, OtaCode.ERROR_REQUEST_TIMEOUT, target, "", String.valueOf(new Date().getTime()), extraInfo, "", "Send mqtt msg  error");
                 }
@@ -266,7 +266,7 @@ public class LeshanServer implements LwM2mServer {
             int errorCode = OtaCode.NO_ERROR;
             if (cResponse != null&& cResponse.getCode() == ResponseCode.CHANGED) {
                 if(target.equals(StatusType.START_MDNS)|| target.equals(StatusType.STOP_MDNS)){
-                    sendDeviceProxyStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_SUCCESS, client.getTz(), String.valueOf(new Date().getTime()), "", enrollCode);
+                    sendDeviceProxyStatusMsg(deviceId,dpName, OtaCode.PROFILE_SETTING_STATUS_SUCCESS, client.getTz(), String.valueOf(new Date().getTime()), "", enrollCode);
                 }else {
                     sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "", "");
                 }
@@ -295,7 +295,7 @@ public class LeshanServer implements LwM2mServer {
                     LOG.error("[doDeviceOnBatchExec] error: get fail resp , devId="+deviceId+"##errorCode:"+errorCode+"##errorMsg:"+cResponse.getErrmsg());
                 }
                 if(target.equals(StatusType.START_MDNS)|| target.equals(StatusType.STOP_MDNS)){
-                    sendDeviceProxyStatusMsg(deviceId, OtaCode.PROFILE_SETTING_STATUS_FAIL, client.getTz(), String.valueOf(new Date().getTime()), cResponse.getErrmsg(), enrollCode);
+                    sendDeviceProxyStatusMsg(deviceId,dpName, OtaCode.PROFILE_SETTING_STATUS_FAIL, client.getTz(), String.valueOf(new Date().getTime()), cResponse.getErrmsg(), enrollCode);
                 }else {
                     sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()),extraInfo, "", cResponse.getErrmsg());
                 }

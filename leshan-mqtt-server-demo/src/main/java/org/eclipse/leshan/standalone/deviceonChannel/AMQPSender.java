@@ -20,11 +20,12 @@ import static org.eclipse.leshan.standalone.deviceonChannel.MessageBuilder.*;
 public class AMQPSender {
     private static final Logger LOG = LoggerFactory.getLogger(AMQPSender.class);
 
-    public static void sendDeviceProxyStatusMsg(String endpoint, int status, String tz, String tc,  String errorInfo, String enrollCode){
+    public static void sendDeviceProxyStatusMsg(String endpoint, String taskname, int status, String tz, String tc,  String errorInfo, String enrollCode){
         //report deviceon
 
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
+        json.put("taskname", taskname);
         json.put("status", status);
         json.put("tz",tz);
         json.put("tc", tc);
