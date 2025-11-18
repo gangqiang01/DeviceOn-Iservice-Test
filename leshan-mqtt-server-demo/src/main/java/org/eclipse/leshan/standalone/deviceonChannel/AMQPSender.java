@@ -363,7 +363,8 @@ public class AMQPSender {
             String onlineMode,
             String spsDeviceOwner,
             String mac,
-            boolean autoRegister){
+            boolean autoRegister,
+            String osVersion){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
@@ -389,6 +390,7 @@ public class AMQPSender {
         json.put("spsDeviceOwner", spsDeviceOwner);
         json.put("mac", mac);
         json.put("autoRegister", autoRegister);
+        json.put("osVersion", osVersion);
         if(battery!= null&& battery.equals("true")){
             json.put("battery", true);
         }else{

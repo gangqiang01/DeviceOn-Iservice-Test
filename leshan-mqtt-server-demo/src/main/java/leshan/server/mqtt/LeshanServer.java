@@ -236,8 +236,14 @@ public class LeshanServer implements LwM2mServer {
         LwM2mResponse cResponse = null;
         String errorMsg = "", errorInfo="", enrollCode = "";
         if(target.equals(StatusType.START_MDNS)|| target.equals(StatusType.STOP_MDNS)){
-            JSONObject json = JSONObject.fromObject(content);
-            enrollCode = json.getString("enroll-code");
+            if(!StringUtils.isEmpty(content)){
+                try{
+                    JSONObject json = JSONObject.fromObject(content);
+                    enrollCode = json.getString("enroll-code");
+                }catch (Exception e){
+                    LOG.error("parse value error: {}", e.getMessage());
+                }
+            }
         }
         if(client== null|| client.getIsOnline() == false){
             LOG.info("[doDeviceOnBatchExec]client is null or offline , devId="+deviceId);
