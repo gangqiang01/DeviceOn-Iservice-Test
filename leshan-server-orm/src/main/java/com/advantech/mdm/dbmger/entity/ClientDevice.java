@@ -58,7 +58,13 @@ public class ClientDevice implements java.io.Serializable {
     public void setIthingsEnable(String ithingsEnable){
         this.ithingsEnable = ithingsEnable;
     }
-
+    private String ibmcId;
+    public String getIbmcId() {
+        return this.ibmcId;
+    }
+    public void setIbmcId(String ibmcId) {
+        this.ibmcId = ibmcId;
+    }
 
     private String signInfo;
     public String getSignInfo(){

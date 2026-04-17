@@ -7,8 +7,10 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.*;
 
+import leshan.server.mqtt.impl.SimpleMqttClient;
 import org.eclipse.leshan.standalone.utils.DESUtil;
 import org.eclipse.leshan.standalone.utils.DeployContext;
+import org.eclipse.leshan.util.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,6 +28,7 @@ public class MqttV3MessageReceiver implements MqttCallbackExtended {
 	private static final int QOS = 1;
 	private static final Logger LOG = LoggerFactory.getLogger(MqttV3MessageReceiver.class);
 	private static ConcurrentHashMap<Long, AbstractRequestObserver> requestObservers = new ConcurrentHashMap();
+	private static ConcurrentHashMap<String, SimpleMqttClient> simpleRequestObservers = new ConcurrentHashMap();
 //	private static ScheduledThreadPoolExecutor executor =
 //			new ScheduledThreadPoolExecutor(Runtime.getRuntime().availableProcessors()*2);
 
@@ -108,6 +111,10 @@ public class MqttV3MessageReceiver implements MqttCallbackExtended {
 				.append("/#");
 
 		mqttClient.subscribe(sb.toString(), QOS);
+		mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.AgentResponseType, QOS);
+		mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.HeartbeatType, QOS);
+		mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.AgentWillMessageType, QOS);
+		mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.AgentInfoAckType, QOS);
 
 		//TODO
 	}
@@ -116,6 +123,28 @@ public class MqttV3MessageReceiver implements MqttCallbackExtended {
 		//LOG.info("MSG { "+topic + " ["+message.toString()+"]}");
 		try {
 			String content = new String(message.getPayload(), "UTF-8");
+			if(topic.startsWith(SimpleMqttClient.SubscribeBaseTopic)){
+				if(topic.endsWith(SimpleMqttClient.AgentResponseType)){
+					LOG.info("responce MSG { "+topic + " ["+content+"]}");
+					String msgId = SimpleMqttClient.getMsgId(content);
+					if(!StringUtils.isEmpty(msgId)){
+						SimpleMqttClient simpleMqttClient = simpleRequestObservers.get(msgId);
+						if(simpleMqttClient != null){
+							simpleMqttClient.onResponse(content);
+						}
+					}
+				} else if (topic.endsWith(SimpleMqttClient.AgentWillMessageType)) {
+					LOG.info("IBMC willmessage:" + content);
+					SimpleMqttClient.setWillMessage(topic);
+				} else if (topic.endsWith(SimpleMqttClient.AgentInfoAckType)) {
+					LOG.info("IBMC first connect msg:" + content);
+					SimpleMqttClient.setHeartBeat(topic);
+				}else if (topic.endsWith(SimpleMqttClient.HeartbeatType)) {
+//					LOG.info("IBMC heabeat msg:" + content);
+					SimpleMqttClient.setHeartBeat(topic);
+				}
+				return;
+			}
 			MqttMessage decryptedStr = new MqttMessage(DESUtil.decrypt(content).getBytes("UTF-8"));
 			if(topic.indexOf("POST/hb") == -1){
 				LOG.info("MSG { "+topic + " ["+decryptedStr.toString()+"]}");
@@ -238,6 +267,19 @@ public class MqttV3MessageReceiver implements MqttCallbackExtended {
 	
 	public AbstractRequestObserver getRequest(Long messageID) {
 		return requestObservers.get(messageID);
+	}
+
+	public void addSimpleRequest(String messageID,
+						   SimpleMqttClient requestObserver) {
+		simpleRequestObservers.put(messageID, requestObserver);
+	}
+
+	public void removeSimpleRequest(String messageID) {
+		simpleRequestObservers.remove(messageID);
+	}
+
+	public SimpleMqttClient getSimpleRequest(String messageID) {
+		return simpleRequestObservers.get(messageID);
 	}
 	
 	public MQTTWrapper getMqttClinet() {

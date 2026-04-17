@@ -295,6 +295,46 @@ public class Client {
     public void setSoftwarestatus(long softwarestatus) {
         this.softwarestatus = softwarestatus;
     }
+    private String ibmcId;
+    public String getIbmcId() {
+        return this.ibmcId;
+    }
+
+    public void setIbmcId(String ibmcId) {
+        this.ibmcId = ibmcId;
+    }
+    private String  ibmcVersion;
+    public String getIbmcVersion() {
+        return this.ibmcVersion;
+    }
+
+    public void setIbmcVersion(String ibmcVersion) {
+        this.ibmcVersion = ibmcVersion;
+    }
+    private String ipType;
+    public String getIpType() {
+        return this.ipType;
+    }
+
+    public void setIpType(String ipType) {
+        this.ipType = ipType;
+    }
+    private String ibmcIp;
+    public String getIbmcIp() {
+        return this.ibmcIp;
+    }
+
+    public void setIbmcIp(String ibmcIp) {
+        this.ibmcIp = ibmcIp;
+    }
+    private String ibmcIpType;
+    public String getIbmcIpType() {
+        return this.ibmcIpType;
+    }
+
+    public void setIbmcIpType(String ibmcIpType) {
+        this.ibmcIpType = ibmcIpType;
+    }
 
     public static long getDefaultLifetimeInSec() {
         return DEFAULT_LIFETIME_IN_SEC;

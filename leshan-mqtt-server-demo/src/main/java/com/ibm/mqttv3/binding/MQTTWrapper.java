@@ -162,6 +162,52 @@ public class MQTTWrapper {
             me.printStackTrace();
 		}
 	}
+	public void unSubscribe(String topic) {
+		try {
+			LOG.info("unSubscribe to :: "+ topic);
+			mqttClient.unsubscribe(topic);
+		} catch (MqttException me) {
+			LOG.error("reason "+me.getReasonCode());
+			LOG.error("msg "+me.getMessage());
+			LOG.error("loc "+me.getLocalizedMessage());
+			LOG.error("cause "+me.getCause());
+			LOG.error("excep "+me);
+			me.printStackTrace();
+		}
+	}
+	public void unSubscribe(String[] topics) {
+		try {
+			for(int i = 0; i < topics.length; i++) {
+				LOG.info("unSubscribe to :: "+topics[i]);
+			}
+			mqttClient.unsubscribe(topics);
+		} catch (MqttException me) {
+			LOG.error("reason "+me.getReasonCode());
+			LOG.error("msg "+me.getMessage());
+			LOG.error("loc "+me.getLocalizedMessage());
+			LOG.error("cause "+me.getCause());
+			LOG.error("excep "+me);
+			me.printStackTrace();
+		}
+	}
+
+	public void simplePublish(String topic, String content) {
+		try {
+			MqttMessage message = new MqttMessage(content.getBytes());
+			message.setQos(QOS);
+			if(topic.indexOf(Request.RESPONSE_TOPIC_STARTER) == -1){
+				LOG.info("publish :: {"+topic+" ["+content+" ]}");
+			}
+			mqttClient.publish(topic, message);
+		} catch (MqttException me) {
+			LOG.error("reason "+me.getReasonCode());
+			LOG.error("msg "+me.getMessage());
+			LOG.error("loc "+me.getLocalizedMessage());
+			LOG.error("cause "+me.getCause());
+			LOG.error("excep "+me);
+			me.printStackTrace();
+		}
+	}
 	
 	public void publish(String topic, String content) {
 		String encryptedStr = DESUtil.encrypt(content);

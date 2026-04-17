@@ -31,6 +31,7 @@ package leshan.standalone;
 
 import java.io.*;
 import java.net.InetSocketAddress;
+import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.TimeoutException;
 
@@ -47,10 +48,7 @@ import org.eclipse.leshan.standalone.deviceonChannel.AMQPServer;
 import org.eclipse.leshan.standalone.grpcImpl.GrpcServer;
 import org.eclipse.leshan.standalone.servlet.*;
 import org.eclipse.leshan.standalone.truelicense.VerifyLicense;
-import org.eclipse.leshan.standalone.utils.FileUtil;
-import org.eclipse.leshan.standalone.utils.SystemUtil;
-import org.eclipse.leshan.standalone.utils.VerifyEnsaasLicense;
-import org.eclipse.leshan.standalone.utils.VerifyWpLicense;
+import org.eclipse.leshan.standalone.utils.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -112,15 +110,12 @@ public class LeshanStandalone {
     	lwServer = new LeshanServer(serverId, applicationID);
     	lwServer.start();
     	lwServer.scheduleInstallApk();
-//    	lwServer.scheduleWorkorder();
-//    	lwServer.scheduleExec();
-//    	lwServer.scheduleDeployFile();
-//    	lwServer.scheduleSolutionApp();
     	//device on
         lwServer.schedulePluginsSetup();
         lwServer.scheduleProfile();
         lwServer.scheduleDeployBsp();
         lwServer.batchExec();
+        lwServer.batchSimpleMqtt();
     }
     public void initDB(String username, String passwd){
 
@@ -190,6 +185,11 @@ public class LeshanStandalone {
      * Based on the enviroment setting start MQTT or COAP binding
      */
     public void start() {
+//        List<String> result2 = ibmcUtils.getBootOrderList("FE1300400125AD0707000000F9FFFFFFFE0102FFFFFFFFFFFFFFFFFFFFFFFFFF554546493A2055534220322E3020466C617368204469736B20302E30302C2050554546493A204275696C742D696E20454649205368656C6C00FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF");
+//        System.out.println(result2.toString());
+//        for (String device : result2) {
+//            System.out.println(device+",");
+//        }
         startAMQPServer();
         //start amqp server
         this.startMQTTServer();

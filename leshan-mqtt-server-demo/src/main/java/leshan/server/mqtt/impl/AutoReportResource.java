@@ -101,6 +101,7 @@ public class AutoReportResource  extends MQTTResource {
                         return;
                     }
                     //type 0: info, 1: error, 2: warning
+                    // appname=category, type = level, content=detail,pid=value,funcId = eventType
                     if(appName.equals("software") || appName.equals("hardware")){
                         String devname = clientDevice.getDevName();
                         //report deviceon event

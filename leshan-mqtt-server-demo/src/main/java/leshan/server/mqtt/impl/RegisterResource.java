@@ -94,6 +94,11 @@ public class RegisterResource extends MQTTResource {
     private static final String QUERY_PARAM_MAC = "mac=";
     private static final String QUERY_PARAM_OS_VERSION = "os_version=";
     private static final String QUERY_AUTO_REGISTER = "auto_register=";
+    private static final String QUERY_PARAM_IP_TYPE = "ip_type=";
+    private static final String QUERY_PARAM_IBMC_ID = "ibmc_id=";
+    private static final String QUERY_PARAM_IBMC_IP = "ibmc_ip=";
+    private static final String QUERY_PARAM_IBMC_IP_TYPE = "ibmc_ip_type=";
+    private static final String QUERY_PARAM_IBMC_VERSION = "ibmc_version=";
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
 //    { LWM/S/adv/56781/ei-server/POST/rd [3 C4:00:AD:9E:5C:A3 ei-device ep=C4:00:AD:9E:5C:A3&ip=172.22.132.144&devnm=DESKTOP-07IABBO&os=windows&bdnm=POC-421-11B00D-CA&lt=86400&isbind=false&tc=1693216687494&tz=UTC+08:00&iotkey=XXXXXX&location=XXXXXX&its_en=false&lng=&lat=&tenantId=XXXXXX&mode=XXXXXX&bat=false&src=conf&agent_ver=1.5.0&signInfo=windows&batsdkinfo={"batsdkname":"IPS540H","batsdkversion":"1.0.6"}
     public static final String RESOURCE_NAME = "rd";
@@ -181,7 +186,12 @@ public class RegisterResource extends MQTTResource {
         String isbind = null, tc = null, tz = null;
         String ithingsEnable = null, battery = null, resource = null, agentVersion = null, sign = null,
                 batsdkinfo = null, lng = null, lat = null, menufacturer=null, snumber=null, cpuMode=null, bios=null,
-                osInfo=null, spsVer=null, bspProp = null, connType=null, deviceOwner = null, mac=null, autoRegister=null, osVersion=null;
+                osInfo=null, spsVer=null, bspProp = null, connType=null, deviceOwner = null, mac=null, autoRegister=null, osVersion=null,
+                ibmcId= null,
+                ibmcVersion=null,
+                ipType=null,
+                ibmcIp=null,
+                ibmcIpType=null;;
         try {
 
             for (String param : getParameters(request)) {
@@ -269,6 +279,16 @@ public class RegisterResource extends MQTTResource {
                     autoRegister = param.substring(14);
                 }else if(param.startsWith(QUERY_PARAM_OS_VERSION)){
                     osVersion = param.substring(11);
+                }else if(param.startsWith(QUERY_PARAM_IP_TYPE)){
+                    ipType = param.substring(8);
+                }else if(param.startsWith(QUERY_PARAM_IBMC_ID)){
+                    ibmcId = param.substring(8);
+                }else if(param.startsWith(QUERY_PARAM_IBMC_IP)){
+                    ibmcIp = param.substring(8);
+                }else if(param.startsWith(QUERY_PARAM_IBMC_VERSION)){
+                    ibmcVersion = param.substring(13);
+                }else if(param.startsWith(QUERY_PARAM_IBMC_IP_TYPE)){
+                    ibmcIpType = param.substring(13);
                 }
             }
 
@@ -364,6 +384,22 @@ public class RegisterResource extends MQTTResource {
                 client.setConnType(connType);
                 client.setDeviceOwner(deviceOwner);
 //                LOG.info("New registered client: {}", client);
+                if(!StringUtils.isEmpty(ibmcId)){
+                    client.setIbmcId(ibmcId);
+                }
+                if(!StringUtils.isEmpty(ibmcVersion)){
+                    client.setIbmcVersion(ibmcVersion);
+                }
+                if(!StringUtils.isEmpty(ibmcIp)){
+                    client.setIbmcIp(ibmcIp);
+                }
+                if(!StringUtils.isEmpty(ibmcIpType)){
+                    client.setIbmcIpType(ibmcIpType);
+                }
+                if(!StringUtils.isEmpty(ipType)){
+                    client.setIpType(ipType);
+                }
+
                 ret = clientRegistry.registerClient(client);
 
                 if(ret == true) {

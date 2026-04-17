@@ -144,6 +144,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         device.setIsBind(client.getIsBind());
         device.setIthingsEnable(client.getIthingEnable());
         device.setTz(client.getTz());
+        device.setIbmcId(client.getIbmcId());
         return device;
     }
 
@@ -229,6 +230,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             deviceCheck.setIsBind(client.getIsBind());
             deviceCheck.setIthingsEnable(client.getIthingEnable());
             deviceCheck.setTz(client.getTz());
+            deviceCheck.setIbmcId(client.getIbmcId());
             if(!devBean.updateClientDevice(deviceCheck)){
                 return false;
             }

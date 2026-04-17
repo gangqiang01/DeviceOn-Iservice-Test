@@ -1,19 +1,22 @@
 package org.eclipse.leshan.standalone.servlet;
 
+import com.advantech.mdm.dbmger.bean.ClientDeviceBean;
+import com.advantech.mdm.dbmger.entity.ClientDevice;
 import com.advantech.mdm.dbmger.entity.DeviceUpgradeStatus;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
+import com.ibm.mqttv3.binding.ResponseError;
 import leshan.server.mqtt.LeshanServer;
+import leshan.server.mqtt.impl.SimpleMqttClient;
+import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
 import org.apache.commons.lang.StringUtils;
 import org.eclipse.leshan.ResponseCode;
 import org.eclipse.leshan.server.LwM2mServer;
 import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
-import org.eclipse.leshan.standalone.utils.DeployContext;
-import org.eclipse.leshan.standalone.utils.DeviceOnProfileContext;
-import org.eclipse.leshan.standalone.utils.ParseRequestBody;
+import org.eclipse.leshan.standalone.utils.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,16 +34,87 @@ import java.util.List;
 public class DeviceOnServlet  extends CommonServlet{
     private static final Logger LOG = LoggerFactory.getLogger(DeviceOnServlet.class);
 
-    private final LwM2mServer server;
+    private final LeshanServer server;
     private final Gson gson;
-    public DeviceOnServlet(LwM2mServer server) {
+    public DeviceOnServlet(LeshanServer server) {
         this.server = server;
         //reporter.start(3, TimeUnit.SECONDS);
         GsonBuilder gsonBuilder = new GsonBuilder();
         gsonBuilder.setDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX");
         this.gson = gsonBuilder.create();
     }
+    private void get_1_bios(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws IOException {
+        String deviceId = parseRequestBody.getReqBodyValue("deviceId");
+        if(StringUtils.isEmpty(deviceId)){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(deviceId);
+        if(clientDevice == null){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Device does not exist")).flush();
+            return;
+        }
+        String ibmcId = clientDevice.getIbmcId();
+        if(StringUtils.isEmpty(ibmcId)){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError(" This device does not have IBMC")).flush();
+            return;
+        }
+        SimpleMqttClient simpleMqttClient = server.getSimpleMqttClient();
+        String topic = simpleMqttClient.buildTopic(simpleMqttClient.AgentActionType, ibmcId);
+        String msgId = simpleMqttClient.buildMsgId();
+        String msg = simpleMqttClient.buildRequestMsg(ibmcId, simpleMqttClient.BIOSAction, msgId, simpleMqttClient.BiosCmd);
+//        simpleMqttClient.subscribe(respTopic, 1);
+        JSONObject response = simpleMqttClient.send(topic, msg, msgId);
+//        simpleMqttClient.unSubscribe(respTopic);
+        if (response.getInt("code") == ResponseCode.CHANGED.ordinal()){
+            String res = response.getString("msg");
+            LOG.info("get bios content:"+res);
+            JSONArray result2 = ibmcUtils.getBootOrderList(res);
+//            JSONObject repResult = new JSONObject();
+//            repResult.put("status", ResponseCode.CHANGED);
+//            repResult.put("data", result2);
+            resp.setStatus(HttpServletResponse.SC_OK);
+            resp.getWriter().println(result2);
+            return;
+        }else{
+            String errorMsg = response.getString("msg");
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError(errorMsg)).flush();
+            return;
+        }
+    }
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String[] path = StringUtils.split(req.getPathInfo(), '/');
+        ParseRequestBody parseRequestBody = new ParseRequestBody(req);
+        int length = 0;
+        if(path == null)
+            length = 0;
+        else
+            length = path.length;
 
+        if (path.length < 1) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Invalid path")).flush();
+            return;
+        }
+        String func = null;
+        switch(length){
+            case 1:
+                func = path[0];
+                if(func.equals("bios")){
+                    get_1_bios(req, resp, parseRequestBody);
+                }
+                break;
+            default:
+                resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path");
+                break;
+        }
+    }
     private void post_1_profile_ota(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         LOG.info("profile enter");
         final String taskname = parseRequestBody.getReqBodyValue("taskname");
@@ -234,6 +308,94 @@ public class DeviceOnServlet  extends CommonServlet{
         return;
     }
 
+    private void post_1_ibmc(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws IOException {
+        final String deviceIdsList = parseRequestBody.getReqBodyValue("deviceIds");
+        final String taskname = parseRequestBody.getReqBodyValue("taskname");
+        final String type = parseRequestBody.getReqBodyValue("type");
+        String value = parseRequestBody.getReqBodyValue("value");
+        if(StringUtils.isEmpty(type)|| StringUtils.isEmpty(taskname)){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
+            return;
+        }
+        final ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+        final SimpleMqttClient simpleMqttClient = server.getSimpleMqttClient();
+
+        int cmdCode = simpleMqttClient.PowerCtrolCmd;
+        String action = "";
+        if(type.equals("turnOn")){
+            action = simpleMqttClient.TurnOnAction;
+        }else if(type.equals("turnOff")){
+            action = simpleMqttClient.TurnOffAction;
+        }else if(type.equals("forceTurnOff")){
+            action = simpleMqttClient.ForceShutDownAction;
+        }else if(type.equals("reset")){
+            action = simpleMqttClient.ResetAction;
+        }else if(type.equals("biosOrder")){
+            cmdCode = simpleMqttClient.BiosCmd;
+            action = simpleMqttClient.BIOSAction;
+            List<String> orderList = this.gson.fromJson(value, new TypeToken<List<String>>() {
+            }.getType());
+            value = ibmcUtils.generateSVFromDeviceCodes(orderList);
+        }else{
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("Type error")).flush();
+            return;
+        }
+        List<String> deviceIdArray = this.gson.fromJson(deviceIdsList, new TypeToken<List<String>>() {
+        }.getType());
+
+        final Iterator<String> otaIt = deviceIdArray.iterator();
+        final String faction = action;
+        final int fcmdCode = cmdCode;
+        final String fvalue = value;
+        Thread th = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (otaIt.hasNext()){
+                    String deviceId = otaIt.next();
+                    ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(deviceId);
+                    if(clientDevice == null){
+                       LOG.error("Device does not exist, id="+deviceId);
+                        continue;
+                    }
+                    String ibmcId = clientDevice.getIbmcId();
+                    if(StringUtils.isEmpty(ibmcId)){
+                        LOG.error(" This device does not have IBMC, id="+deviceId);
+                        continue;
+                    }
+                    String topic = simpleMqttClient.buildTopic(simpleMqttClient.AgentActionType, ibmcId);
+                    String msgId = simpleMqttClient.buildMsgId();
+                    String msg = "";
+                    if(StringUtils.isEmpty(fvalue)){
+                        msg = simpleMqttClient.buildRequestMsg(ibmcId, faction, msgId, fcmdCode);
+                    }else{
+                        msg = simpleMqttClient.buildRequestMsgWithValue(ibmcId, faction, fvalue, msgId, fcmdCode);
+                    }
+                    SimpleMqttContext simpleMqttContext = new SimpleMqttContext();
+                    simpleMqttContext.setDeviceId(deviceId);
+                    simpleMqttContext.setTopic(topic);
+                    simpleMqttContext.setTaskname(taskname);
+                    simpleMqttContext.setMsg(msg);
+                    simpleMqttContext.setType(type);
+                    simpleMqttContext.setMsgId(msgId);
+                    boolean installRet =  server.getSimpleMqttQueue().offer(simpleMqttContext);
+                    if (installRet == false) {
+                        LOG.error("post_1_ibmc smipleMqttQueue: queue offer() fail, clientId=" + deviceId);
+                    }else{
+                        LOG.info("post_1_ibmc smipleMqttQueue: queue offer() success, clientId=" + deviceId);
+                    }
+                }
+            }
+        });
+        th.start();
+        JSONObject repResult = new JSONObject();
+        repResult.put("status", ResponseCode.CHANGED);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().println(repResult);
+        return;
+    }
+
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
@@ -256,6 +418,9 @@ public class DeviceOnServlet  extends CommonServlet{
                     break;
                 }else if(path[0].equals("setValue")){
                     post_1_profile_set_value(req, resp, parseRequestBody);
+                    break;
+                }else if(path[0].equals("ibmc")) {
+                    post_1_ibmc(req, resp, parseRequestBody);
                     break;
                 }else {
                     resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid path or parameter");

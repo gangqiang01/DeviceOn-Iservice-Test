@@ -17,6 +17,7 @@ package org.eclipse.leshan.standalone.servlet;
 
 import java.io.*;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 
@@ -41,6 +42,7 @@ import com.ibm.mqttv3.binding.Response;
 import com.ibm.mqttv3.binding.ResponseError;
 import leshan.server.mqtt.LeshanServer;
 import leshan.server.mqtt.impl.ClientManager;
+import leshan.server.mqtt.impl.SimpleMqttClient;
 import net.sf.json.JSON;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
@@ -63,6 +65,8 @@ import org.eclipse.leshan.server.LwM2mServer;
 import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.server.request.ResourceAccessException;
 import org.eclipse.leshan.standalone.grpcImpl.GrpcImpl;
+import org.eclipse.leshan.standalone.heartBeat.IBMCMaintain;
+import org.eclipse.leshan.standalone.heartBeat.Maintain;
 import org.eclipse.leshan.standalone.servlet.constant.DefaultType;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
 import org.eclipse.leshan.standalone.servlet.json.*;
@@ -4777,6 +4781,17 @@ public class ClientServlet extends CommonServlet {
                             LOG.info("Insert device delete record failed");
                         }
                     }
+                    //delete maintain map
+                    Maintain maintain = Maintain.getInstance(server.getClientRegistry());
+                    ConcurrentHashMap<String, String> maintainMap = maintain.getMaintainMap();
+                    maintainMap.remove(endpoint);
+                    if(!StringUtils.isEmpty(device.getIbmcId())){
+                        IBMCMaintain ibmcMaintain = IBMCMaintain.getInstance();
+                        ConcurrentHashMap<String, String> ibmcMaintainMap = ibmcMaintain.getMaintainMap();
+                        String ibmcId = device.getIbmcId();
+                        ibmcMaintainMap.remove(ibmcId);
+                        SimpleMqttClient.ibmcStatusMap.remove(ibmcId);
+                    }
                 }
             }
             JSONObject repResult = new JSONObject();
@@ -6232,6 +6247,18 @@ public class ClientServlet extends CommonServlet {
                     LOG.info("Insert device delete record failed");
                 }
             }
+            //delete maintain map
+            Maintain maintain = Maintain.getInstance(server.getClientRegistry());
+            ConcurrentHashMap<String, String> maintainMap = maintain.getMaintainMap();
+            maintainMap.remove(clientEndpoint);
+            if(!StringUtils.isEmpty(device.getIbmcId())){
+                IBMCMaintain ibmcMaintain = IBMCMaintain.getInstance();
+                ConcurrentHashMap<String, String> ibmcMaintainMap = ibmcMaintain.getMaintainMap();
+                String ibmcId = device.getIbmcId();
+                ibmcMaintainMap.remove(ibmcId);
+                SimpleMqttClient.ibmcStatusMap.remove(ibmcId);
+            }
+
             repResult.put("status", ResponseCode.CHANGED.toString());
             resp.setStatus(HttpServletResponse.SC_OK);
         }else{

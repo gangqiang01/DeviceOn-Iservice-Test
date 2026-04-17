@@ -63,6 +63,7 @@ import org.eclipse.leshan.server.impl.ObservationRegistryImpl;
 import org.eclipse.leshan.server.observation.ObservationRegistry;
 import org.eclipse.leshan.core.request.DownlinkRequest;
 import org.eclipse.leshan.server.security.SecurityRegistry;
+import org.eclipse.leshan.standalone.heartBeat.IBMCMaintain;
 import org.eclipse.leshan.standalone.heartBeat.Maintain;
 import org.eclipse.leshan.standalone.servlet.*;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
@@ -108,6 +109,7 @@ public class LeshanServer implements LwM2mServer {
     private final String applicationID;
 
 	private MqttV3MessageReceiver callback;
+    private SimpleMqttClient simpleMqttClient;
 	private boolean isConnected = false;
 
 
@@ -122,20 +124,11 @@ public class LeshanServer implements LwM2mServer {
 
 
     public static ArrayBlockingQueue<List<WorkorderContext>> workorderQueue = null ;
-    private ExecutorService wdExecutor = null;
-    private Semaphore wdSemaphore = null;
 
     private ArrayBlockingQueue<ExecContext> execQueue = null;
-    private static  ExecutorService execExecutor = null;
-    private Semaphore execSemaphore = null;
 
     private ArrayBlockingQueue<DeployFileContext> deployFileQueue = null;
-    private ExecutorService deployFileExecutor = null;
-    private Semaphore deployFileSemaphore = null;
-
     private ArrayBlockingQueue<SolutionAppContext> solutionAppQueue = null;
-    private ExecutorService solutionAppExecutor = null;
-    private Semaphore solutionAppSemaphore = null;
 
     public static final String  MSGBODYITEM = "parameters";
     /**
@@ -154,7 +147,6 @@ public class LeshanServer implements LwM2mServer {
     }
     public ArrayBlockingQueue<ExecContext> getExecQueue(){
         return execQueue;
-
     }
     public ArrayBlockingQueue<DeployFileContext> getDeployFileQueue(){
         return deployFileQueue;
@@ -170,9 +162,11 @@ public class LeshanServer implements LwM2mServer {
     public static ConcurrentHashMap<String, Boolean> bspMap= new ConcurrentHashMap<String, Boolean>();
     private ArrayBlockingQueue<DeviceOnProfileContext> profileQueue = null;
     private ArrayBlockingQueue<DeviceOnProfileContext> batchExecQueue = null;
+    private ArrayBlockingQueue<SimpleMqttContext> simpleMqttQueue = null;
     private ExecutorService batchExecExecutor = null;
     private ExecutorService profileExecutor = null;
     private Semaphore profileSemaphore = null;
+    private ExecutorService simpleMqttExecutor = null;
 
     public ArrayBlockingQueue<DeviceOnProfileContext> getDeviceOnProfileQueue(){
         return profileQueue;
@@ -190,6 +184,22 @@ public class LeshanServer implements LwM2mServer {
     public ArrayBlockingQueue<DeviceOnProfileContext> getDeviceOnBatchExecQueue(){
         return batchExecQueue;
     }
+
+    public ArrayBlockingQueue<SimpleMqttContext> getSimpleMqttQueue(){
+        return simpleMqttQueue;
+    }
+
+    protected SimpleMqttContext getSimpleMqttContext(){
+        SimpleMqttContext simpleMqttContext;
+        try {
+            simpleMqttContext = simpleMqttQueue.take();
+            return simpleMqttContext;
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
     protected DeviceOnProfileContext getDeviceOnBatchExecContext(){
         DeviceOnProfileContext batchExecContext;
         try {
@@ -223,6 +233,66 @@ public class LeshanServer implements LwM2mServer {
         });
         t.start();
     }
+    public void batchSimpleMqtt(){
+        Thread t = new Thread(new Runnable() {
+            public void run() {
+                while (true) {
+                    final SimpleMqttContext simpleMqttContext = getSimpleMqttContext();
+                    while(simpleMqttContext != null) {
+                        simpleMqttExecutor.execute(new Runnable() {
+                            public void run() {// other threads
+                                try {
+                                    doDeviceOnSimpleMqtt(simpleMqttContext);
+                                } catch (Throwable t) {
+                                    t.printStackTrace();
+                                }
+                            }
+                        });
+                        break;
+                    }
+                }
+            }
+        });
+        t.start();
+    }
+    protected  void doDeviceOnSimpleMqtt(SimpleMqttContext simpleMqtt){
+        LOG.info("simpleMqttContext() context="+ simpleMqtt.toString());
+
+        String deviceId = simpleMqtt.getDeviceId();
+        String ibmcId = simpleMqtt.getIbmcId();
+        String dpName = simpleMqtt.getTaskname();
+        String type = simpleMqtt.getType();
+        String topic = simpleMqtt.getTopic();
+        String msg = simpleMqtt.getMsg();
+        String msgId = simpleMqtt.getMsgId();
+        ClientDevice device = ClientManager.get(deviceId);
+        LwM2mResponse cResponse = null;
+        String errorMsg = "";
+        int errorCode = OtaCode.NO_ERROR;
+        if(device== null){
+            LOG.info("[doDeviceOnSimpleMqtt]device is null , devId="+deviceId);
+            sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL,  OtaCode.ERROR_REQUEST_TIMEOUT ,type, "", String.valueOf(new Date().getTime()),"", "", "Device is offline");
+            return;
+        }
+        if(device != null){
+            JSONObject response = simpleMqttClient.send(topic, msg, msgId);
+            errorMsg = response.getString("msg");
+            if (response.getInt("code") == ResponseCode.CHANGED.ordinal()){
+                    sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, errorCode ,type, device.getTz(), String.valueOf(new Date().getTime()), "", "", errorMsg);
+                    LOG.info("[doDeviceOnSimpleMqtt]send mqtt msg success, devId="+deviceId);
+            }else{
+                if(response.getInt("code") == ResponseCode.SERVER_ERROR.ordinal()){
+                    errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
+                }else{
+                    errorCode = OtaCode.ERROR_EXEC_ERROR;
+                }
+                sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,type, device.getTz(), String.valueOf(new Date().getTime()),"", "", errorMsg);
+                LOG.error("[doDeviceOnSimpleMqtt]send mqtt msg error , dpName="+dpName+"**error:"+ cResponse.toString());
+            }
+        }else{
+            LOG.error("Client null");
+        }
+    }
     protected  void doDeviceOnBatchExec(DeviceOnProfileContext deviceOnProfileContext){
         LOG.info("doDeviceOnBatchExecContext() context="+ deviceOnProfileContext.toString());
 
@@ -248,7 +318,7 @@ public class LeshanServer implements LwM2mServer {
         if(client== null|| client.getIsOnline() == false){
             LOG.info("[doDeviceOnBatchExec]client is null or offline , devId="+deviceId);
             if(target.equals(StatusType.START_MDNS)|| target.equals(StatusType.STOP_MDNS)){
-                sendDeviceProxyStatusMsg(deviceId,dpName,  OtaCode.PROFILE_SETTING_STATUS_FAIL, "", String.valueOf(new Date().getTime()), "Device is offline", enrollCode);
+                sendDeviceProxyStatusMsg(deviceId, dpName,  OtaCode.PROFILE_SETTING_STATUS_FAIL, "", String.valueOf(new Date().getTime()), "Device is offline", enrollCode);
             }else{
                 sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL,  OtaCode.ERROR_REQUEST_TIMEOUT ,target, "", String.valueOf(new Date().getTime()),extraInfo, "", "Device is offline");
             }
@@ -809,28 +879,6 @@ public class LeshanServer implements LwM2mServer {
     }
 //device on end//////////////////////////////////////
 
-
-    protected SolutionAppContext getSolutionAppContext(){
-        SolutionAppContext solutionAppContext;
-        try {
-            solutionAppContext = solutionAppQueue.take();
-            return solutionAppContext;
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
-
-    protected DeployFileContext getDeployFileContext(){
-        DeployFileContext deployFileContext;
-        try {
-            deployFileContext = deployFileQueue.take();
-            return deployFileContext;
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
     protected InstallApkContext getInstallApkContext(){
         InstallApkContext installApkContext;
         try {
@@ -842,106 +890,7 @@ public class LeshanServer implements LwM2mServer {
         }
     }
 
-    protected List<WorkorderContext> getWorkorderContextList(){
-        List<WorkorderContext> workorderContextList;
-        try {
-            workorderContextList = workorderQueue.take();
-            return workorderContextList;
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
 
-    protected ExecContext getExecContext(){
-        ExecContext execContext;
-        try {
-            execContext = execQueue.take();
-            return execContext;
-
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
-    //solutionapp
-    //deploy file
-    public void scheduleSolutionApp(){
-        Thread t = new Thread(new Runnable() {
-            public void run() {
-                while (true) {
-                    final SolutionAppContext solutionAppContext = getSolutionAppContext();
-                    while(solutionAppContext != null) {
-                        boolean canWork = false;
-                        int permits = solutionAppSemaphore.availablePermits();
-                        LOG.info("scheduleSolutionApp(), permits="+permits);
-                        if(permits > 0)
-                            canWork = true;
-                        if (canWork) {
-                            solutionAppExecutor.execute(new Runnable() {
-                                public void run() {// other threads
-                                    try {
-                                        doSolutionApp(solutionAppContext);
-                                    } catch (Throwable t) {
-                                        t.printStackTrace();
-                                    }
-                                }
-                            });
-                            break;
-                        } else {
-                            LOG.info("scheduleSolutionApp(), deploy threads are all busy, sleep 2 seconds");
-                            try {
-                                Thread.sleep(5000);
-                            } catch (Exception e) {
-                                e.printStackTrace();
-                            }
-                            continue;
-                        }
-                    }
-                }
-            }
-        });
-        t.start();
-    }
-
-    //deploy file
-    public void scheduleDeployFile(){
-        Thread t = new Thread(new Runnable() {
-            public void run() {
-                while (true) {
-                    final DeployFileContext deployFileContext = getDeployFileContext();
-                    while(deployFileContext != null) {
-                        boolean canWork = false;
-                        int permits = deployFileSemaphore.availablePermits();
-                        LOG.info("scheduleDeployFile(), permits="+permits);
-                        if(permits > 0)
-                            canWork = true;
-                        if (canWork) {
-                            deployFileExecutor.execute(new Runnable() {
-                                public void run() {// other threads
-                                    try {
-                                        doDeployFile(deployFileContext);
-                                    } catch (Throwable t) {
-                                        t.printStackTrace();
-                                    }
-                                }
-                            });
-                            break;
-                        } else {
-                            LOG.info("scheduleInstallApk(), deploy threads are all busy, sleep 2 seconds");
-                            try {
-                                Thread.sleep(5000);
-                            } catch (Exception e) {
-                                e.printStackTrace();
-                            }
-                            continue;
-                        }
-                    }
-                }
-            }
-        });
-        t.start();
-    }
 
     //install apk
     public void scheduleInstallApk(){
@@ -981,83 +930,7 @@ public class LeshanServer implements LwM2mServer {
         });
         t.start();
     }
-    public void scheduleWorkorder(){
-        Thread t = new Thread(new Runnable() {
-            public void run() {
-                while (true) {
-                    final List<WorkorderContext> workorderContextList = getWorkorderContextList();
-                    while(workorderContextList != null) {
-                        boolean canWork = false;
-                        int permits = wdSemaphore.availablePermits();
-                        LOG.info("scheduleWorkorder(), permits="+permits);
-                        if(permits > 0)
-                            canWork = true;
-                        if (canWork) {
-                            wdExecutor.execute(new Runnable() {
-                                public void run() {// other threads
-                                    try {
-                                        doWorkorder(workorderContextList);
-                                    }catch (Throwable t){
-                                        t.printStackTrace();
-                                    }
-                                }
-                            });
-                            break;
-                        } else {
-                            LOG.info("scheduleWorkorder(), deploy threads are all busy, sleep 2 seconds");
-                            try {
-                                Thread.sleep(5000);
-                            } catch (Exception e) {
-                                e.printStackTrace();
-                            }
-                            continue;
-                        }
-                    }
-                }
-            }
-        });
-        t.start();
-    }
 
-    //exec
-    public void scheduleExec(){
-        Thread t = new Thread(new Runnable() {
-            public void run() {
-                while (true) {
-                    final ExecContext execContext = getExecContext();
-                    while(execContext != null) {
-                        boolean canWork = false;
-                        int permits = execSemaphore.availablePermits();
-                        LOG.info("scheduleExec(), permits="+permits);
-                        if(permits > 0)
-                            canWork = true;
-                        if (canWork) {
-                            execExecutor.execute(new Runnable() {
-                                public void run() {// other threads
-                                    try {
-                                        doExec(execContext);
-                                    } catch (Throwable t) {
-                                        t.printStackTrace();
-                                    }
-                                }
-                            });
-                            break;
-                        } else {
-                            LOG.info("scheduleDeploy(), deploy threads are all busy, sleep 2 seconds");
-                            try {
-                                Thread.sleep(5000);
-                            } catch (Exception e) {
-                                e.printStackTrace();
-                            }
-                            continue;
-
-                        }
-                    }
-                }
-            }
-        });
-        t.start();
-    }
     public static  String getBlobInfo(){
         int tryCount = 3;
         String blobInfo = "";
@@ -1099,323 +972,7 @@ public class LeshanServer implements LwM2mServer {
         return null;
     }
 
-    protected  void doWorkorder(List<WorkorderContext> workorderContextList) {
-        Date bdt = new Date();
-        Long bTimeStamp = bdt.getTime();
-        Boolean isSuc = false;
-        try {
-            wdSemaphore.acquire();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return;
-        }
-//        LOG.info("wdcontextListLength:" + workorderContextList.size());
-        for (WorkorderContext workorderContext : workorderContextList) {
-            LOG.info("workorder context=" + workorderContext.toString());
-            String target = workorderContext.getTarget();
-            String downloadUrl = workorderContext.getDownloadUrl();
-//            if(downloadUrl != null){
-//                downloadUrl = downloadUrl.replaceAll(" ","%20");
-//            }
-            String clientEndpoint = workorderContext.getEndpoint();
-            String dpName = workorderContext.getTaskName();
-            String version = workorderContext.getVersionName();
-            String pkgName = workorderContext.getPkgName();
-            String versioncode = workorderContext.getVersionCode();
-            Client client = this.getClientRegistry().get(clientEndpoint);
-            String stime = workorderContext.getScheduleTime();
-            LwM2mResponse cResponse = null;
-            if (client != null) {
-                //send msg content
-                String content = "";
-                if(target.equals(StatusType.EXTEND_PUT_TARGET)){
-                    content  = pkgName;
-                }else{
-                    JSONObject jsonObj = new JSONObject();
-                    jsonObj.put("dpname", dpName);
-                    jsonObj.put("pkgname", pkgName);
-                    jsonObj.put("version", version);
-                    jsonObj.put("versioncode",versioncode);
-                    jsonObj.put("downloadurl", downloadUrl);
-                    jsonObj.put("target", target);
-                    jsonObj.put("stime", stime);
-                    //blob
-                    if(downloadUrl != null&& downloadUrl.startsWith("s3")){
-                        jsonObj.put(MSGBODYITEM, getBlobInfo());
-                    }
 
-                    if(target.equals(StatusType.WEXE_WD_TARGET)){
-                        jsonObj.put("tool", versioncode);
-                    }
-
-                    content = jsonObj.toString();
-                }
-
-                int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
-                cResponse = this.send(client, new WriteRequest(target,
-                        new LwM2mResource(rscId, Value.newStringValue(content)), ContentFormat.TEXT, true));
-
-                WorkorderStatusBean workorderStatusBean = new WorkorderStatusBean();
-                WorkorderStatus workorderStatus = workorderStatusBean.getStatus(clientEndpoint, dpName, pkgName, version, target);
-
-                if(workorderStatus == null){
-                    LOG.error("workorderStatus is null endpoint="+clientEndpoint);
-                    continue;
-                }
-                if (cResponse != null && cResponse.getCode() == ResponseCode.CHANGED) {
-                    isSuc = true;
-                    if(target.equals(StatusType.BOOTANIMATION_WD_TARGET)){
-                        workorderStatusBean.updateBeginTs(clientEndpoint, dpName, target);
-                    }else if(target.equals(StatusType.EXTEND_PUT_TARGET)){
-                        workorderStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_SUCCESS);
-                        workorderStatus.setErrorCode(OtaCode.NO_ERROR);
-                        Date dt = new Date();
-                        workorderStatus.setTsEnd(dt.getTime());
-                        workorderStatusBean.updateStatus(workorderStatus);
-                        sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS,OtaCode.NO_ERROR ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "2", "");
-                    }else{
-                        workorderStatusBean.updateBeginTs(clientEndpoint, dpName, pkgName,version, target);
-                    }
-
-                    // send success, wait ota-state-report
-                    LOG.info("workorder() is running , devId=" + clientEndpoint + ", target="+ target);
-                }else{
-                    int dpCount = workorderStatus.getDpCount();
-                    int errorCode = OtaCode.NO_ERROR;
-                    //deploy workorder failed count
-                    if(dpCount <2){
-                        try {
-                            Thread.sleep(15000);
-                        }catch (Exception e){
-                            e.printStackTrace();
-                        }
-
-                        WorkorderContext workorderContext1 = new WorkorderContext(downloadUrl);
-                        workorderContext1.setEndpoint(clientEndpoint);
-                        workorderContext1.setVersionCode(versioncode);
-                        workorderContext1.setTaskName(dpName);
-                        workorderContext1.setScheduleTime(stime);
-                        workorderContext1.setTarget(target);
-                        workorderContext1.setPkgName(pkgName);
-                        workorderContext1.setVersionName(version);
-                        List<WorkorderContext> wdInstallContextList = new CopyOnWriteArrayList<>();
-                        wdInstallContextList.add(workorderContext);
-
-                        boolean installRet = workorderQueue.offer(wdInstallContextList);
-                        dpCount++;
-                        workorderStatus.setDpCount(dpCount);
-                        workorderStatusBean.updateStatus(workorderStatus);
-                        if (installRet == false ) {
-                            LOG.error("wd batch deploy error: queue offer() fail, clientId=" + clientEndpoint);
-                            //isChecked = false;
-                        }
-                        continue;
-                    }
-                    if (cResponse == null) {
-                        errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
-                        LOG.error("workorder() error: response null , devId=" + clientEndpoint);
-                    } else {
-                         if(cResponse.getCode() == (ResponseCode.NOT_FOUND)){
-                             errorCode = OtaCode.NOT_SUPPORT;
-                            LOG.error("workorder() error: get fail resp not support, devId=" + clientEndpoint);
-                         } else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
-                             errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
-                             LOG.error("workorder() error: get fail request timeout, devId=" + clientEndpoint);
-                         }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
-                             errorCode = OtaCode.ERROR_EXEC_ERROR;
-                             LOG.error("workorder() error: get fail resp, exec error , devId=" + clientEndpoint);
-                         }else {
-                             errorCode = OtaCode.ERROR_EXEC_ERROR;
-
-                            // it is sure fail, so update status to fail
-                            LOG.error("workorder() error: get fail resp , devId=" + clientEndpoint);
-                        }
-                    }
-                    sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "2", "");
-                    workorderStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                    workorderStatus.setErrorCode(errorCode);
-                    Date dt = new Date();
-                    workorderStatus.setTsEnd(dt.getTime());
-                    workorderStatusBean.updateStatus(workorderStatus);
-                }
-
-                //now, wait deploy to finish if responce is success
-                if(isSuc){
-                    while (true) {
-                        WorkorderStatus wdStatus = null;
-                        if(target.equals(StatusType.BOOTANIMATION_WD_TARGET)){
-                            wdStatus = workorderStatusBean.getStatus(clientEndpoint, dpName, target);
-                        }else{
-                            wdStatus = workorderStatusBean.getStatus(clientEndpoint, dpName, pkgName, version, target);
-                        }
-                        if (wdStatus == null) {
-                            LOG.error("doWorkorderDeploy() error , can't find workorder deploy on db,  devId=" + clientEndpoint);
-                            break;
-                        }else {
-                            int updstatus = wdStatus.getStatus();
-                            if (updstatus == OtaCode.OTA_UPDATE_STATUS_IS_RUNNING
-                            //   support offline deploy
-                            ||updstatus == OtaCode.OTA_UPDATE_STATUS_WAITING) {
-                                Date fdt = new Date();
-                                Long fTimeStamp = fdt.getTime();
-                                boolean isTimeout = false;
-                                if(wdStatus.getTarget().equals(StatusType.INSTALL_WD_TARGET) && fTimeStamp - wdStatus.getTsBegin() > WorkorderStatusServlet.WD_APP_TIMEOUT){
-                                    isTimeout = true;
-                                }
-                                if(wdStatus.getTarget().equals(StatusType.KIOSK_WD_TARGET) && fTimeStamp - wdStatus.getTsBegin() > WorkorderStatusServlet.WD_KIOSK_TIMEOUT){
-                                    isTimeout = true;
-                                }
-                                if(wdStatus.getTarget().equals(StatusType.BOOTANIMATION_WD_TARGET) && fTimeStamp - wdStatus.getTsBegin() > WorkorderStatusServlet.WD_FILE_TIMEOUT){
-                                    isTimeout = true;
-                                }
-                                if((wdStatus.getTarget().equals(StatusType.DOCKERCOMPOSE_WD_TARGET)
-                                        ||wdStatus.getTarget().equals(StatusType.LINUXPKG_WD_TARGET)
-                                        ||wdStatus.getTarget().equals(StatusType.WEXE_WD_TARGET)
-                                        ||wdStatus.getTarget().equals(StatusType.WZIP_WD_TARGET)) && fTimeStamp - wdStatus.getTsBegin() > WorkorderStatusServlet.WD_FILE_TIMEOUT){
-                                    isTimeout = true;
-                                }
-                                if(isTimeout){
-                                    workorderStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                                    workorderStatus.setErrorCode(OtaCode.ERROR_DISCARD);
-                                    Date dt = new Date();
-                                    workorderStatus.setTsEnd(dt.getTime());
-                                    workorderStatusBean.updateStatus(workorderStatus);
-                                    break;
-                                }
-                                // deploy is running, waiting
-                                try {
-                                    Thread.sleep(5000);
-                                } catch (Exception e) {
-                                    e.printStackTrace();
-                                }
-                                continue;
-                            }else {
-                                // deploy is finish, can return now
-                                break;
-                            }
-                        }
-                    }
-                }
-
-            }
-        }
-        wdSemaphore.release();
-    }
-    protected void doDeployFile(DeployFileContext deployFileContext){
-        Date bdt = new Date();
-        Long bTimeStamp = bdt.getTime();
-        Boolean isSuc = false;
-        try{
-            deployFileSemaphore.acquire();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return;
-        }
-        LOG.info("doDeployFile() context="+ deployFileContext.toString());
-        String target = deployFileContext.getTarget();
-        String downloadUrl = deployFileContext.getDownloadurl();
-//        if(downloadUrl != null){
-//            downloadUrl = downloadUrl.replaceAll(" ","%20");
-//        }
-        String clientEndpoint = deployFileContext.getEndpoint();
-        String dpName = deployFileContext.getDpname();
-        String savepath = deployFileContext.getSavepath();
-        String filename = deployFileContext.getFilename();
-
-        Client client = this.getClientRegistry().get(clientEndpoint);
-        LwM2mResponse cResponse = null;
-        if(client != null){
-            JSONObject jsonObj = new JSONObject();
-            jsonObj.put("dpname", dpName);
-            jsonObj.put("downloadurl", downloadUrl);
-            jsonObj.put("target", target);
-            jsonObj.put("filename", filename);
-            jsonObj.put("savepath", savepath);
-            //blob
-            if(downloadUrl != null&& downloadUrl.startsWith("s3")){
-                jsonObj.put(MSGBODYITEM, getBlobInfo());
-            }
-
-            String content = jsonObj.toString();
-            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
-
-            //async
-            cResponse =  this.send(client, new WriteRequest(target,
-                    new LwM2mResource(rscId, Value.newStringValue(content)), ContentFormat.TEXT, true));
-
-
-            DeviceDeployFileStatusBean deviceDeployFileStatusBean = new DeviceDeployFileStatusBean();
-            DeviceDeployFileStatus deviceDeployFileStatus = deviceDeployFileStatusBean.getStatus(clientEndpoint, dpName, target, filename);
-
-
-            if (cResponse!= null&& cResponse.getCode() == ResponseCode.CHANGED) {
-                isSuc = true;
-                deviceDeployFileStatusBean.updateBeginTs(clientEndpoint, dpName, filename);
-                LOG.info("doDeployFile() is running , devId="+clientEndpoint);
-
-            }else{
-                int errorCode = OtaCode.NO_ERROR;
-                if (cResponse == null) {
-                    errorCode=OtaCode.ERROR_REQUEST_TIMEOUT;
-                    LOG.error("doDeployFile() error: response null , devId="+clientEndpoint);
-                }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
-                    errorCode=OtaCode.OTA_UPDATE_STATUS_FAIL;
-                    LOG.error("doDeployFile() error: get fail resp not support, devId="+clientEndpoint);
-                }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
-                    errorCode=OtaCode.ERROR_REQUEST_TIMEOUT;
-                    LOG.error("doDeployFile() error: get fail request timeout, devId="+clientEndpoint);
-                }else {
-                    errorCode=OtaCode.ERROR_EXEC_ERROR;
-                    // it is sure fail, so update status to fail
-                    LOG.error("doDeployFile() error: get fail resp , devId="+clientEndpoint);
-                }
-                sendEmqpCallBackStatusMsg(clientEndpoint, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()), "", "2", "");
-                deviceDeployFileStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                deviceDeployFileStatus.setErrorCode(errorCode);
-                Date dt = new Date();
-                deviceDeployFileStatus.setTsEnd(dt.getTime());
-                deviceDeployFileStatusBean.updateStatus(deviceDeployFileStatus);
-            }
-
-
-            //now, wait deploy to finish if responce is success
-            if(isSuc){
-                while(true) {
-                    DeviceDeployFileStatus deviceStatus = deviceDeployFileStatusBean.getStatus(clientEndpoint, dpName, target, filename);
-                    if (deviceStatus == null) {
-                        LOG.error("doDeployFile() error , can't find deploy on db,  devId="+clientEndpoint);
-                        break;
-                    }else {
-                        int updstatus = deviceStatus.getStatus();
-                        if(updstatus == 0){
-                            Date fdt = new Date();
-                            Long fTimeStamp = fdt.getTime();
-                            if(fTimeStamp - bTimeStamp > FileStatusServlet.INSTALL_TIMEOUT){
-                                deviceDeployFileStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                                deviceDeployFileStatus.setErrorCode(OtaCode.ERROR_DISCARD);
-                                Date dt = new Date();
-                                deviceDeployFileStatus.setTsEnd(dt.getTime());
-                                deviceDeployFileStatusBean.updateStatus(deviceDeployFileStatus);
-                                break;
-                            }
-                            // deploy is running, waiting
-                            try {
-                                Thread.sleep(5000);
-                            } catch (Exception e) {
-                                e.printStackTrace();
-                            }
-                            continue;
-                        }
-                        else{
-                            // deploy is finish, can return now
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        deployFileSemaphore.release();
-    }
 //contain operation app and add or remove whitelist(async)
     protected  void doInstallApk(InstallApkContext installApkContext){
         Boolean isSuc = false;
@@ -1595,178 +1152,6 @@ public class LeshanServer implements LwM2mServer {
         installSemaphore.release();
     }
 
-    protected  void doExec(ExecContext execContext){
-        try{
-            execSemaphore.acquire();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return;
-        }
-        LOG.info("exec() context="+ execContext.toString());
-        String target = execContext.getTarget();
-        String clientEndpoint = execContext.getEndpoint();
-        String taskName = execContext.getTaskName();
-        String value = execContext.getValue();
-        Client client = this.getClientRegistry().get(clientEndpoint);
-        LwM2mResponse cResponse = null;
-        if(client != null){
-            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
-            IDeviceExecStatusBean deviceExecStatusBean = new DeviceExecStatusBean();
-            DeviceExecStatus deviceExecStatus = deviceExecStatusBean.getStatus(clientEndpoint, taskName, target);
-            Date bt = new Date();
-            deviceExecStatus.setTsBegin(bt.getTime());
-            deviceExecStatusBean.updateStatus(deviceExecStatus);
-            cResponse =  this.send(client, new WriteRequest(target,
-                    new LwM2mResource(rscId, Value.newStringValue(value)), ContentFormat.TEXT, true));
-
-
-            if(deviceExecStatus == null){
-                LOG.error("[doexec] getDeviceExecStatus is null");
-                return;
-            }
-            int errorCode = OtaCode.NO_ERROR;
-            int statusCode = OtaCode.OTA_UPDATE_STATUS_IS_RUNNING;
-            if (cResponse!= null&& cResponse.getCode() == ResponseCode.CHANGED) {
-                statusCode = OtaCode.OTA_UPDATE_STATUS_SUCCESS;
-                errorCode = OtaCode.NO_ERROR;
-
-            }else{
-                if (cResponse == null) {
-                    // may success, so I can't update to fail now
-                    statusCode = OtaCode.OTA_UPDATE_STATUS_SUCCESS;
-                    errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
-                    LOG.error("[doexec] error: response null , devId="+clientEndpoint);
-                }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
-                    statusCode = OtaCode.OTA_UPDATE_STATUS_FAIL;
-                    errorCode = OtaCode.NOT_SUPPORT;
-                    LOG.error("[doexec] error: get fail resp not support, devId="+clientEndpoint);
-
-                }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
-                    statusCode = OtaCode.OTA_UPDATE_STATUS_FAIL;
-                    errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
-                    LOG.error("[doexec] error: get fail request timeout, devId="+clientEndpoint);
-
-                }else{
-                    statusCode = OtaCode.OTA_UPDATE_STATUS_FAIL;
-                    errorCode = OtaCode.ERROR_EXEC_ERROR;
-                    LOG.error("[doexec] error: get fail resp , devId="+clientEndpoint);
-                }
-            }
-            sendEmqpCallBackStatusMsg(clientEndpoint, taskName, statusCode, errorCode ,target, client.getTz(), String.valueOf(new Date().getTime()),"", "2", "");
-            deviceExecStatus.setStatus(statusCode);
-            deviceExecStatus.setErrorCode(errorCode);
-            Date dt = new Date();
-            deviceExecStatus.setTsEnd(dt.getTime());
-            deviceExecStatusBean.updateStatus(deviceExecStatus);
-        }
-        execSemaphore.release();
-
-    }
-    protected void doSolutionApp(SolutionAppContext solutionAppContext){
-        try{
-            solutionAppSemaphore.acquire();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return;
-        }
-        LOG.info("doSolutionApp() context="+ solutionAppContext.toString());
-        String target = solutionAppContext.getTarget();
-        String clientEndpoint = solutionAppContext.getEndpoint();
-        String taskName = solutionAppContext.getTaskName();
-        String value = solutionAppContext.getValue();
-        Client client = this.getClientRegistry().get(clientEndpoint);
-        String type = solutionAppContext.getType();
-        String funcId = solutionAppContext.getFuncId();
-        LwM2mResponse cResponse = null;
-        if(client != null){
-            int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
-            ISolutionAppStatusBean solutionAppSatusBean = new SolutionAppStatusBean();
-            SolutionAppStatus solutionAppStatus = solutionAppSatusBean.getStatus(clientEndpoint, taskName, target, type, funcId);
-            if(solutionAppStatus == null){
-                LOG.error("[doSolutionApp] getSolutionAppStatus is null");
-                return;
-            }
-            Date bt = new Date();
-            solutionAppStatus.setTsBegin(bt.getTime());
-            solutionAppSatusBean.updateStatus(solutionAppStatus);
-            JSONObject content = new JSONObject();
-            content.put("appname", type);
-            content.put("funcid", funcId);
-            content.put("param", value);
-            cResponse =  this.send(client, new WriteRequest(target,
-                    new LwM2mResource(rscId, Value.newStringValue(content.toString())), ContentFormat.TEXT, true));
-
-            if(cResponse == null) {
-                // may success, so I can't update to fail now
-
-                solutionAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                solutionAppStatus.setErrorCode(OtaCode.ERROR_REQUEST_TIMEOUT);
-                Date dt = new Date();
-                solutionAppStatus.setTsEnd(dt.getTime());
-                solutionAppSatusBean.updateStatus(solutionAppStatus);
-
-                LOG.error("[doSolutionApp] error: response null , devId="+clientEndpoint);
-            }else{
-
-                if (cResponse.getCode() == ResponseCode.CHANGED) {
-                    solutionAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_SUCCESS);
-                    solutionAppStatus.setErrorCode(OtaCode.NO_ERROR);
-                    Date dt = new Date();
-                    solutionAppStatus.setTsEnd(dt.getTime());
-                    solutionAppSatusBean.updateStatus(solutionAppStatus);
-//                    LOG.info("[doSolutionApp] is success , devId="+clientEndpoint+","+"taskname="+taskName);
-
-                }else if(cResponse.getCode() == ResponseCode.NOT_FOUND){
-
-                    solutionAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                    solutionAppStatus.setErrorCode(OtaCode.NOT_SUPPORT);
-                    Date dt = new Date();
-                    solutionAppStatus.setTsEnd(dt.getTime());
-                    solutionAppSatusBean.updateStatus(solutionAppStatus);
-                    LOG.error("[doSolutionApp] error: get fail resp not support, devId="+clientEndpoint);
-
-                }else if(cResponse.getCode() == ResponseCode.SERVER_ERROR){
-
-                    solutionAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                    solutionAppStatus.setErrorCode(OtaCode.ERROR_REQUEST_TIMEOUT);
-                    Date dt = new Date();
-                    solutionAppStatus.setTsEnd(dt.getTime());
-                    solutionAppSatusBean.updateStatus(solutionAppStatus);
-                    LOG.error("[doSolutionApp] error: get fail request timeout, devId="+clientEndpoint);
-
-                }else if(cResponse.getCode() == ResponseCode.BAD_REQUEST){
-                    String errorMsg  = cResponse.getErrmsg();
-                    int errorCode = OtaCode.ERROR_EXEC_ERROR;
-                    if(!StringUtils.isEmpty(errorMsg)){
-                        try {
-                            JSONObject errorMsgJson = JSONObject.fromObject(errorMsg);
-                            errorCode = errorMsgJson.getInt("errcode");
-                        }catch (Exception e) {
-                        }
-                    }
-                    solutionAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                    solutionAppStatus.setErrorCode(errorCode);
-                    Date dt = new Date();
-                    solutionAppStatus.setTsEnd(dt.getTime());
-                    solutionAppSatusBean.updateStatus(solutionAppStatus);
-                    LOG.error("workorder() error: get fail resp, exec error , devId=" + clientEndpoint);
-                }else{
-
-                    solutionAppStatus.setStatus(OtaCode.OTA_UPDATE_STATUS_FAIL);
-                    solutionAppStatus.setErrorCode(OtaCode.ERROR_EXEC_ERROR);
-                    Date dt = new Date();
-                    solutionAppStatus.setTsEnd(dt.getTime());
-                    solutionAppSatusBean.updateStatus(solutionAppStatus);
-
-                    // it is sure fail, so update status to fail
-                    LOG.error("[doSolutionApp] error: get fail resp , devId="+clientEndpoint);
-                }
-            }
-
-        }
-        solutionAppSemaphore.release();
-    }
-
 
 
     public LeshanServer(
@@ -1854,7 +1239,9 @@ public class LeshanServer implements LwM2mServer {
 
         //init heartbeat map
         Maintain maintain = Maintain.getInstance(this.clientRegistry);
+        IBMCMaintain ibmcMaintain = IBMCMaintain.getInstance();
         ConcurrentHashMap<String, String> hbMaintainMap =  maintain.getMaintainMap();
+        ConcurrentHashMap<String, String> ibmcMaintainMap =  ibmcMaintain.getMaintainMap();
 //        LOG.info("hbMaintainMapLength="+hbMaintainMap.keySet().size());
         ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
         ClientDevice[] clientDevices = clientDeviceBean.getClientDeviceByStatus(true);
@@ -1862,9 +1249,16 @@ public class LeshanServer implements LwM2mServer {
             Date dt = new Date();
             Long temp = dt.getTime();
             hbMaintainMap.put(clientDevices[i].getEndpoint(), String.valueOf(temp));
+            if(!org.eclipse.leshan.util.StringUtils.isEmpty(clientDevices[i].getIbmcId())){
+                ibmcMaintainMap.put(clientDevices[i].getIbmcId(), String.valueOf(temp));
+            }
         }
         maintain.setMaintainMap(hbMaintainMap);
+        ibmcMaintain.setMaintainMap(ibmcMaintainMap);
         new Thread(maintain).start();
+
+        //init ibmc heartbeat map
+        new Thread(ibmcMaintain).start();
 
         requestSender = new MQTTLwM2mRequestSender(endpointID, applicationID, this.observationRegistry);
 
@@ -1882,18 +1276,6 @@ public class LeshanServer implements LwM2mServer {
 
             if(properties.getProperty("BSP_INST_THREADS") != null)
                 bspInstThreads = Integer.parseInt(properties.getProperty("BSP_INST_THREADS"));
-
-            if(properties.getProperty("WD_INST_THREADS") != null)
-                wdInstThreads = Integer.parseInt(properties.getProperty("WD_INST_THREADS"));
-
-            if(properties.getProperty("EXEC_INST_THREADS") != null)
-                execInstThreads = Integer.parseInt(properties.getProperty("EXEC_INST_THREADS"));
-
-            if(properties.getProperty("FILE_INST_THREADS") != null)
-                fileInstThreads = Integer.parseInt(properties.getProperty("FILE_INST_THREADS"));
-
-            if(properties.getProperty("SOLUTION_APP_THREADS") != null)
-                solutionAppThreads = Integer.parseInt(properties.getProperty("SOLUTION_APP_THREADS"));
 
 
             if(properties.getProperty("APP_INST_QUEUE") != null)
@@ -1967,55 +1349,11 @@ public class LeshanServer implements LwM2mServer {
                         Executors.defaultThreadFactory(),
                         new ThreadPoolExecutor.DiscardPolicy());
         installSemaphore = new Semaphore(appInstThreads);
-        
         workorderQueue = new ArrayBlockingQueue<List<WorkorderContext>>(wdInstQueue);
-        wdExecutor =
-                new ThreadPoolExecutor(
-                        wdInstThreads+1,
-                        wdInstThreads+1,
-                        3,
-                        TimeUnit.SECONDS,
-                        new LinkedBlockingQueue<Runnable>(10000),
-                        Executors.defaultThreadFactory(),
-                        new ThreadPoolExecutor.DiscardPolicy());
-        wdSemaphore = new Semaphore(wdInstThreads);
-
         // init exec queue and thread
         execQueue = new ArrayBlockingQueue<ExecContext>(execInstQueue);
-        execExecutor =
-                new ThreadPoolExecutor(
-                        execInstThreads+1,
-                        execInstThreads+1,
-                        3,
-                        TimeUnit.SECONDS,
-                        new LinkedBlockingQueue<Runnable>(10000),
-                        Executors.defaultThreadFactory(),
-                        new ThreadPoolExecutor.DiscardPolicy());
-        execSemaphore = new Semaphore(execInstThreads);
-
         deployFileQueue = new ArrayBlockingQueue<DeployFileContext>(fileInstQueue);
-        deployFileExecutor =
-                new ThreadPoolExecutor(
-                        fileInstThreads+1,
-                        fileInstThreads+1,
-                        3,
-                        TimeUnit.SECONDS,
-                        new LinkedBlockingQueue<Runnable>(10000),
-                        Executors.defaultThreadFactory(),
-                        new ThreadPoolExecutor.DiscardPolicy());
-        deployFileSemaphore = new Semaphore(fileInstThreads);
-
         solutionAppQueue = new ArrayBlockingQueue<SolutionAppContext>(solutionAppIntQueue);
-        solutionAppExecutor =
-                new ThreadPoolExecutor(
-                        solutionAppThreads+1,
-                        solutionAppThreads+1,
-                        3,
-                        TimeUnit.SECONDS,
-                        new LinkedBlockingQueue<Runnable>(10000),
-                        Executors.defaultThreadFactory(),
-                        new ThreadPoolExecutor.DiscardPolicy());
-        solutionAppSemaphore = new Semaphore(solutionAppThreads);
 
         //deviceon
         profileQueue = new ArrayBlockingQueue<DeviceOnProfileContext>(appInstQueue);
@@ -2039,6 +1377,16 @@ public class LeshanServer implements LwM2mServer {
                         new LinkedBlockingQueue<Runnable>(10000),
                         Executors.defaultThreadFactory(),
                         new ThreadPoolExecutor.DiscardPolicy());
+        simpleMqttExecutor =
+                new ThreadPoolExecutor(
+                        appInstThreads+1,
+                        appInstThreads+1,
+                        3,
+                        TimeUnit.SECONDS,
+                        new LinkedBlockingQueue<Runnable>(10000),
+                        Executors.defaultThreadFactory(),
+                        new ThreadPoolExecutor.DiscardPolicy());
+        simpleMqttQueue = new ArrayBlockingQueue<SimpleMqttContext>(appInstQueue);
     }
 
     /**
@@ -2086,7 +1434,12 @@ public class LeshanServer implements LwM2mServer {
           .append("/#");
 
         mqttClient.subscribe(sb.toString(), QOS);
+        simpleMqttClient = new SimpleMqttClient(mqttClient, callback);
 
+        mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.AgentResponseType, QOS);
+        mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.HeartbeatType, QOS);
+        mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.AgentWillMessageType, QOS);
+        mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.AgentInfoAckType, QOS);
 //        LOG.info("LW-M2M server started");
 
         // start client registry
@@ -2127,6 +1480,9 @@ public class LeshanServer implements LwM2mServer {
         }
     }
 
+    public SimpleMqttClient getSimpleMqttClient(){
+        return simpleMqttClient;
+    }
     @Override
     public ClientRegistry getClientRegistry() {
         return this.clientRegistry;

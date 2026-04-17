@@ -455,9 +455,26 @@ public class ClientDeviceBean implements IClientDeviceBean{
         	list = (List<ClientDevice>)session.createQuery("select d from ClientDevice d where d.endpoint=?").setString(0, endpoint).list();
         	if(list.size()>0) dev = list.get(0);
         }catch(Exception ex){
-          	System.out.println("[ClientDeviceBean][getClientDeviceAll] exception" + ex.toString());
+          	System.out.println("[ClientDeviceBean][getClientDeviceByEp] exception" + ex.toString());
         }
         session.close();
+		return dev;
+	}
+
+	@Override
+	public ClientDevice getClientDeviceByIBmcId(String ibmcId) {
+		List<ClientDevice> list = new ArrayList<ClientDevice>();
+		ClientDevice dev = null;
+		if(null == ibmcId || "" == ibmcId)return dev;
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = sessionFactory.openSession();
+		try{
+			list = (List<ClientDevice>)session.createQuery("select d from ClientDevice d where d.ibmcId=?").setString(0, ibmcId).list();
+			if(list.size()>0) dev = list.get(0);
+		}catch(Exception ex){
+			System.out.println("[ClientDeviceBean][getClientDeviceByIBmcId] exception" + ex.toString());
+		}
+		session.close();
 		return dev;
 	}
 

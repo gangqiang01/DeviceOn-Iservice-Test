@@ -12,6 +12,10 @@ public class FileUtil {
 	public static boolean zipDirectory(String sourceDirectoryPath, String zipFilePath) throws IOException {
 
 		try{
+			File zipFile = new File(zipFilePath);
+			if (zipFile.getParentFile() != null && !zipFile.getParentFile().exists()) {
+				zipFile.getParentFile().mkdirs();
+			}
 			FileOutputStream fos = new FileOutputStream(zipFilePath);
 			ZipOutputStream zipOut = new ZipOutputStream(fos);
 			File sourceDirectory = new File(sourceDirectoryPath);
