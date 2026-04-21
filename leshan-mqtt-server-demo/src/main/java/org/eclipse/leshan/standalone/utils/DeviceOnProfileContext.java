@@ -20,7 +20,13 @@ public class DeviceOnProfileContext implements Serializable {
     public void setExtraInfo(String extraInfo){
         this.extraInfo = extraInfo;
     }
-
+    private String taskType;
+    public String getTaskType() {
+        return this.taskType;
+    }
+    public void setTaskType(String taskType){
+        this.taskType = taskType;
+    }
     private String cdnUrl;
 
     public String getCdnUrl() {

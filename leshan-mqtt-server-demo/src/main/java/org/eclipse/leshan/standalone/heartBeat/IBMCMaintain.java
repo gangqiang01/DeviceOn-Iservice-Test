@@ -1,5 +1,7 @@
 package org.eclipse.leshan.standalone.heartBeat;
 
+import com.advantech.mdm.dbmger.entity.ClientDevice;
+import leshan.server.mqtt.impl.ClientManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -7,6 +9,7 @@ import java.util.Date;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static leshan.server.mqtt.impl.SimpleMqttClient.ibmcStatusMap;
+import static leshan.server.mqtt.impl.SimpleMqttClient.sendAmqpEventMsg;
 
 /**
  * @date ：Created in 11/22/19 11:01 AM
@@ -55,18 +58,23 @@ public class IBMCMaintain implements Runnable {
                 }
                 continue;
             }
-            for(String agentId: maintainMap.keySet()){
+            for(String ibmcId: maintainMap.keySet()){
                 Date dt = new Date();
                 Long timeStamp = dt.getTime();
-                String saveTimeStamp = maintainMap.get(agentId);
+                String saveTimeStamp = maintainMap.get(ibmcId);
 //                LOG.info("endpoint="+endpoint+"#saveTimeStamp="+ saveTimeStamp+"#timeStamp="+timeStamp);
                 if(saveTimeStamp != null){
                     Long timeout = timeStamp - Long.valueOf(saveTimeStamp);
                     if(timeout > HEARTBEAT_TIMEOUT){
-                        LOG.info("agentId: {} heartbeat offline", agentId);
-                        ibmcStatusMap.remove(agentId);
-                        maintainMap.remove(agentId);
-//                        sendEmqpEventMsg(device.getEndpoint(), device.getDevName(), 4,  "", "info", "offline",  device.getTz(),  String.valueOf(new Date().getTime()), device.getDevName(), "",  "", "", "", true, "", "", "", "", "", "", "", "", "", "", "","","", "", "");
+                        LOG.info("ibmcId: {} heartbeat offline", ibmcId);
+                        ibmcStatusMap.remove(ibmcId);
+                        maintainMap.remove(ibmcId);
+                        ClientDevice clientDevice = ClientManager.getByIbmcId(ibmcId);
+                        if (clientDevice == null){
+                            LOG.error("client is null, ibmcId="+ibmcId);
+                            continue;
+                        }
+                        sendAmqpEventMsg(clientDevice, "oob_offline");
                     }
                 }
             }

@@ -4,252 +4,357 @@ import com.advantech.mdm.dbmger.entity.ClientDevice;
 import com.ibm.mqttv3.binding.*;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
-import org.eclipse.leshan.ResponseCode;
+import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.standalone.heartBeat.IBMCMaintain;
-import org.eclipse.leshan.standalone.heartBeat.Maintain;
 import org.eclipse.leshan.standalone.utils.UUIDUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Date;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpEventMsg;
+
 public class SimpleMqttClient {
-    public static Map<String,  Boolean> ibmcStatusMap = new ConcurrentHashMap<>();
-    public static final String SubscribeBaseTopic = "/wisepaas";
-    //request
-    public static final String AgentActionType = "agentactionreq";
-    //responce
-    public static final String AgentResponseType = "agentactionack";
-    //offline msg
-    public static final String AgentWillMessageType = "willmessage";
-    //first connect msg
-    public static final String AgentInfoAckType = "agentinfoack";
-    public static final String HeartbeatType = "notifyack";
-    public static final String TurnOnAction = "iBMC/PowerCtl/turnon";
-    public static final String ResetAction = "iBMC/PowerCtl/reset";
 
-    public static final String TurnOffAction = "iBMC/PowerCtl/turnoff";
-    public static final String ForceShutDownAction = "iBMC/PowerCtl/forceshutdown";
-    public static final String ClearFlagAction = "iBMC/BIOS/clearflag";
-    public static final String RecoveryAction = "iBMC/BIOS/recovery";
-    public static final String BackupAction = "iBMC/BIOS/backup";
-    public static final String BIOSAction = "iBMC/BIOS/SMBus";
+    private static final Logger LOG = LoggerFactory.getLogger(SimpleMqttClient.class);
 
-    public static final int PowerCtrolCmd = 525;
-    public static final int BiosCmd = 523;
+    // 主题常量
+    public static final String SUBSCRIBE_BASE_TOPIC = "/wisepaas";
 
+    // 消息类型常量
+    public static final String AGENT_ACTION_TYPE = "agentactionreq";
+    public static final String AGENT_RESPONSE_TYPE = "agentactionack";
+    public static final String AGENT_WILL_MESSAGE_TYPE = "willmessage";
+    public static final String AGENT_INFO_ACK_TYPE = "agentinfoack";
+    public static final String HEARTBEAT_TYPE = "notifyack";
 
-    private CountDownLatch latch = new CountDownLatch(1);
-    private long timeout = 1000*5;
-    protected AtomicReference<JSONObject> ref = new AtomicReference<JSONObject>(null);
-    private static final Logger LOG = LoggerFactory.getLogger(ClientRegistryAdvImpl.class);
-    private MQTTWrapper mqttClient;
-    private MqttV3MessageReceiver mqttReceiver;
-    static public String getMsgId(String response){
-        JSONObject resps = JSONObject.fromObject(response);
-        JSONObject resp = resps.getJSONObject("content");
-        String msgId = "";
-        if(resp.containsKey("sessionID")){
-            msgId=  resp.getString("sessionID");
-        }else{
-            LOG.info("msg: {} not exist sessionID", response);
+    // 动作常量
+    public static final String TURN_ON_ACTION = "iBMC/PowerCtl/turnon";
+    public static final String RESET_ACTION = "iBMC/PowerCtl/reset";
+    public static final String TURN_OFF_ACTION = "iBMC/PowerCtl/turnoff";
+    public static final String FORCE_SHUTDOWN_ACTION = "iBMC/PowerCtl/forceshutdown";
+    public static final String CLEAR_FLAG_ACTION = "iBMC/BIOS/clearflag";
+    public static final String RECOVERY_ACTION = "iBMC/BIOS/recovery";
+    public static final String BACKUP_ACTION = "iBMC/BIOS/backup";
+    public static final String BIOS_ACTION = "iBMC/BIOS/SMBus";
+
+    // 命令常量
+    public static final int POWER_CONTROL_CMD = 525;
+    public static final int BIOS_CMD = 523;
+
+    // 响应码
+    public static final int PARSE_ERROR_CODE = 501;
+    public static final int SERVER_ERROR_CODE = 500;
+    public static final int RESPONSE_ERROR_CODE = 500;
+    public static final int TIMEOUT_ERROR_CODE = 502;
+    public static final int SUCCESS_STATUS_CODE = 200;
+
+    // 状态管理
+    public static final Map<String, Boolean> ibmcStatusMap = new ConcurrentHashMap<>();
+    // 存储每个请求的上下文
+    private final ConcurrentHashMap<String, RequestContext> requestContextMap = new ConcurrentHashMap<>();
+    private static class RequestContext {
+        private final CountDownLatch latch = new CountDownLatch(1);
+        private final AtomicReference<JSONObject> responseRef = new AtomicReference<>(null);
+
+        public CountDownLatch getLatch() {
+            return latch;
         }
 
-        return msgId;
+        public AtomicReference<JSONObject> getResponseRef() {
+            return responseRef;
+        }
     }
-    static public String getAgentId(String topic){
+    // 请求超时时间（毫秒）
+    private static final long DEFAULT_TIMEOUT_MS = 5000L;
+
+    private final MQTTWrapper mqttClient;
+    private final MqttV3MessageReceiver mqttReceiver;
+
+    /**
+     * 从响应消息中提取消息ID
+     */
+    public static String extractMessageId(String response) {
+        try {
+            JSONObject responseJson = JSONObject.fromObject(response);
+            JSONObject content = responseJson.getJSONObject("content");
+
+            if (content.containsKey("sessionID")) {
+                return content.getString("sessionID");
+            } else {
+                LOG.warn("Response message does not contain sessionID: {}", response);
+                return "";
+            }
+        } catch (Exception e) {
+            LOG.error("Failed to extract message ID from response: {}", response, e);
+            return "";
+        }
+    }
+
+    /**
+     * 从主题中提取代理ID
+     */
+    public static String extractAgentId(String topic) {
+        if (topic == null || topic.trim().isEmpty()) {
+            LOG.error("Topic is null or empty");
+            return "";
+        }
+
         String[] parts = topic.split("/");
-        String agentId = "";
-        if(parts.length>3){
-            agentId = parts[3];
+        if (parts.length > 3) {
+            return parts[3];
+        } else {
+            LOG.error("Topic format is incorrect: {}", topic);
+            return "";
+        }
+    }
 
-        }else{
-            LOG.error("The format of the topic is incorrect");
+    /**
+     * 处理设备离线消息
+     */
+    public static void handleOfflineMessage(String topic) {
+        String ibmcId = extractAgentId(topic);
+        if (ibmcId.isEmpty()) {
+            return;
         }
-        return agentId;
-    }
-    static public void setWillMessage(String topic){
-        String agentId = getAgentId(topic);
-        IBMCMaintain ibmcHbMaintain = IBMCMaintain.getInstance();
-        ConcurrentHashMap<String, String> ibmcHbMaintainMap =  ibmcHbMaintain.getMaintainMap();
-        ibmcHbMaintainMap.remove(agentId);
-        if(!ibmcStatusMap.containsKey(agentId)||ibmcStatusMap.get(agentId) == false){
-            LOG.info("agentId: {} willMessage offline", agentId);
-            ibmcStatusMap.remove(agentId);
-//                send amqp msg
-//            sendEmqpEventMsg(device.getEndpoint(), device.getDevName(), 4,  "", "info", "offline",  device.getTz(),  String.valueOf(new Date().getTime()), device.getDevName(), "",  "", "", "", true, "", "", "", "", "", "", "", "", "", "", "","","", "", "");
-        }
-    }
-    static public void setHeartBeat(String topic){
-        String agentId = getAgentId(topic);
-        IBMCMaintain ibmcHbMaintain = IBMCMaintain.getInstance();
-        ConcurrentHashMap<String, String> ibmcHbMaintainMap =  ibmcHbMaintain.getMaintainMap();
-        Date dt = new Date();
-        Long temp = dt.getTime();
-        ibmcHbMaintainMap.put(agentId, String.valueOf(temp));
-        if(!ibmcStatusMap.containsKey(agentId)||ibmcStatusMap.get(agentId) == false){
-            LOG.info("agentId: {} online", agentId);
-            ibmcStatusMap.put(agentId, true);
-//                send amqp msg
-//            sendEmqpEventMsg(device.getEndpoint(), device.getDevName(), 4,  "", "info", "offline",  device.getTz(),  String.valueOf(new Date().getTime()), device.getDevName(), "",  "", "", "", true, "", "", "", "", "", "", "", "", "", "", "","","", "", "");
+
+        IBMCMaintain ibmcMaintain = IBMCMaintain.getInstance();
+        ConcurrentHashMap<String, String> maintainMap = ibmcMaintain.getMaintainMap();
+
+        // 从维护Map中移除
+        maintainMap.remove(ibmcId);
+
+        // 更新状态Map
+        if (!ibmcStatusMap.containsKey(ibmcId) || !ibmcStatusMap.get(ibmcId)) {
+            LOG.info("Agent [{}] is now offline", ibmcId);
+            ibmcStatusMap.remove(ibmcId);
+            ClientDevice clientDevice = ClientManager.getByIbmcId(ibmcId);
+            if (clientDevice == null){
+                LOG.error("client is null, ibmcId="+ibmcId);
+                return;
+            }
+            sendAmqpEventMsg(clientDevice, "oob_offline");
         }
     }
-    public SimpleMqttClient(MQTTWrapper mqttClient, MqttV3MessageReceiver mqttReceiver){
+
+    public static void sendAmqpEventMsg(ClientDevice client, String eventType){
+        sendEmqpEventMsg(client.getEndpoint(), client.getDevName(),  "info", eventType);
+    }
+
+    /**
+     * 处理心跳消息
+     */
+    public static void handleHeartbeat(String topic) {
+        String ibmcId = extractAgentId(topic);
+        if (ibmcId.isEmpty()) {
+            return;
+        }
+
+        IBMCMaintain ibmcMaintain = IBMCMaintain.getInstance();
+        ConcurrentHashMap<String, String> maintainMap = ibmcMaintain.getMaintainMap();
+
+        // 更新最后心跳时间
+        String currentTime = String.valueOf(System.currentTimeMillis());
+        maintainMap.put(ibmcId, currentTime);
+
+        // 更新状态
+        if (!ibmcStatusMap.containsKey(ibmcId) || !ibmcStatusMap.get(ibmcId)) {
+            LOG.info("Agent [{}] is now online", ibmcId);
+            ibmcStatusMap.put(ibmcId, true);
+
+            ClientDevice clientDevice = ClientManager.getByIbmcId(ibmcId);
+            if (clientDevice == null){
+                LOG.error("client is null, ibmcId="+ibmcId);
+                return;
+            }
+            sendAmqpEventMsg(clientDevice, "oob_online");
+        }
+    }
+
+    public SimpleMqttClient(MQTTWrapper mqttClient, MqttV3MessageReceiver mqttReceiver) {
         this.mqttClient = mqttClient;
         this.mqttReceiver = mqttReceiver;
     }
+
+    /**
+     * 订阅主题
+     */
     public void subscribe(String topic, int qos) {
         try {
-            LOG.info("[SimpleMqttClient]Subscribe to :: "+ topic);
+            LOG.info("Subscribing to topic: [{}] with QoS: [{}]", topic, qos);
             mqttClient.subscribe(topic, qos);
-        } catch (Exception me) {
-            LOG.error("msg "+me.getMessage());
-            LOG.error("loc "+me.getLocalizedMessage());
-            LOG.error("cause "+me.getCause());
-            LOG.error("excep "+me);
-            me.printStackTrace();
+        } catch (Exception e) {
+            LOG.error("Failed to subscribe to topic: {}", topic, e);
         }
     }
-    public void unSubscribe(String topic) {
+
+    /**
+     * 取消订阅主题
+     */
+    public void unsubscribe(String topic) {
         try {
-            LOG.info("[SimpleMqttClient]unSubscribe to :: "+ topic);
+            LOG.info("Unsubscribing from topic: [{}]", topic);
             mqttClient.unSubscribe(topic);
-        } catch (Exception me) {
-            LOG.error("msg "+me.getMessage());
-            LOG.error("loc "+me.getLocalizedMessage());
-            LOG.error("cause "+me.getCause());
-            LOG.error("excep "+me);
-            me.printStackTrace();
+        } catch (Exception e) {
+            LOG.error("Failed to unsubscribe from topic: {}", topic, e);
         }
     }
-    public void onResponse(String resp) {
-        //LOG.info("Received response: " + mqttResponse);
+
+    /**
+     * 处理MQTT响应
+     */
+    public void onResponse(String response) {
+        LOG.info("Received MQTT response: {}", response);
+
+        // 从响应中提取消息ID
+        String msgId = extractMessageId(response);
+        if (msgId.isEmpty()) {
+            LOG.error("Cannot extract messageId from response, ignore.");
+            return;
+        }
+
+        // 获取对应的请求上下文
+        RequestContext requestContext = requestContextMap.get(msgId);
+        if (requestContext == null) {
+            LOG.error("No request context found for messageId: {}, ignore.", msgId);
+            return;
+        }
+
         try {
-            JSONObject result = parseResponse(resp);
-            ref.set(result);
-        } catch (final RuntimeException e) {
+            JSONObject result = parseResponse(response);
+            requestContext.getResponseRef().set(result);
+        } catch (Exception e) {
+            LOG.error("Failed to parse MQTT response", e);
             JSONObject errorJson = new JSONObject();
-            errorJson.put("code", 501);
-            errorJson.put("msg", "Parse response error");
-            ref.set(errorJson);
+            errorJson.put("code", PARSE_ERROR_CODE);
+            errorJson.put("msg", "Parse response error: " + e.getMessage());
+            requestContext.getResponseRef().set(errorJson);
         } finally {
-            latch.countDown();
+            requestContext.getLatch().countDown();
         }
     }
 
-    public String buildMsgId(){
-        String msgId = UUIDUtil.getUUID();
-        return msgId;
-    }
-    public String buildRequestMsg(String agentId, String action, String msgId, int cmd){
-//        {
-//            "agentId":"00000001-0000-0000-1000-CC827F29FC71",
-//                "handlerName":"iBMC",
-//                "commCmd":525,
-//                "content":{
-//            "sessionID":"B303E3DE2C062B8C148DAEF2D3F6C723",
-//                    "sensorIDList":{
-//                "e":[
-//                {
-//                    "n":"iBMC/PowerCtl/turnon",
-//                        "bv":true
-//                }
-//      ]
-//            }
-//        }
-//        }
-        JSONObject body = new JSONObject();
-        body.put("agentId", agentId);
-        body.put("handlerName", "iBMC");
-        body.put("commCmd", cmd);
-        JSONObject content = new JSONObject();
-        content.put("sessionID", msgId);
-        JSONObject sensor = new JSONObject();
-        JSONArray sensorList = new JSONArray();
-        JSONObject sensorInfo = new JSONObject();
-        sensorInfo.put("n", action);
-        sensorInfo.put("bv", true);
-        sensorList.add(sensorInfo);
-        sensor.put("e", sensorList);
-        content.put("sensorIDList", sensor);
-        body.put("content", content);
-        return body.toString();
+    /**
+     * 生成消息ID
+     */
+    public String generateMessageId() {
+        return UUIDUtil.getUUID();
     }
 
-    public String buildRequestMsgWithValue(String agentId, String action, String value, String msgId, int cmd){
-//        {
-//            "agentId":"00000001-0000-0000-1000-CC827F29FC71",
-//                "handlerName":"iBMC",
-//                "commCmd":525,
-//                "content":{
+    /**
+     * 构建请求消息（布尔值参数）
+     */
+    public String buildRequestMessage(String ibmcId, String action, String messageId, int command) {
+        return buildRequestMessage(ibmcId, action, "true", messageId, command, "bv");
+    }
+
+    /**
+     * 构建请求消息（字符串值参数）
+     */
+    public String buildRequestMessageWithValue(String ibmcId, String action, String value, String messageId, int command) {
+        return buildRequestMessage(ibmcId, action, value, messageId, command, "sv");
+    }
+
+    /**
+     * 通用构建请求消息方法
+     */
+    private String buildRequestMessage(String ibmcId, String action, String value,
+                                       String messageId, int command, String valueType) {
+//  {
+//      "agentId":"00000001-0000-0000-1000-CC827F29FC71",
+//       "handlerName":"iBMC",
+//       "commCmd":525,
+//       "content":{
 //            "sessionID":"B303E3DE2C062B8C148DAEF2D3F6C723",
-//                    "sensorIDList":{
+//            "sensorIDList":{
 //                "e":[
-//                {
-//                    "n":"iBMC/PowerCtl/turnon",
-//                        "bv":true
-//                }
-//      ]
+//                      {
+//                         "n":"iBMC/PowerCtl/turnon",
+//                        "bv":true||"sv": ""
+//                      }
+//                ]
 //            }
-//        }
-//        }
-        JSONObject body = new JSONObject();
-        body.put("agentId", agentId);
-        body.put("handlerName", "iBMC");
-        body.put("commCmd", cmd);
+//       }
+// }
+        JSONObject requestBody = new JSONObject();
+        requestBody.put("agentId", ibmcId);
+        requestBody.put("handlerName", "iBMC");
+        requestBody.put("commCmd", command);
+
         JSONObject content = new JSONObject();
-        content.put("sessionID", msgId);
+        content.put("sessionID", messageId);
+
         JSONObject sensor = new JSONObject();
         JSONArray sensorList = new JSONArray();
         JSONObject sensorInfo = new JSONObject();
+
         sensorInfo.put("n", action);
-        sensorInfo.put("sv", value);
+        sensorInfo.put(valueType, "bv".equals(valueType) ? Boolean.parseBoolean(value) : value);
+
         sensorList.add(sensorInfo);
         sensor.put("e", sensorList);
         content.put("sensorIDList", sensor);
-        body.put("content", content);
-        return body.toString();
+        requestBody.put("content", content);
+
+        return requestBody.toString();
     }
-    public String buildTopic(String action, String agentId){
-        String topic = "/wisepaas/RMM/"+ agentId+"/"+action;
-        return topic;
+
+    /**
+     * 构建完整主题
+     */
+    public String buildTopic(String action, String ibmcId) {
+        return String.format("/wisepaas/RMM/%s/%s", ibmcId, action);
     }
-    public JSONObject send(String topic, String msg, String msgId){
+
+    /**
+     * 发送MQTT消息并等待响应
+     */
+    public JSONObject send(String topic, String message, String messageId) {
+        // 为每个请求创建独立的上下文
+        RequestContext requestContext = new RequestContext();
+        requestContextMap.put(messageId, requestContext);
+
         try {
-            LOG.info("topic:"+topic+", msg:"+ msg);
-            this.mqttClient.simplePublish(topic, msg);
-            this.mqttReceiver.addSimpleRequest(msgId, this);
-            final boolean latchTimeout = latch.await(timeout, TimeUnit.MILLISECONDS);
-            if (!latchTimeout) {
-                LOG.error("Request Timed Out");
-                JSONObject errorJson = new JSONObject();
-                errorJson.put("code", ResponseCode.SERVER_ERROR.ordinal());
-                errorJson.put("msg", "request time out");
-                ref.set(errorJson);
+            LOG.info("Sending MQTT message - Topic: [{}], Message: {}", topic, message);
+
+            mqttClient.simplePublish(topic, message);
+            mqttReceiver.addSimpleRequest(messageId, this);
+
+            boolean received = requestContext.getLatch().await(DEFAULT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+
+            if (!received) {
+                LOG.error("MQTT request timed out after {} ms, Message ID: {}", DEFAULT_TIMEOUT_MS, messageId);
+                return createErrorResponse(TIMEOUT_ERROR_CODE, "Request timed out");
             }
-        } catch (final InterruptedException e) {
-            // no idea why some other thread should have interrupted this thread
-            // but anyway, go ahead as if the timeout had been reached
-            LOG.error("Caught an unexpected InterruptedException during execution of CoAP request " + e);
+
+            return requestContext.getResponseRef().get();
+
+        } catch (InterruptedException e) {
+            LOG.error("MQTT request was interrupted, Message ID: {}", messageId, e);
+            Thread.currentThread().interrupt();
+            return createErrorResponse(SERVER_ERROR_CODE, "Request interrupted");
         } finally {
-            mqttReceiver.removeSimpleRequest(msgId);
+            mqttReceiver.removeSimpleRequest(messageId);
+            // 清理请求上下文
+            requestContextMap.remove(messageId);
         }
-        return ref.get();
     }
 
-    public JSONObject parseResponse(String response){
+    /**
+     * 解析响应消息
+     */
+    private JSONObject parseResponse(String response) {
 //        {
 //            "agentID": "00000001-0000-0000-1000-C400AD7CBC51",
 //                "commCmd": 526,
 //                "handlerName": "iBMC",
 //                "content": {
 //            "sessionID": "B303E3DE2C062B8C148DAEF2D3F6C723",
-//                    "sensorInfoList":{
+//                    "sensorInfoList": {
 //                "e": [
 //                {
 //                    "n": "iBMC/PowerCtl/reset",
@@ -257,41 +362,50 @@ public class SimpleMqttClient {
 //                        "StatusCode": 200
 //                }
 //            ]
-//            },
+//            }
 //        },
-//            "sendTS": {"$date": 1499329284038}
+//            "sendTS": {
+//            "$date": 1499329284038
 //        }
+//        }
+        try {
+            JSONObject responseJson = JSONObject.fromObject(response);
+            JSONObject content = responseJson.getJSONObject("content");
+            JSONObject sensorInfoList = content.getJSONObject("sensorInfoList");
+            JSONArray sensorArray = sensorInfoList.getJSONArray("e");
 
-        JSONObject resps = JSONObject.fromObject(response);
-        JSONObject resp = resps.getJSONObject("content");
-        JSONObject sensorInfo = resp.getJSONObject("sensorInfoList");
-        JSONArray infoArray = sensorInfo.getJSONArray("e");
-        JSONObject info = infoArray.getJSONObject(0);
-        JSONObject result = new JSONObject();
-        int resCode = info.getInt("StatusCode");
-        if(resCode ==  200){
-            result.put("code",  ResponseCode.CHANGED.ordinal());
-        }else{
-            result.put("code", ResponseCode.BAD_REQUEST.ordinal());
+            if (sensorArray.isEmpty()) {
+                return createErrorResponse(RESPONSE_ERROR_CODE, "Empty sensor info list");
+            }
+
+            JSONObject sensorInfo = sensorArray.getJSONObject(0);
+            int statusCode = sensorInfo.getInt("StatusCode");
+            String message = sensorInfo.getString("sv");
+
+            JSONObject result = new JSONObject();
+
+            if (statusCode == SUCCESS_STATUS_CODE) {
+                result.put("code", SUCCESS_STATUS_CODE);
+            } else {
+                result.put("code",RESPONSE_ERROR_CODE);
+            }
+
+            result.put("msg", message);
+            return result;
+
+        } catch (Exception e) {
+            LOG.error("Failed to parse MQTT response: {}", response, e);
+            throw new RuntimeException("Failed to parse response", e);
         }
-        result.put("msg", info.getString("sv"));
-        return result;
     }
-//
-//    {
-//    "agentID":"00000001-0000-0000-1000-A0B1C2D3E4F6",
-//    "commCmd":524,
-//    "handlerName":"iBMC",
-//    "content":
-//      {
-//          "sessionID":"B303E3DE2C062B8C148DAEF2D3F6C723",
-//          "sensorInfoList":
-//              {
-//                  "e":
-//                  [{"n":"iBMC/BIOS/SMBus",
-//                  "sv":"FE1300400125AD0707000000F9FFFFFFFE0102FFFFFFFFFFFFFFFFFFFFFFFFFF554546493A2055534220322E3020466C617368204469736B20302E30302C2050554546493A204275696C742D696E20454649205368656C6C00FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
-//                  "StatusCode":200
-//               }]}},
-//           "sendTS":1603986878000
-//     }
+
+    /**
+     * 创建错误响应
+     */
+    private JSONObject createErrorResponse(int code, String message) {
+        JSONObject errorJson = new JSONObject();
+        errorJson.put("code", code);
+        errorJson.put("msg", message);
+        return errorJson;
+    }
 }

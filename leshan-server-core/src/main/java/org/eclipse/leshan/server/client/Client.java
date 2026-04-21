@@ -335,7 +335,41 @@ public class Client {
     public void setIbmcIpType(String ibmcIpType) {
         this.ibmcIpType = ibmcIpType;
     }
+    private String ibmcModuleName;
+    public String getIbmcModuleName() {
+        return this.ibmcModuleName;
+    }
 
+    public void setIbmcModuleName(String ibmcModuleName) {
+        this.ibmcModuleName = ibmcModuleName;
+    }
+
+    private String ibmcController;
+    public String getIbmcController() {
+        return this.ibmcController;
+    }
+
+    public void setIbmcController(String ibmcController) {
+        this.ibmcController = ibmcController;
+    }
+
+    private Integer ibmcStatus;
+    public Integer getIbmcStatus() {
+        return this.ibmcStatus;
+    }
+
+    public void setIbmcStatus(Integer ibmcStatus) {
+        this.ibmcStatus = ibmcStatus;
+    }
+
+    private String ibmcMac;
+    public String getIbmcMac() {
+        return this.ibmcMac;
+    }
+
+    public void setIbmcMac(String ibmcMac) {
+        this.ibmcMac = ibmcMac;
+    }
     public static long getDefaultLifetimeInSec() {
         return DEFAULT_LIFETIME_IN_SEC;
     }

@@ -99,6 +99,11 @@ public class RegisterResource extends MQTTResource {
     private static final String QUERY_PARAM_IBMC_IP = "ibmc_ip=";
     private static final String QUERY_PARAM_IBMC_IP_TYPE = "ibmc_ip_type=";
     private static final String QUERY_PARAM_IBMC_VERSION = "ibmc_version=";
+    private static final String QUERY_PARAM_IBMC_MODULE_NAME = "ibmc_module_name=";
+    private static final String QUERY_PARAM_IBMC_CONTROLLER = "ibmc_controller=";
+    private static final String QUERY_PARAM_IBMC_STATUS = "ibmc_status=";
+    private static final String QUERY_PARAM_IBMC_MAC = "ibmc_mac=";
+//    private static final String QUERY_PARAM_IBMC_MAIN_BOARD_MAC = "ibmc_main_board_mac=";
     private static final Logger LOG = LoggerFactory.getLogger(RegisterResource.class);
 //    { LWM/S/adv/56781/ei-server/POST/rd [3 C4:00:AD:9E:5C:A3 ei-device ep=C4:00:AD:9E:5C:A3&ip=172.22.132.144&devnm=DESKTOP-07IABBO&os=windows&bdnm=POC-421-11B00D-CA&lt=86400&isbind=false&tc=1693216687494&tz=UTC+08:00&iotkey=XXXXXX&location=XXXXXX&its_en=false&lng=&lat=&tenantId=XXXXXX&mode=XXXXXX&bat=false&src=conf&agent_ver=1.5.0&signInfo=windows&batsdkinfo={"batsdkname":"IPS540H","batsdkversion":"1.0.6"}
     public static final String RESOURCE_NAME = "rd";
@@ -191,7 +196,11 @@ public class RegisterResource extends MQTTResource {
                 ibmcVersion=null,
                 ipType=null,
                 ibmcIp=null,
-                ibmcIpType=null;;
+                ibmcIpType=null,
+                ibmcModuleName = null,
+                ibmcController = null,
+                ibmcStatus = null,
+                ibmcMac=null;
         try {
 
             for (String param : getParameters(request)) {
@@ -289,6 +298,14 @@ public class RegisterResource extends MQTTResource {
                     ibmcVersion = param.substring(13);
                 }else if(param.startsWith(QUERY_PARAM_IBMC_IP_TYPE)){
                     ibmcIpType = param.substring(13);
+                }else if(param.startsWith(QUERY_PARAM_IBMC_MODULE_NAME)){
+                    ibmcModuleName = param.substring(17);
+                }else if(param.startsWith(QUERY_PARAM_IBMC_CONTROLLER)){
+                    ibmcController = param.substring(16);
+                }else if(param.startsWith(QUERY_PARAM_IBMC_STATUS)){
+                    ibmcStatus = param.substring(12);
+                }else if(param.startsWith(QUERY_PARAM_IBMC_MAC)){
+                    ibmcMac = param.substring(9);
                 }
             }
 
@@ -398,6 +415,27 @@ public class RegisterResource extends MQTTResource {
                 }
                 if(!StringUtils.isEmpty(ipType)){
                     client.setIpType(ipType);
+                }
+                if (!StringUtils.isEmpty(ibmcModuleName)) {
+                    client.setIbmcModuleName(ibmcModuleName);
+                }
+
+                if (!StringUtils.isEmpty(ibmcController)) {
+                    client.setIbmcController(ibmcController);
+                }
+
+                if (!StringUtils.isEmpty(ibmcStatus)) {
+                    Integer ibStatus = 0;
+                    try {
+                        ibStatus = Integer.valueOf(ibmcStatus);
+                    }catch (Exception e){
+                        LOG.error("Parse ibmcStatus error: "+e.getMessage());
+                    }
+                    client.setIbmcStatus(ibStatus);
+                }
+
+                if (!StringUtils.isEmpty(ibmcMac)) {
+                    client.setIbmcMac(ibmcMac);
                 }
 
                 ret = clientRegistry.registerClient(client);

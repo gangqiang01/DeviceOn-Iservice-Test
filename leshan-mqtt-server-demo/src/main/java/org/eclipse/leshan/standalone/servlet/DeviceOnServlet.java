@@ -8,6 +8,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import com.ibm.mqttv3.binding.ResponseError;
 import leshan.server.mqtt.LeshanServer;
+import leshan.server.mqtt.impl.ClientManager;
 import leshan.server.mqtt.impl.SimpleMqttClient;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
@@ -26,6 +27,8 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Iterator;
 import java.util.List;
+
+import static leshan.server.mqtt.impl.SimpleMqttClient.SUCCESS_STATUS_CODE;
 
 /**
  * @date ：Created in 9/13/22 3:00 PM
@@ -50,8 +53,8 @@ public class DeviceOnServlet  extends CommonServlet{
             resp.getWriter().format(ResponseError.genResponseError("Parameter error")).flush();
             return;
         }
-        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-        ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(deviceId);
+
+        ClientDevice clientDevice = ClientManager.get(deviceId);
         if(clientDevice == null){
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("Device does not exist")).flush();
@@ -64,19 +67,15 @@ public class DeviceOnServlet  extends CommonServlet{
             return;
         }
         SimpleMqttClient simpleMqttClient = server.getSimpleMqttClient();
-        String topic = simpleMqttClient.buildTopic(simpleMqttClient.AgentActionType, ibmcId);
-        String msgId = simpleMqttClient.buildMsgId();
-        String msg = simpleMqttClient.buildRequestMsg(ibmcId, simpleMqttClient.BIOSAction, msgId, simpleMqttClient.BiosCmd);
+        String topic = simpleMqttClient.buildTopic(simpleMqttClient.AGENT_ACTION_TYPE, ibmcId);
+        String msgId = simpleMqttClient.generateMessageId();
+        String msg = simpleMqttClient.buildRequestMessage(ibmcId, simpleMqttClient.BIOS_ACTION, msgId, simpleMqttClient.BIOS_CMD);
 //        simpleMqttClient.subscribe(respTopic, 1);
         JSONObject response = simpleMqttClient.send(topic, msg, msgId);
 //        simpleMqttClient.unSubscribe(respTopic);
-        if (response.getInt("code") == ResponseCode.CHANGED.ordinal()){
+        if (response.getInt("code") == SUCCESS_STATUS_CODE){
             String res = response.getString("msg");
-            LOG.info("get bios content:"+res);
             JSONArray result2 = ibmcUtils.getBootOrderList(res);
-//            JSONObject repResult = new JSONObject();
-//            repResult.put("status", ResponseCode.CHANGED);
-//            repResult.put("data", result2);
             resp.setStatus(HttpServletResponse.SC_OK);
             resp.getWriter().println(result2);
             return;
@@ -124,6 +123,7 @@ public class DeviceOnServlet  extends CommonServlet{
         final String softList = parseRequestBody.getReqBodyValue("softList");
         final String cdnUrl = parseRequestBody.getReqBodyValue("cdnUrl");
         final String extraInfo = parseRequestBody.getReqBodyValue("extraInfo");
+        final String taskType = parseRequestBody.getReqBodyValue("taskType");
         List<String> deviceIdArray = this.gson.fromJson(deviceIdsList, new TypeToken<List<String>>() {
         }.getType());
 
@@ -142,6 +142,7 @@ public class DeviceOnServlet  extends CommonServlet{
                     deviceOnProfileContext.setProfileVersion(profileVersion);
                     deviceOnProfileContext.setCdnUrl(cdnUrl);
                     deviceOnProfileContext.setExtraInfo(extraInfo);
+                    deviceOnProfileContext.setTaskType(taskType);
                     if (server instanceof LeshanServer) {
                         boolean installRet = ((LeshanServer) server).getDeviceOnProfileQueue().offer(deviceOnProfileContext);
                         if (installRet) {
@@ -321,19 +322,19 @@ public class DeviceOnServlet  extends CommonServlet{
         final ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
         final SimpleMqttClient simpleMqttClient = server.getSimpleMqttClient();
 
-        int cmdCode = simpleMqttClient.PowerCtrolCmd;
+        int cmdCode = simpleMqttClient.POWER_CONTROL_CMD;
         String action = "";
         if(type.equals("turnOn")){
-            action = simpleMqttClient.TurnOnAction;
+            action = simpleMqttClient.TURN_ON_ACTION;
         }else if(type.equals("turnOff")){
-            action = simpleMqttClient.TurnOffAction;
+            action = simpleMqttClient.TURN_OFF_ACTION;
         }else if(type.equals("forceTurnOff")){
-            action = simpleMqttClient.ForceShutDownAction;
+            action = simpleMqttClient.FORCE_SHUTDOWN_ACTION;
         }else if(type.equals("reset")){
-            action = simpleMqttClient.ResetAction;
+            action = simpleMqttClient.RESET_ACTION;
         }else if(type.equals("biosOrder")){
-            cmdCode = simpleMqttClient.BiosCmd;
-            action = simpleMqttClient.BIOSAction;
+            cmdCode = simpleMqttClient.BIOS_CMD;
+            action = simpleMqttClient.BIOS_ACTION;
             List<String> orderList = this.gson.fromJson(value, new TypeToken<List<String>>() {
             }.getType());
             value = ibmcUtils.generateSVFromDeviceCodes(orderList);
@@ -354,7 +355,7 @@ public class DeviceOnServlet  extends CommonServlet{
             public void run() {
                 while (otaIt.hasNext()){
                     String deviceId = otaIt.next();
-                    ClientDevice clientDevice = clientDeviceBean.getClientDeviceByEp(deviceId);
+                    ClientDevice clientDevice = ClientManager.get(deviceId);
                     if(clientDevice == null){
                        LOG.error("Device does not exist, id="+deviceId);
                         continue;
@@ -364,13 +365,13 @@ public class DeviceOnServlet  extends CommonServlet{
                         LOG.error(" This device does not have IBMC, id="+deviceId);
                         continue;
                     }
-                    String topic = simpleMqttClient.buildTopic(simpleMqttClient.AgentActionType, ibmcId);
-                    String msgId = simpleMqttClient.buildMsgId();
+                    String topic = simpleMqttClient.buildTopic(simpleMqttClient.AGENT_ACTION_TYPE, ibmcId);
+                    String msgId = simpleMqttClient.generateMessageId();
                     String msg = "";
                     if(StringUtils.isEmpty(fvalue)){
-                        msg = simpleMqttClient.buildRequestMsg(ibmcId, faction, msgId, fcmdCode);
+                        msg = simpleMqttClient.buildRequestMessage(ibmcId, faction, msgId, fcmdCode);
                     }else{
-                        msg = simpleMqttClient.buildRequestMsgWithValue(ibmcId, faction, fvalue, msgId, fcmdCode);
+                        msg = simpleMqttClient.buildRequestMessageWithValue(ibmcId, faction, fvalue, msgId, fcmdCode);
                     }
                     SimpleMqttContext simpleMqttContext = new SimpleMqttContext();
                     simpleMqttContext.setDeviceId(deviceId);

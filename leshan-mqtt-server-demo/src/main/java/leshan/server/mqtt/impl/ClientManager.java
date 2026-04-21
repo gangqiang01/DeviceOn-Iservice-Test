@@ -3,7 +3,6 @@ package leshan.server.mqtt.impl;
 import com.advantech.mdm.dbmger.bean.ClientDeviceBean;
 import com.advantech.mdm.dbmger.entity.ClientDevice;
 import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
-import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.util.StringUtils;
 
 import java.util.Map;

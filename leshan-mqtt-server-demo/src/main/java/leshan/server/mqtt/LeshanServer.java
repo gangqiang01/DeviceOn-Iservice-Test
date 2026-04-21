@@ -41,13 +41,8 @@ import com.advantech.mdm.dbmger.bean.*;
 import com.advantech.mdm.dbmger.entity.*;
 
 import com.advantech.mdm.dbmger.entity.DeviceInstallAppStatus;
-import com.advantech.mdm.dbmger.intf.IDeviceExecStatusBean;
-
-import com.advantech.mdm.dbmger.intf.IPluginsStatusBean;
-import com.advantech.mdm.dbmger.intf.ISolutionAppStatusBean;
 import com.auth0.jwt.internal.org.apache.commons.lang3.StringUtils;
 import leshan.server.mqtt.impl.*;
-import com.advantech.mdm.dbmger.intf.*;
 import org.eclipse.leshan.ResponseCode;
 import org.eclipse.leshan.core.node.LwM2mResource;
 import org.eclipse.leshan.core.node.Value;
@@ -67,12 +62,10 @@ import org.eclipse.leshan.standalone.heartBeat.IBMCMaintain;
 import org.eclipse.leshan.standalone.heartBeat.Maintain;
 import org.eclipse.leshan.standalone.servlet.*;
 import org.eclipse.leshan.standalone.servlet.constant.StatusType;
-import org.eclipse.leshan.standalone.servlet.constant.UserRole;
 import org.eclipse.leshan.standalone.utils.*;
 import org.eclipse.leshan.server.client.ClientRegistry;
 import org.eclipse.leshan.server.client.ClientRegistryListener;
 
-import com.advantech.mdm.dbmger.intf.IDeviceUpgradeStatusBean;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -83,6 +76,8 @@ import net.sf.json.JSONObject;
 
 import java.util.List;
 
+import static leshan.server.mqtt.impl.SimpleMqttClient.SUCCESS_STATUS_CODE;
+import static leshan.server.mqtt.impl.SimpleMqttClient.TIMEOUT_ERROR_CODE;
 import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.*;
 
 
@@ -276,12 +271,13 @@ public class LeshanServer implements LwM2mServer {
         }
         if(device != null){
             JSONObject response = simpleMqttClient.send(topic, msg, msgId);
-            errorMsg = response.getString("msg");
-            if (response.getInt("code") == ResponseCode.CHANGED.ordinal()){
+            LOG.info("[doDeviceOnSimpleMqtt]responce: {}, msgId:{}", response.toString(), msgId);
+            if (response.getInt("code") == SUCCESS_STATUS_CODE){
                     sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_SUCCESS, errorCode ,type, device.getTz(), String.valueOf(new Date().getTime()), "", "", errorMsg);
                     LOG.info("[doDeviceOnSimpleMqtt]send mqtt msg success, devId="+deviceId);
             }else{
-                if(response.getInt("code") == ResponseCode.SERVER_ERROR.ordinal()){
+                errorMsg = response.getString("msg");
+                if(response.getInt("code") == TIMEOUT_ERROR_CODE){
                     errorCode = OtaCode.ERROR_REQUEST_TIMEOUT;
                 }else{
                     errorCode = OtaCode.ERROR_EXEC_ERROR;
@@ -442,6 +438,7 @@ public class LeshanServer implements LwM2mServer {
         String content = deviceOnProfileContext.getContent();
         String target = deviceOnProfileContext.getTarget();
         String extraInfo = deviceOnProfileContext.getExtraInfo();
+        String taskType = deviceOnProfileContext.getTaskType();
         Client client = this.getClientRegistry().get(deviceId);
         LwM2mResponse cResponse = null;
         String errorMsg = "", errorInfo="";
@@ -472,6 +469,10 @@ public class LeshanServer implements LwM2mServer {
             jsonObj.put("profileVersion", profileVersion);
             jsonObj.put("content", content);
             jsonObj.put("extraInfo", extraInfo);
+            if(!StringUtils.isEmpty(taskType)){
+                jsonObj.put("taskType", taskType);
+            }
+
             //blob
             jsonObj.put(MSGBODYITEM, getBlobInfo());
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
@@ -1436,10 +1437,10 @@ public class LeshanServer implements LwM2mServer {
         mqttClient.subscribe(sb.toString(), QOS);
         simpleMqttClient = new SimpleMqttClient(mqttClient, callback);
 
-        mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.AgentResponseType, QOS);
-        mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.HeartbeatType, QOS);
-        mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.AgentWillMessageType, QOS);
-        mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.AgentInfoAckType, QOS);
+        mqttClient.subscribe(SimpleMqttClient.SUBSCRIBE_BASE_TOPIC+"/+/+/"+ SimpleMqttClient.AGENT_RESPONSE_TYPE, QOS);
+        mqttClient.subscribe(SimpleMqttClient.SUBSCRIBE_BASE_TOPIC+"/+/+/"+ SimpleMqttClient.HEARTBEAT_TYPE, QOS);
+        mqttClient.subscribe(SimpleMqttClient.SUBSCRIBE_BASE_TOPIC+"/+/+/"+ SimpleMqttClient.AGENT_WILL_MESSAGE_TYPE, QOS);
+//        mqttClient.subscribe(SimpleMqttClient.SUBSCRIBE_BASE_TOPIC+"/+/+/"+ SimpleMqttClient.AGENT_INFO_ACK_TYPE, QOS);
 //        LOG.info("LW-M2M server started");
 
         // start client registry

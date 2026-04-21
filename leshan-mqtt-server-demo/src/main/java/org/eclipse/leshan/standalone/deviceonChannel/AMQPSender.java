@@ -74,6 +74,7 @@ public class AMQPSender {
         int handleCode = 0;
         if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS){
             handleCode = 200;
+            //The installation software already exists
         }else if(errorcode == 208){
             handleCode = 400;
         }else if(updstatus == OtaCode.OTA_UPDATE_STATUS_FAIL){
@@ -112,7 +113,7 @@ public class AMQPSender {
             String dpName,
             int updstatus,
             int errorcode,
-            String target,
+            String actionCode,
             String tz,
             String tc,
             String extra,
@@ -135,7 +136,7 @@ public class AMQPSender {
         json.put("errorCode", errorcode);
         json.put("handleMsg", "");
         json.put("handleTz", new Date().getTime());
-        json.put("actionCode", target);
+        json.put("actionCode", actionCode);
         json.put("tz",tz);
         json.put("tc", tc);
         json.put("errorMsg", errorMsg);
@@ -220,7 +221,7 @@ public class AMQPSender {
         sendEmqpEventMsg(
                 endpoint, devname, type, content,appname, eventType, tz, tc, targetName,
                 value, agentVersion, sign, batSdkInfo, isRecoverOnline, manufacturer, serialNumber, cpuMode, bios, ip, os, boardname,osInfo,
-                spsVer, bspProp, onlineMode,lng, lat, spsDeviceOwner, mac, null, null);
+                spsVer, bspProp, onlineMode,lng, lat, spsDeviceOwner, mac, null, null, null, null, null, null, null, null, null, null, null);
     }
     //deviceon  agent report msg to DO
     public static void sendEmqpEventMsg(
@@ -254,7 +255,16 @@ public class AMQPSender {
             String spsDeviceOwner,
             String mac,
             Boolean autoRegister,
-            String osVersion){
+            String osVersion,
+            String net_type,
+            Integer oob_status,
+            String oob_controller,
+            String oob_module_name,
+            String oob_net_type,
+            String oob_ip_address,
+            String oob_mac_address,
+            String oob_main_board_mac,
+            String oob_firmware_version){
 //        switch appname to category
         int category = 4;
         switch (appname){
@@ -331,10 +341,23 @@ public class AMQPSender {
         json.put("mac", mac);
         json.put("autoRegister", autoRegister);
         json.put("osVersion", osVersion);
+        json.put("net_type", net_type);
+        json.put("oob_status", oob_status);
+        json.put("oob_controller", oob_controller);
+        json.put("oob_module_name", oob_module_name);
+        json.put("oob_net_type", oob_net_type);
+        json.put("oob_ip_address", oob_ip_address);
+        json.put("oob_mac_address", oob_mac_address);
+        json.put("oob_main_board_mac", oob_main_board_mac);
+        json.put("oob_firmware_version", oob_firmware_version);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
         amqpExchange.send(event_queue_name, msg);
+    }
+    public static void sendEmqpEventMsg(String deviceId, String deviceName, String appname, String eventType){
+        sendEmqpEventMsg(deviceId, deviceName, 4, "", appname, eventType, "", "", "", "", "", "", "", false, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", false, "",
+                "", 0, "", "", "", "", "", "", "");
     }
 
     public static void sendEmqpRegistryMsg(
@@ -364,7 +387,16 @@ public class AMQPSender {
             String spsDeviceOwner,
             String mac,
             boolean autoRegister,
-            String osVersion){
+            String osVersion,
+            String net_type,
+            Integer oob_status,
+            String oob_controller,
+            String oob_module_name,
+            String oob_net_type,
+            String oob_ip_address,
+            String oob_mac_address,
+            String oob_main_board_mac,
+            String oob_firmware_version){
         JSONObject json = new JSONObject();
         json.put("deviceId", endpoint);
         json.put("deviceName", dpName);
@@ -397,6 +429,15 @@ public class AMQPSender {
             json.put("battery", false);
         }
         json.put("onlineMode", onlineMode);
+        json.put("net_type", net_type);
+        json.put("oob_status", oob_status);
+        json.put("oob_controller", oob_controller);
+        json.put("oob_module_name", oob_module_name);
+        json.put("oob_net_type", oob_net_type);
+        json.put("oob_ip_address", oob_ip_address);
+        json.put("oob_mac_address", oob_mac_address);
+        json.put("oob_main_board_mac", oob_main_board_mac);
+        json.put("oob_firmware_version", oob_firmware_version);
         MessageBuilder messageBuilder = new MessageBuilder();
         String msg = messageBuilder.getRequestMsg(endpoint, json);
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);

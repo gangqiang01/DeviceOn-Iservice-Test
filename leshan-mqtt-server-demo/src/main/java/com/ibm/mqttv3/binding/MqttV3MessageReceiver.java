@@ -111,10 +111,10 @@ public class MqttV3MessageReceiver implements MqttCallbackExtended {
 				.append("/#");
 
 		mqttClient.subscribe(sb.toString(), QOS);
-		mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.AgentResponseType, QOS);
-		mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.HeartbeatType, QOS);
-		mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.AgentWillMessageType, QOS);
-		mqttClient.subscribe(SimpleMqttClient.SubscribeBaseTopic+"/+/+/"+ SimpleMqttClient.AgentInfoAckType, QOS);
+		mqttClient.subscribe(SimpleMqttClient.SUBSCRIBE_BASE_TOPIC+"/+/+/"+ SimpleMqttClient.AGENT_RESPONSE_TYPE, QOS);
+		mqttClient.subscribe(SimpleMqttClient.SUBSCRIBE_BASE_TOPIC+"/+/+/"+ SimpleMqttClient.HEARTBEAT_TYPE, QOS);
+		mqttClient.subscribe(SimpleMqttClient.SUBSCRIBE_BASE_TOPIC+"/+/+/"+ SimpleMqttClient.AGENT_WILL_MESSAGE_TYPE, QOS);
+//		mqttClient.subscribe(SimpleMqttClient.SUBSCRIBE_BASE_TOPIC+"/+/+/"+ SimpleMqttClient.AGENT_INFO_ACK_TYPE, QOS);
 
 		//TODO
 	}
@@ -123,25 +123,27 @@ public class MqttV3MessageReceiver implements MqttCallbackExtended {
 		//LOG.info("MSG { "+topic + " ["+message.toString()+"]}");
 		try {
 			String content = new String(message.getPayload(), "UTF-8");
-			if(topic.startsWith(SimpleMqttClient.SubscribeBaseTopic)){
-				if(topic.endsWith(SimpleMqttClient.AgentResponseType)){
+			if(topic.startsWith(SimpleMqttClient.SUBSCRIBE_BASE_TOPIC)){
+				if(topic.endsWith(SimpleMqttClient.AGENT_RESPONSE_TYPE)){
 					LOG.info("responce MSG { "+topic + " ["+content+"]}");
-					String msgId = SimpleMqttClient.getMsgId(content);
+					String msgId = SimpleMqttClient.extractMessageId(content);
 					if(!StringUtils.isEmpty(msgId)){
 						SimpleMqttClient simpleMqttClient = simpleRequestObservers.get(msgId);
 						if(simpleMqttClient != null){
 							simpleMqttClient.onResponse(content);
 						}
 					}
-				} else if (topic.endsWith(SimpleMqttClient.AgentWillMessageType)) {
+				} else if (topic.endsWith(SimpleMqttClient.AGENT_WILL_MESSAGE_TYPE)) {
 					LOG.info("IBMC willmessage:" + content);
-					SimpleMqttClient.setWillMessage(topic);
-				} else if (topic.endsWith(SimpleMqttClient.AgentInfoAckType)) {
-					LOG.info("IBMC first connect msg:" + content);
-					SimpleMqttClient.setHeartBeat(topic);
-				}else if (topic.endsWith(SimpleMqttClient.HeartbeatType)) {
+					SimpleMqttClient.handleOfflineMessage(topic);
+				}
+//				else if (topic.endsWith(SimpleMqttClient.AGENT_INFO_ACK_TYPE)) {
+//					LOG.info("IBMC first connect msg:" + content);
+//					SimpleMqttClient.handleHeartbeat(topic);
+//				}
+				else if (topic.endsWith(SimpleMqttClient.HEARTBEAT_TYPE)) {
 //					LOG.info("IBMC heabeat msg:" + content);
-					SimpleMqttClient.setHeartBeat(topic);
+					SimpleMqttClient.handleHeartbeat(topic);
 				}
 				return;
 			}
