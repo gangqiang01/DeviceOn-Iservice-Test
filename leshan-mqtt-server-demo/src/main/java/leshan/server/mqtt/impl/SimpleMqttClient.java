@@ -121,15 +121,12 @@ public class SimpleMqttClient {
         if (ibmcId.isEmpty()) {
             return;
         }
-
-        IBMCMaintain ibmcMaintain = IBMCMaintain.getInstance();
-        ConcurrentHashMap<String, String> maintainMap = ibmcMaintain.getMaintainMap();
-
-        // 从维护Map中移除
-        maintainMap.remove(ibmcId);
-
         // 更新状态Map
-        if (!ibmcStatusMap.containsKey(ibmcId) || !ibmcStatusMap.get(ibmcId)) {
+        if (ibmcStatusMap.containsKey(ibmcId) && ibmcStatusMap.get(ibmcId)) {
+            IBMCMaintain ibmcMaintain = IBMCMaintain.getInstance();
+            ConcurrentHashMap<String, String> maintainMap = ibmcMaintain.getMaintainMap();
+            // 从ibmc maintain Map中移除
+            maintainMap.remove(ibmcId);
             LOG.info("Agent [{}] is now offline", ibmcId);
             ibmcStatusMap.remove(ibmcId);
             ClientDevice clientDevice = ClientManager.getByIbmcId(ibmcId);
