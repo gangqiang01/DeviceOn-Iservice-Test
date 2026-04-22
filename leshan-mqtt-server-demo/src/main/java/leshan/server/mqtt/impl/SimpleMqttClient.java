@@ -139,7 +139,7 @@ public class SimpleMqttClient {
     }
 
     public static void sendAmqpEventMsg(ClientDevice client, String eventType){
-        sendEmqpEventMsg(client.getEndpoint(), client.getDevName(),  "info", eventType);
+        sendEmqpEventMsg(client.getEndpoint(), client.getDevName(),  "info", eventType, 1);
     }
 
     /**
