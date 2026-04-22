@@ -3,10 +3,7 @@ package org.eclipse.leshan.standalone.utils;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -109,7 +106,32 @@ public class ibmcUtils {
         // 构建SV字符串，StartAddr固定为0c（从示例中得来）
         return String.format("0c:%s:%s", dataLen, dataBufStr);
     }
+    public static List<String> extractIdsByOrder(List<JSONObject> items) {
+        if (items == null || items.isEmpty()) {
+            return new ArrayList<>();  // 修正：返回空List，而不是String数组
+        }
 
+        // 创建List的副本
+        List<JSONObject> sortedList = new ArrayList<>(items);
+
+        // 使用Collections.sort()对List进行排序
+        Collections.sort(sortedList, new Comparator<JSONObject>() {
+            @Override
+            public int compare(JSONObject o1, JSONObject o2) {
+                int order1 = o1.getInt("order");
+                int order2 = o2.getInt("order");
+                return Integer.compare(order1, order2);
+            }
+        });
+
+        // 提取id - 修正：使用add方法添加元素
+        List<String> result = new ArrayList<>();
+        for (int i = 0; i < sortedList.size(); i++) {
+            result.add(sortedList.get(i).getString("id"));
+        }
+
+        return result;
+    }
     public static class BootDevice {
         private int order;
         private String deviceType;

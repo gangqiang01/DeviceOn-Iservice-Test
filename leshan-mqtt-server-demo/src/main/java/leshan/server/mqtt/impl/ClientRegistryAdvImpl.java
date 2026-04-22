@@ -120,6 +120,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         client.setOs(device.getOs());
         client.setIthingEnable(device.getIthingsEnable());
         client.setTz(device.getTz());
+        client.setIbmcId(device.getIbmcId());
 
         return client;
     }
