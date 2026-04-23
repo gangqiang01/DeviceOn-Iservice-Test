@@ -158,13 +158,9 @@ public class SimpleMqttClient {
         // 更新最后心跳时间
         String currentTime = String.valueOf(System.currentTimeMillis());
         maintainMap.put(ibmcId, currentTime);
-        if(!ibmcStatusMap.containsKey(ibmcId)){
-            LOG.error("[ibmcStatusMap] ibmc status is empty");
-            return;
-        }
 
         // 更新状态
-        if (!ibmcStatusMap.get(ibmcId)) {
+        if (!ibmcStatusMap.containsKey(ibmcId)||!ibmcStatusMap.get(ibmcId)) {
             LOG.info("Agent [{}] is now online", ibmcId);
             ClientDevice clientDevice = ClientManager.getByIbmcId(ibmcId);
             if (clientDevice == null|| StringUtils.isEmpty(clientDevice.getIbmcId())){

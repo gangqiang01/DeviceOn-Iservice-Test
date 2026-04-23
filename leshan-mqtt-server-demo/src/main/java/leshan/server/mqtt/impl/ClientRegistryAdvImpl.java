@@ -201,7 +201,6 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         DeviceGroup group = null;
 
         deviceCheck = devBean.getClientDeviceByEp(endpoint);
-        final String onlineDescription ;
         boolean isReport = false;
         if(deviceCheck != null){
 //            if(deviceCheck.getIsOnline() == false){
@@ -248,7 +247,6 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                 return false;
             }
 	        ClientManager.add(deviceUpdate);
-            onlineDescription = "device register";
             isReport = true;
         }
 
@@ -270,9 +268,6 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                         sendEmqpEventMsg(endpoint, client.getDevName(), 4, "", "info", "online", client.getTz(), client.getTc(), deviceCheck.getDevName(), "", client.getAgentVersion(), client.getSign(), client.getBatsdkinfo(), false, client.getManufacturer(), client.getSerialNumber(), client.getCpuMode(), client.getBios(), client.getAddress().getHostAddress(), client.getOs(), client.getBoardName(), client.getOsInfo(), client.getSpsVersion(), client.getBspProp(), client.getConnType(), client.getLng(), client.getLat(), client.getDeviceOwner(), client.getMac(), client.getAutoRegister(), client.getOsVersion(),
                                 client.getIpType(), client.getIbmcStatus(), client.getIbmcController(), client.getIbmcModuleName(), client.getIbmcIpType(), client.getIbmcIp(), client.getIbmcMac(), client.getMac(), client.getIbmcVersion());
                         sendEventTrendMsg(endpoint, client.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "1", "1", "");
-                    }
-                    if(!StringUtils.isEmpty(client.getIbmcId())){
-                        SimpleMqttClient.ibmcStatusMap.put(client.getIbmcId(), false);
                     }
                 }
             });
