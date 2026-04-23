@@ -67,7 +67,7 @@ public class IBMCMaintain implements Runnable {
                     Long timeout = timeStamp - Long.valueOf(saveTimeStamp);
                     if(timeout > HEARTBEAT_TIMEOUT){
                         LOG.info("ibmcId: {} heartbeat offline", ibmcId);
-                        ibmcStatusMap.remove(ibmcId);
+                        ibmcStatusMap.put(ibmcId, false);
                         maintainMap.remove(ibmcId);
                         ClientDevice clientDevice = ClientManager.getByIbmcId(ibmcId);
                         if (clientDevice == null){

@@ -12,6 +12,7 @@ import org.eclipse.leshan.server.client.ClientRegistry;
 import org.eclipse.leshan.server.client.ClientRegistryListener;
 import org.eclipse.leshan.server.client.ClientUpdate;
 import org.eclipse.leshan.standalone.utils.WebsocketRegistry;
+import org.eclipse.leshan.util.StringUtils;
 import org.eclipse.leshan.util.Validate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -269,6 +270,9 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
                         sendEmqpEventMsg(endpoint, client.getDevName(), 4, "", "info", "online", client.getTz(), client.getTc(), deviceCheck.getDevName(), "", client.getAgentVersion(), client.getSign(), client.getBatsdkinfo(), false, client.getManufacturer(), client.getSerialNumber(), client.getCpuMode(), client.getBios(), client.getAddress().getHostAddress(), client.getOs(), client.getBoardName(), client.getOsInfo(), client.getSpsVersion(), client.getBspProp(), client.getConnType(), client.getLng(), client.getLat(), client.getDeviceOwner(), client.getMac(), client.getAutoRegister(), client.getOsVersion(),
                                 client.getIpType(), client.getIbmcStatus(), client.getIbmcController(), client.getIbmcModuleName(), client.getIbmcIpType(), client.getIbmcIp(), client.getIbmcMac(), client.getMac(), client.getIbmcVersion());
                         sendEventTrendMsg(endpoint, client.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "1", "1", "");
+                    }
+                    if(!StringUtils.isEmpty(client.getIbmcId())){
+                        SimpleMqttClient.ibmcStatusMap.put(client.getIbmcId(), false);
                     }
                 }
             });

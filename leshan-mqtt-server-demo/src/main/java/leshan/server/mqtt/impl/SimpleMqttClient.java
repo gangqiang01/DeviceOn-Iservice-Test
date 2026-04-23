@@ -7,6 +7,7 @@ import net.sf.json.JSONObject;
 import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.standalone.heartBeat.IBMCMaintain;
 import org.eclipse.leshan.standalone.utils.UUIDUtil;
+import org.eclipse.leshan.util.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -128,7 +129,7 @@ public class SimpleMqttClient {
             // 从ibmc maintain Map中移除
             maintainMap.remove(ibmcId);
             LOG.info("Agent [{}] is now offline", ibmcId);
-            ibmcStatusMap.remove(ibmcId);
+            ibmcStatusMap.put(ibmcId, false);
             ClientDevice clientDevice = ClientManager.getByIbmcId(ibmcId);
             if (clientDevice == null){
                 LOG.error("client is null, ibmcId="+ibmcId);
@@ -157,17 +158,20 @@ public class SimpleMqttClient {
         // 更新最后心跳时间
         String currentTime = String.valueOf(System.currentTimeMillis());
         maintainMap.put(ibmcId, currentTime);
+        if(!ibmcStatusMap.containsKey(ibmcId)){
+            LOG.error("[ibmcStatusMap] ibmc status is empty");
+            return;
+        }
 
         // 更新状态
-        if (!ibmcStatusMap.containsKey(ibmcId) || !ibmcStatusMap.get(ibmcId)) {
+        if (!ibmcStatusMap.get(ibmcId)) {
             LOG.info("Agent [{}] is now online", ibmcId);
-            ibmcStatusMap.put(ibmcId, true);
-
             ClientDevice clientDevice = ClientManager.getByIbmcId(ibmcId);
-            if (clientDevice == null){
-                LOG.error("client is null, ibmcId="+ibmcId);
+            if (clientDevice == null|| StringUtils.isEmpty(clientDevice.getIbmcId())){
+                LOG.error("clientDevice is null or ibmcid is empty, ibmcId="+ibmcId);
                 return;
             }
+            ibmcStatusMap.put(ibmcId, true);
             sendAmqpEventMsg(clientDevice, "oob_online");
         }
     }
