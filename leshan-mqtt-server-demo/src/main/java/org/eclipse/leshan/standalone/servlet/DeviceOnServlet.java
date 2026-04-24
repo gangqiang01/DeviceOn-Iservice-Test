@@ -65,6 +65,12 @@ public class DeviceOnServlet  extends CommonServlet{
             resp.getWriter().format(ResponseError.genResponseError(" This device does not have OOB")).flush();
             return;
         }
+
+        if(SimpleMqttClient.ibmcStatusMap.containsKey(ibmcId)&& !SimpleMqttClient.ibmcStatusMap.get(ibmcId)){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("The oob module of the device is not online")).flush();
+            return;
+        }
         SimpleMqttClient simpleMqttClient = server.getSimpleMqttClient();
         String topic = simpleMqttClient.buildTopic(simpleMqttClient.AGENT_ACTION_TYPE, ibmcId);
         String msgId = simpleMqttClient.generateMessageId();
@@ -355,6 +361,12 @@ public class DeviceOnServlet  extends CommonServlet{
                         sendEmqpCallBackStatusMsg(deviceId, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, ERROR_EXEC_ERROR ,type, clientDevice.getTz(), String.valueOf(new Date().getTime()),"", "", "The Device does not have OOB");
                         continue;
                     }
+
+                    if(SimpleMqttClient.ibmcStatusMap.containsKey(ibmcId)&& !SimpleMqttClient.ibmcStatusMap.get(ibmcId)){
+                        LOG.error("The oob module of the device is not online");
+                        sendEmqpCallBackStatusMsg(deviceId, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, ERROR_EXEC_ERROR ,type, clientDevice.getTz(), String.valueOf(new Date().getTime()),"", "", "The oob module of the device is not online");
+                        continue;
+                    }
                     String topic = simpleMqttClient.buildTopic(simpleMqttClient.AGENT_ACTION_TYPE, ibmcId);
                     String msgId = simpleMqttClient.generateMessageId();
                     String msg = simpleMqttClient.buildRequestMessage(ibmcId, faction, msgId, simpleMqttClient.POWER_CONTROL_CMD);
@@ -408,6 +420,11 @@ public class DeviceOnServlet  extends CommonServlet{
             LOG.error(" This device does not have IBMC, id="+deviceId);
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().format(ResponseError.genResponseError("This device does not have OOB")).flush();
+            return;
+        }
+        if(SimpleMqttClient.ibmcStatusMap.containsKey(ibmcId)&& !SimpleMqttClient.ibmcStatusMap.get(ibmcId)){
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().format(ResponseError.genResponseError("The oob module of the device is not online")).flush();
             return;
         }
         String topic = simpleMqttClient.buildTopic(simpleMqttClient.AGENT_ACTION_TYPE, ibmcId);
