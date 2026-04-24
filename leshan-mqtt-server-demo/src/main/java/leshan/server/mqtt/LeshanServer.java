@@ -261,7 +261,6 @@ public class LeshanServer implements LwM2mServer {
         String msg = simpleMqtt.getMsg();
         String msgId = simpleMqtt.getMsgId();
         ClientDevice device = ClientManager.get(deviceId);
-        LwM2mResponse cResponse = null;
         String errorMsg = "";
         int errorCode = OtaCode.NO_ERROR;
         if(device== null){
@@ -283,7 +282,7 @@ public class LeshanServer implements LwM2mServer {
                     errorCode = OtaCode.ERROR_EXEC_ERROR;
                 }
                 sendEmqpCallBackStatusMsg(deviceId, dpName, OtaCode.OTA_UPDATE_STATUS_FAIL, errorCode ,type, device.getTz(), String.valueOf(new Date().getTime()),"", "", errorMsg);
-                LOG.error("[doDeviceOnSimpleMqtt]send mqtt msg error , dpName="+dpName+"**error:"+ cResponse.toString());
+                LOG.error("[doDeviceOnSimpleMqtt]send mqtt msg error , dpName="+dpName+"**error:"+ response.toString());
             }
         }else{
             LOG.error("Client null");

@@ -21,11 +21,13 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 
 import static leshan.server.mqtt.impl.SimpleMqttClient.SUCCESS_STATUS_CODE;
 import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpCallBackStatusMsg;
+import static org.eclipse.leshan.standalone.utils.OtaCode.ERROR_EXEC_ERROR;
 
 /**
  * @date ：Created in 9/13/22 3:00 PM
@@ -60,7 +62,7 @@ public class DeviceOnServlet  extends CommonServlet{
         String ibmcId = clientDevice.getIbmcId();
         if(StringUtils.isEmpty(ibmcId)){
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().format(ResponseError.genResponseError(" This device does not have IBMC")).flush();
+            resp.getWriter().format(ResponseError.genResponseError(" This device does not have OOB")).flush();
             return;
         }
         SimpleMqttClient simpleMqttClient = server.getSimpleMqttClient();
@@ -344,11 +346,13 @@ public class DeviceOnServlet  extends CommonServlet{
                     ClientDevice clientDevice = ClientManager.get(deviceId);
                     if(clientDevice == null){
                        LOG.error("Device does not exist, id="+deviceId);
+                        sendEmqpCallBackStatusMsg(deviceId, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, ERROR_EXEC_ERROR ,type, clientDevice.getTz(), String.valueOf(new Date().getTime()),"", "", "Device does not exist");
                         continue;
                     }
                     String ibmcId = clientDevice.getIbmcId();
                     if(StringUtils.isEmpty(ibmcId)){
                         LOG.error(" This device does not have IBMC, id="+deviceId);
+                        sendEmqpCallBackStatusMsg(deviceId, taskname, OtaCode.OTA_UPDATE_STATUS_FAIL, ERROR_EXEC_ERROR ,type, clientDevice.getTz(), String.valueOf(new Date().getTime()),"", "", "The Device does not have OOB");
                         continue;
                     }
                     String topic = simpleMqttClient.buildTopic(simpleMqttClient.AGENT_ACTION_TYPE, ibmcId);
@@ -403,7 +407,7 @@ public class DeviceOnServlet  extends CommonServlet{
         if(StringUtils.isEmpty(ibmcId)){
             LOG.error(" This device does not have IBMC, id="+deviceId);
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().format(ResponseError.genResponseError("This device does not have IBMC")).flush();
+            resp.getWriter().format(ResponseError.genResponseError("This device does not have OOB")).flush();
             return;
         }
         String topic = simpleMqttClient.buildTopic(simpleMqttClient.AGENT_ACTION_TYPE, ibmcId);
