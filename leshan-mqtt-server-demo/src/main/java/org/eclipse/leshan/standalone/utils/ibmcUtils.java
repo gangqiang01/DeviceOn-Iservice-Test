@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 
 public class ibmcUtils {
 
-    // 启动设备类型映射
+    // 启动设备类型映射 - 增加Windows Boot Manager类型
     private static final String[] DEVICE_TYPES = {
             "Hard Drive",           // 0x00
             "CD/DVD",               // 0x01
@@ -26,22 +26,24 @@ public class ibmcUtils {
             "RAID Controller",      // 0x0C
             "Secure Boot",          // 0x0D
             "Recovery Partition",   // 0x0E
-            "Legacy Boot"          // 0x0F
+            "Legacy Boot",          // 0x0F
+            "Windows Boot Manager"  // 0x10 - 新增
     };
 
-    // 已知的设备标识符
+    // 已知的设备标识符 - 增加Windows Boot Manager模式
     private static final String[][] KNOWN_DEVICE_PATTERNS = {
-            {"55454649", "UEFI:"},            // UEFI
-            {"50554546", "PUEFI:"},           // PUEFI
-            {"55534220", "USB "},             // USB
-            {"48617264", "Hard"},             // Hard
-            {"4344202F", "CD/"},              // CD/
-            {"4E455457", "NETW"},             // NETW (Network)
-            {"464C4F50", "FLOP"},             // FLOP (Floppy)
-            {"53482044", "S D"},              // S D (SD Card)
-            {"69495343", "iISC"},             // iISC (iSCSI)
-            {"4E564D65", "NVMe"},             // NVMe
-            {"52414944", "RAID"}              // RAID
+            {"57696E646F7773", "Windo"},         // Windo (Windows)
+            {"55454649", "UEFI:"},               // UEFI
+            {"50554546", "PUEFI:"},              // PUEFI
+            {"55534220", "USB "},                // USB
+            {"48617264", "Hard"},                // Hard
+            {"4344202F", "CD/"},                 // CD/
+            {"4E455457", "NETW"},                // NETW (Network)
+            {"464C4F50", "FLOP"},                // FLOP (Floppy)
+            {"53482044", "S D"},                 // S D (SD Card)
+            {"69495343", "iISC"},                // iISC (iSCSI)
+            {"4E564D65", "NVMe"},                // NVMe
+            {"52414944", "RAID"}                 // RAID
     };
 
     public static JSONArray getBootOrderList(String hexData) {
@@ -68,14 +70,13 @@ public class ibmcUtils {
 
     /**
      * 从设备代码列表生成SV格式的十六进制字符串
-     * SV格式: "StartAddr:DataLen:DataBuf"
-     * 根据您提供的示例，StartAddr是"0c"，DataLen是"01"，DataBuf是"04"（这是读取操作）
-     * 对于写入操作，我们需要构建包含启动顺序的数据缓冲区
-     *
-     * @param deviceCodes 设备代码列表，格式如 ["0x00", "0x01", "0x02"]
-     * @return SV格式的字符串，如 "0c:04:04000102" 表示4个字节的数据：04 00 01 02
+     * 优化：支持多种命令码
      */
     public static String generateSVFromDeviceCodes(List<String> deviceCodes) {
+        if (deviceCodes == null || deviceCodes.isEmpty()) {
+            throw new IllegalArgumentException("Device codes cannot be null or empty");
+        }
+
         // 构建数据缓冲区
         StringBuilder dataBuf = new StringBuilder();
 
@@ -95,17 +96,13 @@ public class ibmcUtils {
             dataBuf.append(code);
         }
 
-        // 添加结束符（如果有需要）
-        // dataBuf.append("00"); // 如果协议需要结束符
-
-        // 计算数据长度（字节数，不是字符串长度）
         String dataBufStr = dataBuf.toString();
         int byteCount = dataBufStr.length() / 2;
         String dataLen = String.format("%02X", byteCount);
 
-        // 构建SV字符串，StartAddr固定为0c（从示例中得来）
         return String.format("0c:%s:%s", dataLen, dataBufStr);
     }
+
     public static List<String> extractIdsByOrder(List<JSONObject> items) {
         if (items == null || items.isEmpty()) {
             return new ArrayList<>();  // 修正：返回空List，而不是String数组
@@ -132,6 +129,7 @@ public class ibmcUtils {
 
         return result;
     }
+
     public static class BootDevice {
         private int order;
         private String deviceType;
@@ -234,16 +232,18 @@ public class ibmcUtils {
         }
 
         try {
-            // 1. 解析头部信息
-            parseHeader(hexData, result);
-
-            // 2. 提取所有启动设备
-            extractBootDevices(hexData, result);
-
-            // 3. 如果没有找到设备，尝试其他解析方法
-            if (result.getBootDevices().isEmpty()) {
-                extractDevicesByPattern(hexData, result);
+            // 1. 清理数据（移除可能的空格）
+            String cleanHexData = hexData.replaceAll("\\s+", "").toUpperCase();
+            if (!cleanHexData.matches("[0-9A-F]+")) {
+                result.setErrorMessage("Invalid hex data format");
+                return result;
             }
+
+            // 2. 解析头部信息
+            parseHeader(cleanHexData, result);
+
+            // 3. 提取所有启动设备
+            extractBootDevices(cleanHexData, result);
 
             result.setValid(true);
 
@@ -266,17 +266,24 @@ public class ibmcUtils {
                 result.setHeaderInfo("BIOS Boot Order Format (Signature: FE13)");
 
                 // 解析头部结构
-                String headerDetails = String.format(
-                        "Bytes 0-1: 0x%s (Signature)\n" +
-                                "Bytes 2-3: 0x%s (Version/Flags)\n" +
-                                "Bytes 4-7: 0x%s (Data Length: %d bytes)",
-                        hexData.substring(0, 4),
-                        hexData.substring(4, 8),
-                        hexData.substring(8, 16),
-                        Integer.parseInt(hexData.substring(8, 16), 16)
-                );
+                try {
+                    String dataLengthHex = hexData.substring(8, 16);
+                    int dataLength = Integer.parseInt(dataLengthHex, 16);
 
-                result.setHeaderInfo(result.getHeaderInfo() + "\n" + headerDetails);
+                    String headerDetails = String.format(
+                            "Signature: 0x%s\n" +
+                                    "Version/Flags: 0x%s\n" +
+                                    "Data Length: 0x%s (%d bytes)",
+                            hexData.substring(0, 4),
+                            hexData.substring(4, 8),
+                            dataLengthHex,
+                            dataLength
+                    );
+
+                    result.setHeaderInfo(result.getHeaderInfo() + "\n" + headerDetails);
+                } catch (NumberFormatException e) {
+                    result.setHeaderInfo(result.getHeaderInfo() + "\nHeader parse error");
+                }
             } else if (header.startsWith("AA55")) {
                 result.setHeaderInfo("Legacy BIOS Boot Order Format");
             } else {
@@ -301,7 +308,7 @@ public class ibmcUtils {
             }
         }
 
-        // 方法2：查找可能的设备编码字节
+        // 方法2：如果没有找到设备字符串，尝试解析设备编码字节
         if (result.getBootDevices().isEmpty()) {
             List<Integer> deviceCodes = extractDeviceCodes(hexData);
             for (int i = 0; i < deviceCodes.size(); i++) {
@@ -328,33 +335,43 @@ public class ibmcUtils {
         // 查找所有可打印ASCII字符串（长度>=4）
         StringBuilder currentString = new StringBuilder();
         boolean inString = false;
+        int stringStart = 0;
 
         for (int i = 0; i < hexData.length(); i += 2) {
             if (i + 2 > hexData.length()) break;
 
             String byteStr = hexData.substring(i, i + 2);
-            int byteValue = Integer.parseInt(byteStr, 16);
+            int byteValue;
+
+            try {
+                byteValue = Integer.parseInt(byteStr, 16);
+            } catch (NumberFormatException e) {
+                // 无效的十六进制，结束当前字符串
+                if (inString) {
+                    endString(currentString, deviceStrings, stringStart, i);
+                }
+                currentString = new StringBuilder();
+                inString = false;
+                continue;
+            }
 
             // ASCII可打印字符或空格
             if ((byteValue >= 32 && byteValue <= 126) || byteValue == 0x20) {
+                if (!inString) {
+                    stringStart = i;
+                }
                 if (byteValue != 0x20 || inString) { // 允许字符串中的空格
                     currentString.append((char) byteValue);
                     inString = true;
                 }
             } else if (byteValue == 0x00 && inString) {
                 // 字符串结束符
-                String str = currentString.toString().trim();
-                if (str.length() >= 4 && isDeviceString(str)) {
-                    deviceStrings.add(str);
-                }
+                endString(currentString, deviceStrings, stringStart, i);
                 currentString = new StringBuilder();
                 inString = false;
             } else if (inString) {
                 // 非可打印字符结束当前字符串
-                String str = currentString.toString().trim();
-                if (str.length() >= 4 && isDeviceString(str)) {
-                    deviceStrings.add(str);
-                }
+                endString(currentString, deviceStrings, stringStart, i);
                 currentString = new StringBuilder();
                 inString = false;
             }
@@ -362,24 +379,34 @@ public class ibmcUtils {
 
         // 处理最后一个字符串
         if (inString) {
-            String str = currentString.toString().trim();
-            if (str.length() >= 4 && isDeviceString(str)) {
-                deviceStrings.add(str);
-            }
+            endString(currentString, deviceStrings, stringStart, hexData.length());
         }
 
         return deviceStrings;
+    }
+
+    private static void endString(StringBuilder currentString, List<String> deviceStrings,
+                                  int start, int end) {
+        String str = currentString.toString().trim();
+        if (str.length() >= 4 && isDeviceString(str)) {
+            deviceStrings.add(str);
+        }
     }
 
     /**
      * 判断是否是设备字符串
      */
     private static boolean isDeviceString(String str) {
+        if (str == null || str.length() < 4) {
+            return false;
+        }
+
         // 检查是否包含已知的设备关键词
         String[] keywords = {
-                "UEFI", "USB", "Hard", "Disk", "Drive", "CD", "DVD",
-                "Network", "PXE", "Floppy", "SD", "iSCSI", "NVMe",
-                "RAID", "Shell", "Boot", "EFI", "BIOS"
+                "UEFI", "USB", "Hard", "Disk", "Drive", "CD", "DVD", "ROM",
+                "Network", "PXE", "Floppy", "SD", "iSCSI", "NVMe", "NVME",
+                "RAID", "Shell", "Boot", "EFI", "BIOS", "Windows", "Windo",
+                "Setup", "Recovery", "Diagnostics", "Legacy", "Secure"
         };
 
         String upperStr = str.toUpperCase();
@@ -393,68 +420,120 @@ public class ibmcUtils {
     }
 
     /**
-     * 解析设备字符串
+     * 解析设备字符串 - 优化版本
      */
     private static BootDevice parseDeviceString(String deviceStr, int order) {
+        if (deviceStr == null || deviceStr.trim().isEmpty()) {
+            return null;
+        }
+
         String deviceType = "Unknown";
         String description = deviceStr;
+        String upperStr = deviceStr.toUpperCase();
 
         // 根据字符串内容识别设备类型
-        if (deviceStr.contains("UEFI:") && deviceStr.contains("USB")) {
-            deviceType = "UEFI USB";
-            description = deviceStr.substring(deviceStr.indexOf("USB"));
-        } else if (deviceStr.contains("PUEFI:")) {
+        if (upperStr.contains("WINDOWS BOOT MANAGER")) {
+            deviceType = "Windows Boot Manager";
+        } else if (upperStr.contains("UEFI:") && upperStr.contains("USB")) {
+            deviceType = "USB Device";
+        } else if (upperStr.contains("PUEFI:")) {
             deviceType = "Internal EFI";
             if (deviceStr.contains("Built-in")) {
                 description = deviceStr.substring(deviceStr.indexOf("Built-in"));
             }
-        } else if (deviceStr.contains("USB")) {
+        } else if (upperStr.contains("UEFI:") && upperStr.contains("BUILT-IN") &&
+                upperStr.contains("SHELL")) {
+            deviceType = "UEFI Shell";
+        } else if (upperStr.contains("UEFI:") && upperStr.contains("SHELL")) {
+            deviceType = "UEFI Shell";
+        } else if (upperStr.contains("USB")) {
             deviceType = "USB Device";
-        } else if (deviceStr.contains("Hard") || deviceStr.contains("Disk")) {
+        } else if (upperStr.contains("HARD") || upperStr.contains("DISK")) {
             deviceType = "Hard Drive";
-        } else if (deviceStr.contains("CD") || deviceStr.contains("DVD")) {
+        } else if (upperStr.contains("CD") || upperStr.contains("DVD")) {
             deviceType = "CD/DVD";
-        } else if (deviceStr.contains("Network") || deviceStr.contains("PXE")) {
-            deviceType = "Network";
-        } else if (deviceStr.contains("Floppy")) {
+        } else if (upperStr.contains("NETWORK") || upperStr.contains("PXE")) {
+            deviceType = "Network (PXE)";
+        } else if (upperStr.contains("FLOPPY")) {
             deviceType = "Floppy Disk";
-        } else if (deviceStr.contains("SD")) {
+        } else if (upperStr.contains("SD")) {
             deviceType = "SD Card";
-        } else if (deviceStr.contains("iSCSI")) {
+        } else if (upperStr.contains("ISCSI")) {
             deviceType = "iSCSI";
-        } else if (deviceStr.contains("NVMe")) {
+        } else if (upperStr.contains("NVME")) {
             deviceType = "NVMe SSD";
-        } else if (deviceStr.contains("RAID")) {
+        } else if (upperStr.contains("RAID")) {
             deviceType = "RAID Controller";
-        } else if (deviceStr.contains("Shell")) {
-            deviceType = "EFI Shell";
+        } else if (upperStr.contains("SHELL")) {
+            deviceType = "UEFI Shell";
+        } else if (upperStr.contains("SETUP") || upperStr.contains("BIOS")) {
+            deviceType = "BIOS Setup";
+        } else if (upperStr.contains("SECURE")) {
+            deviceType = "Secure Boot";
+        } else if (upperStr.contains("RECOVERY")) {
+            deviceType = "Recovery Partition";
+        } else if (upperStr.contains("LEGACY")) {
+            deviceType = "Legacy Boot";
+        } else if (upperStr.contains("UEFI APPLICATION")) {
+            deviceType = "UEFI Application";
+        } else if (upperStr.contains("DIAGNOSTICS")) {
+            deviceType = "Diagnostics";
         }
 
-        // 提取设备代码（如果有）
-        int deviceCode = extractDeviceCodeFromString(deviceStr);
+        // 提取设备代码
+        int deviceCode = extractDeviceCodeFromString(deviceStr, deviceType);
 
         return new BootDevice(order, deviceType, description,
                 String.format("%02X", deviceCode), deviceCode);
     }
 
     /**
-     * 从字符串中提取设备代码
+     * 从字符串中提取设备代码 - 优化版本
      */
-    private static int extractDeviceCodeFromString(String str) {
-        // 尝试匹配常见的设备代码模式
+    private static int extractDeviceCodeFromString(String str, String deviceType) {
+        // 1. 尝试匹配十六进制代码
         Pattern pattern = Pattern.compile("0x([0-9A-Fa-f]{2})");
         Matcher matcher = pattern.matcher(str);
         if (matcher.find()) {
             return Integer.parseInt(matcher.group(1), 16);
         }
 
-        // 根据设备类型返回默认代码
-        if (str.contains("USB")) return 0x03;
-        if (str.contains("Hard") || str.contains("Disk")) return 0x00;
-        if (str.contains("CD") || str.contains("DVD")) return 0x01;
-        if (str.contains("Network") || str.contains("PXE")) return 0x02;
-        if (str.contains("Floppy")) return 0x04;
-        if (str.contains("Shell")) return 0x07;
+        // 2. 根据设备类型返回代码
+        if ("Windows Boot Manager".equals(deviceType)) {
+            return 0x10;  // Windows Boot Manager专用代码
+        } else if ("Hard Drive".equals(deviceType)) {
+            return 0x00;
+        } else if ("CD/DVD".equals(deviceType)) {
+            return 0x01;
+        } else if ("Network (PXE)".equals(deviceType)) {
+            return 0x02;
+        } else if ("USB Device".equals(deviceType)) {
+            return 0x03;
+        } else if ("Floppy Disk".equals(deviceType)) {
+            return 0x04;
+        } else if ("SD Card".equals(deviceType)) {
+            return 0x05;
+        } else if ("iSCSI".equals(deviceType)) {
+            return 0x06;
+        } else if ("UEFI Shell".equals(deviceType)) {
+            return 0x07;
+        } else if ("UEFI Application".equals(deviceType)) {
+            return 0x08;
+        } else if ("BIOS Setup".equals(deviceType)) {
+            return 0x09;
+        } else if ("Diagnostics".equals(deviceType)) {
+            return 0x0A;
+        } else if ("NVMe SSD".equals(deviceType)) {
+            return 0x0B;
+        } else if ("RAID Controller".equals(deviceType)) {
+            return 0x0C;
+        } else if ("Secure Boot".equals(deviceType)) {
+            return 0x0D;
+        } else if ("Recovery Partition".equals(deviceType)) {
+            return 0x0E;
+        } else if ("Legacy Boot".equals(deviceType)) {
+            return 0x0F;
+        }
 
         return 0xFF; // 未知
     }
@@ -471,12 +550,16 @@ public class ibmcUtils {
         for (int i = start; i < hexData.length(); i += 2) {
             if (i + 2 > hexData.length()) break;
 
-            String byteStr = hexData.substring(i, i + 2);
-            int code = Integer.parseInt(byteStr, 16);
+            try {
+                String byteStr = hexData.substring(i, i + 2);
+                int code = Integer.parseInt(byteStr, 16);
 
-            // 有效的设备代码（非空、非分隔符）
-            if (code != 0x00 && code != 0xFF && code <= 0x0F) {
-                deviceCodes.add(code);
+                // 有效的设备代码（0x00-0x10）
+                if (code >= 0x00 && code <= 0x10) {
+                    deviceCodes.add(code);
+                }
+            } catch (NumberFormatException e) {
+                // 忽略格式错误
             }
         }
 
@@ -491,42 +574,6 @@ public class ibmcUtils {
             return DEVICE_TYPES[code];
         }
         return String.format("Unknown Device (0x%02X)", code);
-    }
-
-    /**
-     * 通过模式匹配提取设备
-     */
-    private static void extractDevicesByPattern(String hexData, BootOrderResult result) {
-        // 查找已知的设备标识符模式
-        for (String[] pattern : KNOWN_DEVICE_PATTERNS) {
-            String hexPattern = pattern[0];
-            String deviceName = pattern[1];
-
-            int index = hexData.indexOf(hexPattern);
-            while (index >= 0) {
-                // 提取从模式开始的字符串
-                int endIndex = hexData.indexOf("00", index);
-                if (endIndex < 0) endIndex = Math.min(index + 100, hexData.length());
-
-                String hexSubstring = hexData.substring(index, endIndex);
-                String asciiString = hexToString(hexSubstring);
-
-                if (asciiString.length() > 3) {
-                    int order = result.getBootDevices().size() + 1;
-                    BootDevice device = new BootDevice(
-                            order,
-                            deviceName.replace(":", "").trim(),
-                            asciiString,
-                            hexSubstring.substring(0, Math.min(8, hexSubstring.length())),
-                            0xFF
-                    );
-                    result.addBootDevice(device);
-                }
-
-                // 继续查找下一个匹配
-                index = hexData.indexOf(hexPattern, index + 1);
-            }
-        }
     }
 
     /**
@@ -552,62 +599,4 @@ public class ibmcUtils {
         }
         return sb.toString();
     }
-
-//    /**
-//     * 测试主函数
-//     */
-//    public static void main(String[] args) {
-//        // 测试数据1：包含USB和EFI Shell
-//        String testData1 = "FE1300400125AD0707000000F9FFFFFFFE0102FFFFFFFFFFFFFFFFFFFFFFFFFF554546493A2055534220322E3020466C617368204469736B20302E30302C2050554546493A204275696C642D696E20454649205368656C6C00FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF";
-//
-//        // 测试数据2：包含多个设备的示例
-//        String testData2 = "FE13004003010200FFFFFFFFFFFFFFFF554546493A2048444420302E302C20434F2F4456442C2055534220322E302C204E6574776F726B20504500FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF";
-//
-//        System.out.println("=== BIOS Boot Order Parser Demo ===\n");
-//
-//        // 测试数据1
-//        System.out.println("Test Case 1: USB + EFI Shell");
-//        System.out.println("--------------------------------------------------");
-//        BootOrderResult result1 = parseBIOSBootOrder(testData1);
-//        System.out.println(result1.toString());
-//
-//        // 显示详细信息
-//        System.out.println("\nDetailed Device Information:");
-//        for (BootOrderParser.BootDevice device : result1.getBootDevices()) {
-//            System.out.printf("  Order: %d\n", device.getOrder());
-//            System.out.printf("  Type: %s\n", device.getDeviceType());
-//            System.out.printf("  Description: %s\n", device.getDescription());
-//            System.out.printf("  Code: 0x%02X\n", device.getDeviceCode());
-//            System.out.printf("  Raw: %s\n", device.getRawHex());
-//            System.out.println();
-//        }
-//
-//        System.out.println("\n" + "=".repeat(50) + "\n");
-//
-//        // 测试数据2
-//        System.out.println("Test Case 2: Multiple Devices");
-//        System.out.println("--------------------------------------------------");
-//        BootOrderResult result2 = parseBIOSBootOrder(testData2);
-//        System.out.println(result2.toString());
-//
-//        // 显示详细信息
-//        System.out.println("\nDetailed Device Information:");
-//        for (BootOrderParser.BootDevice device : result2.getBootDevices()) {
-//            System.out.printf("  Order: %d\n", device.getOrder());
-//            System.out.printf("  Type: %s\n", device.getDeviceType());
-//            System.out.printf("  Description: %s\n", device.getDescription());
-//            System.out.printf("  Code: 0x%02X\n", device.getDeviceCode());
-//            System.out.printf("  Raw: %s\n", device.getRawHex());
-//            System.out.println();
-//        }
-//
-//        // 实用工具：从输入解析
-//        if (args.length > 0) {
-//            System.out.println("\n" + "=".repeat(50) + "\n");
-//            System.out.println("Parsing input data:");
-//            System.out.println("--------------------------------------------------");
-//            BootOrderResult result3 = parseBIOSBootOrder(args[0]);
-//            System.out.println(result3.toString());
-//        }
-//    }
 }
