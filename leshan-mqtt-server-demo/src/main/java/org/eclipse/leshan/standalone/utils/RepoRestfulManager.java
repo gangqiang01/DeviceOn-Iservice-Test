@@ -57,28 +57,29 @@ public class RepoRestfulManager {
 
 
     public String createSrptoken(){
-        String url =  PROTOCOL+ repoIp+ ":"+ repoPort + "/configMap/time";
-        String skey = "androidlink/apphub%#$abc";
-        Map<String, String> setHeader = new HashMap<String, String>();
-        long nowTime = System.currentTimeMillis()/1000;
-        String res = HttpUtil.doGet(url, setHeader);
-        System.out.println("responce:"+ res);
-        if(res != null){
-            JSONObject responce = JSONObject.fromObject(res);
-            if(responce.getString("status").equals("success")){
-                nowTime = Long.valueOf(responce.getString("data"));
-            }
-        }
-
-        String enString = String.format("%s#%s", nowTime, SRPNAME);
-        String srpToken = null;
-        try{
-            srpToken = URLEncoder.encode(AES.Encrypt(enString, skey));
-            return srpToken;
-        }catch(Exception e){
-            e.printStackTrace();
-            return null;
-        }
+//        String url =  PROTOCOL+ repoIp+ ":"+ repoPort + "/configMap/time";
+//        String skey = "androidlink/apphub%#$abc";
+//        Map<String, String> setHeader = new HashMap<String, String>();
+//        long nowTime = System.currentTimeMillis()/1000;
+//        String res = HttpUtil.doGet(url, setHeader);
+//        System.out.println("responce:"+ res);
+//        if(res != null){
+//            JSONObject responce = JSONObject.fromObject(res);
+//            if(responce.getString("status").equals("success")){
+//                nowTime = Long.valueOf(responce.getString("data"));
+//            }
+//        }
+//
+//        String enString = String.format("%s#%s", nowTime, SRPNAME);
+//        String srpToken = null;
+//        try{
+//            srpToken = URLEncoder.encode(AES.Encrypt(enString, skey));
+//            return srpToken;
+//        }catch(Exception e){
+//            e.printStackTrace();
+//            return null;
+//        }
+        return "DRyHeif0L1BMPPkYAz6%2BbOp01vvt40Mqhw6RgcWTvO8%3D%0D%0A";
     }
 
 
