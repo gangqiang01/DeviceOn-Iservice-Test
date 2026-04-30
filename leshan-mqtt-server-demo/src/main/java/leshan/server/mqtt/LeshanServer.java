@@ -471,9 +471,9 @@ public class LeshanServer implements LwM2mServer {
             if(!StringUtils.isEmpty(taskType)){
                 jsonObj.put("taskType", taskType);
             }
-
+            String blobInfo = getBlobInfo();
             //blob
-            jsonObj.put(MSGBODYITEM, getBlobInfo());
+            jsonObj.put(MSGBODYITEM, blobInfo);
             int rscId = Integer.valueOf(target.substring(target.lastIndexOf("/") + 1));
             try{
                 cResponse =  this.send(client, new WriteRequest(target,
@@ -1249,6 +1249,7 @@ public class LeshanServer implements LwM2mServer {
             Date dt = new Date();
             Long temp = dt.getTime();
             hbMaintainMap.put(clientDevices[i].getEndpoint(), String.valueOf(temp));
+            ClientManager.add( clientDevices[i]);
             if(!org.eclipse.leshan.util.StringUtils.isEmpty(clientDevices[i].getIbmcId())){
                 ibmcMaintainMap.put(clientDevices[i].getIbmcId(), String.valueOf(temp));
             }

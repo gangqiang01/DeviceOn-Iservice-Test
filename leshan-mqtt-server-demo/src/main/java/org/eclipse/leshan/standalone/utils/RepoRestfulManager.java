@@ -1,15 +1,7 @@
 package org.eclipse.leshan.standalone.utils;
 
 
-import com.advantech.mdm.dbmger.bean.UserBean;
-import com.advantech.mdm.dbmger.entity.User;
-import net.sf.json.JSONObject;
-import org.eclipse.leshan.standalone.servlet.constant.UserRole;
-import org.eclipse.leshan.util.StringUtils;
-
-import java.net.URLEncoder;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**

@@ -121,7 +121,7 @@ public class DeviceOnServlet  extends CommonServlet{
         }
     }
     private void post_1_profile_ota(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
-        LOG.info("profile enter");
+//        LOG.info("profile enter");
         final String taskname = parseRequestBody.getReqBodyValue("taskname");
         final String deviceIdsList = parseRequestBody.getReqBodyValue("deviceIds");
         final String target =  parseRequestBody.getReqBodyValue("target");

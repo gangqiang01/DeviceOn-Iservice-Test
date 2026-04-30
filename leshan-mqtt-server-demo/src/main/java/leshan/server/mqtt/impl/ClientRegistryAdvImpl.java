@@ -178,9 +178,10 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     public Client get(String endpoint) {
         Client result = null;
         if(endpoint != null) {
-            IClientDeviceBean devBean = new ClientDeviceBean();
-            ClientDevice deviceCheck;
-            deviceCheck = devBean.getClientDeviceByEp(endpoint);
+            ClientDevice deviceCheck =  ClientManager.get(endpoint);
+//            IClientDeviceBean devBean = new ClientDeviceBean();
+//            ClientDevice deviceCheck;
+//            deviceCheck = devBean.getClientDeviceByEp(endpoint);
             if(deviceCheck != null){
                 result = this.device2Client(deviceCheck);
             }
@@ -200,7 +201,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         IDeviceGroupBean groupBean = new DeviceGroupBean();
         DeviceGroup group = null;
 
-        deviceCheck = devBean.getClientDeviceByEp(endpoint);
+        deviceCheck = ClientManager.get(endpoint);
         boolean isReport = false;
         if(deviceCheck != null){
 //            if(deviceCheck.getIsOnline() == false){
@@ -344,7 +345,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         IClientDeviceBean devBean = new ClientDeviceBean();
         ClientDevice deviceCheck;
         synchronized (this){
-            deviceCheck = devBean.getClientDeviceByEp(endpointId);
+            deviceCheck = ClientManager.get(endpointId);
             if (deviceCheck == null) {
                 return null;
             } else {
