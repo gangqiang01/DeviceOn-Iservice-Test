@@ -72,11 +72,10 @@ public class AMQPSender {
             String protocolVersion){
         //report deviceon
         int handleCode = 0;
-        if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS){
-            handleCode = 200;
-            //The installation software already exists
-        }else if(errorcode == 208){
+        if(errorcode == 208){
             handleCode = 400;
+        }else if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS){
+            handleCode = 200;
         }else if(updstatus == OtaCode.OTA_UPDATE_STATUS_FAIL){
             handleCode = 500;
         }
@@ -121,10 +120,10 @@ public class AMQPSender {
             String errorMsg){
         //report deviceon
         int handleCode = 0;
-        if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS){
-            handleCode = 200;
-        }else if(errorcode == 208){
+        if(errorcode == 208){
             handleCode = 400;
+        }else if(updstatus == OtaCode.OTA_UPDATE_STATUS_SUCCESS){
+            handleCode = 200;
         }else if(updstatus == OtaCode.OTA_UPDATE_STATUS_FAIL){
             handleCode = 500;
         }
