@@ -13,26 +13,40 @@ import org.hibernate.Transaction;
 import com.advantech.mdm.dbmger.SessionFactoryUtil;
 import com.advantech.mdm.dbmger.entity.ClientDevice;
 import com.advantech.mdm.dbmger.intf.IClientDeviceBean;
+import org.hibernate.resource.transaction.spi.TransactionStatus;
 
 public class ClientDeviceBean implements IClientDeviceBean{
 	@Override
-	public boolean insertClientDevice(ClientDevice dev){
-		if(null == dev) return false;
-		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
-		Session session = sessionFactory.openSession();
-		Transaction tx = session.beginTransaction();
-		try{
-	        session.save(dev);
-	        tx.commit();
-	        session.close();
-			return true;
-		}
-		catch (Exception e){
-			System.out.println(e.getMessage());
-            e.printStackTrace();
-			if(tx != null) tx.rollback();
-			session.close();
+	public boolean insertClientDevice(ClientDevice dev) {
+		if (dev == null) {
 			return false;
+		}
+
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = null;
+		Transaction tx = null;
+
+		try {
+			session = sessionFactory.openSession();
+			tx = session.beginTransaction();
+
+			session.save(dev);
+			tx.commit();
+			return true;
+
+		} catch (Exception e) {
+			if (tx != null) {
+				try {
+					tx.rollback();
+				} catch (Exception ignored) {
+
+				}
+			}
+			throw e;
+		} finally {
+			if (session != null && session.isOpen()) {
+				session.close();
+			}
 		}
 	}
 
@@ -85,26 +99,90 @@ public class ClientDeviceBean implements IClientDeviceBean{
 
 	@Override
 	public boolean setOnlineClientDeviceByEp(String endpoint) {
-		boolean nRet = false;
-		if(endpoint == null|| endpoint.equals(""))return nRet;
-		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
-		Session session = sessionFactory.openSession();
-		Transaction tx = session.beginTransaction();
-		try{
-			String hql="update ClientDevice d set d.isOnline=? where d.endpoint=?";
-			Query query=session.createQuery(hql)
-					.setParameter(0, true)
-					.setParameter(1, endpoint);
-			int ret=query.executeUpdate();
-			if(ret > 0) nRet = true;
-
-		}catch(Exception ex){
-			nRet = false;
-			System.out.println("[ClientDeviceBean][setOnlineClientDeviceByEp] exception" + ex.toString());
-			if(tx != null) tx.rollback();
+		if (endpoint == null || endpoint.isEmpty()) {
+			return false;
 		}
-		session.close();
-		return nRet;
+
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = null;
+		Transaction tx = null;
+
+		try {
+			session = sessionFactory.openSession();
+			tx = session.beginTransaction();
+
+			String hql =
+					"update ClientDevice d set d.isOnline = :online where d.endpoint = :ep";
+
+			int ret = session.createQuery(hql)
+					.setParameter("online", true)
+					.setParameter("ep", endpoint)
+					.executeUpdate();
+
+			tx.commit();          // ✅ 必须提交
+			return ret > 0;
+
+		} catch (Exception ex) {
+			if (tx != null) {
+				try {
+					tx.rollback();
+				} catch (Exception ignored) {
+					// ignore rollback exception
+				}
+			}
+			throw ex;              // ✅ 让上层感知失败
+
+		} finally {
+			if (session != null && session.isOpen()) {
+				session.close();   // ✅ 保证连接归还
+			}
+		}
+	}
+
+
+	@Override
+	public boolean setClientDeviceOnlineByEp(String endpoint, boolean isOnline) {
+		if (endpoint == null || endpoint.isEmpty()) {
+			return false;
+		}
+
+		SessionFactory sessionFactory = SessionFactoryUtil.getInstance().getSessionFactory();
+		Session session = null;
+		Transaction tx = null;
+
+		try {
+			session = sessionFactory.openSession();
+			tx = session.beginTransaction();
+
+			String hql =
+					"update ClientDevice d set d.isOnline = :online where d.endpoint = :ep";
+
+			int ret = session.createQuery(hql)
+					.setParameter("online", isOnline)
+					.setParameter("ep", endpoint)
+					.executeUpdate();
+
+			tx.commit();
+			return ret > 0;
+
+		} catch (Exception ex) {
+			if (tx != null) {
+				try {
+					if (tx.getStatus() != TransactionStatus.COMMITTED
+							&& tx.getStatus() != TransactionStatus.ROLLED_BACK) {
+						tx.rollback();
+					}
+				} catch (Exception rollbackEx) {
+					// 忽略 rollback 异常
+				}
+			}
+			throw ex;
+
+		} finally {
+			if (session != null && session.isOpen()) {
+				session.close();
+			}
+		}
 	}
 
 	@Override

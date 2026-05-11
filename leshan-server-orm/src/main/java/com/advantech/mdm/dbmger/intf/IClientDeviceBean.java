@@ -16,6 +16,7 @@ public interface IClientDeviceBean {
 	public boolean isOnlineClientDeviceByEp(String endpoint);
 	public boolean isExistClientDeviceByEp(String endpoint);
 	public boolean setOnlineClientDeviceByEp(String endpoint);
+	public boolean setClientDeviceOnlineByEp(String endpoint, boolean isOnline);
 	
 	/**
 	 * Delete clientdevice record by  endpoint
