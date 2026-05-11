@@ -14,6 +14,7 @@ import com.google.gson.reflect.TypeToken;
 import com.ibm.mqttv3.binding.ResponseError;
 import com.sun.org.apache.bcel.internal.generic.LineNumberGen;
 import leshan.server.mqtt.LeshanServer;
+import leshan.server.mqtt.impl.ClientManager;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
 import org.apache.commons.io.IOUtils;

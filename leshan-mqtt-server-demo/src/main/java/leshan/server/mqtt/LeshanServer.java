@@ -1240,22 +1240,17 @@ public class LeshanServer implements LwM2mServer {
         //init heartbeat map
         Maintain maintain = Maintain.getInstance(this.clientRegistry);
         IBMCMaintain ibmcMaintain = IBMCMaintain.getInstance();
-        ConcurrentHashMap<String, String> hbMaintainMap =  maintain.getMaintainMap();
-        ConcurrentHashMap<String, String> ibmcMaintainMap =  ibmcMaintain.getMaintainMap();
 //        LOG.info("hbMaintainMapLength="+hbMaintainMap.keySet().size());
         ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
         ClientDevice[] clientDevices = clientDeviceBean.getClientDeviceByStatus(true);
         for(int i=0; i<clientDevices.length; i++){
-            Date dt = new Date();
-            Long temp = dt.getTime();
-            hbMaintainMap.put(clientDevices[i].getEndpoint(), String.valueOf(temp));
+            maintain.updateMaintainMap(clientDevices[i].getEndpoint());
             ClientManager.add( clientDevices[i]);
             if(!org.eclipse.leshan.util.StringUtils.isEmpty(clientDevices[i].getIbmcId())){
-                ibmcMaintainMap.put(clientDevices[i].getIbmcId(), String.valueOf(temp));
+                ibmcMaintain.updateMaintainMap(clientDevices[i].getIbmcId());
             }
         }
-        maintain.setMaintainMap(hbMaintainMap);
-        ibmcMaintain.setMaintainMap(ibmcMaintainMap);
+
         new Thread(maintain).start();
 
         //init ibmc heartbeat map

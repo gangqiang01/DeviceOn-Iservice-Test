@@ -10,6 +10,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Date;
+import java.util.Iterator;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEmqpEventMsg;
@@ -21,8 +23,8 @@ import static org.eclipse.leshan.standalone.deviceonChannel.AMQPSender.sendEvent
  */
 public class Maintain implements Runnable {
     private static final Logger LOG = LoggerFactory.getLogger(Maintain.class);
-    private ConcurrentHashMap<String, String> maintainMap ;
-    private final int HEARTBEAT_TIMEOUT = 2*60*1000;//2 min
+    private ConcurrentHashMap<String, Long> maintainMap ;
+    private final Long HEARTBEAT_TIMEOUT = 2*60*1000L;//2 min
     private static volatile Maintain instance = null;
     private final ClientRegistry clientRegistry;
 
@@ -39,22 +41,29 @@ public class Maintain implements Runnable {
 
     private Maintain(ClientRegistry clientRegistry){
         this.clientRegistry = clientRegistry;
-        this.maintainMap = new ConcurrentHashMap<String, String>();
+        this.maintainMap = new ConcurrentHashMap<String, Long>();
     }
 
-    public ConcurrentHashMap<String, String>getMaintainMap(){
-        return this.maintainMap;
+    public void updateMaintainMap(String endpoint){
+        maintainMap.put(endpoint, System.currentTimeMillis());
+
     }
 
-    public  void setMaintainMap(ConcurrentHashMap<String, String> maintainMap){
-        this.maintainMap = maintainMap;
+    public void deleteMaintainMap(String endpoint){
+        if( this.maintainMap.containsKey(endpoint)){
+            this.maintainMap.remove(endpoint);
+            LOG.info("[maintain]delete hbMaintainMap endpoint="+endpoint);
+        }
+    }
+    public void setMaintainMap(ConcurrentHashMap<String, Long> map) {
+        this.maintainMap.clear();
+        this.maintainMap.putAll(map);
     }
 
     @Override
     public void run() {
 //        LOG.info("maintain run");
         while(true){
-
             if(maintainMap.keySet().size() == 0){
                 try {
                     Thread.sleep(60*1000);
@@ -65,26 +74,31 @@ public class Maintain implements Runnable {
             }
             IClientDeviceBean clientDeviceBean = new ClientDeviceBean();
 //            LOG.info("maintainMap Length="+maintainMap.keySet().size());
-            for(String endpoint: maintainMap.keySet()){
-                Date dt = new Date();
-                Long timeStamp = dt.getTime();
-                String saveTimeStamp = maintainMap.get(endpoint);
+            Iterator<Map.Entry<String, Long>> keyIt = maintainMap.entrySet().iterator();
+            while (keyIt.hasNext()) {
+                Map.Entry<String, Long> entry = keyIt.next();
+                String endpoint = entry.getKey();
+                Long saveTimeStamp = entry.getValue();
+                if (saveTimeStamp == null) {
+                    keyIt.remove();
+                    continue;
+                }
+                long now = System.currentTimeMillis();
 //                LOG.info("endpoint="+endpoint+"#saveTimeStamp="+ saveTimeStamp+"#timeStamp="+timeStamp);
-                if(saveTimeStamp != null){
-                    Long timeout = timeStamp - Long.valueOf(saveTimeStamp);
-                    if(timeout > HEARTBEAT_TIMEOUT){
-                       ClientDevice device = ClientManager.get(endpoint);
-                        if(device != null&& device.getIsOnline() == true){
-                            LOG.info("[maintain heartbeat]set offline, endpointId = " + endpoint);
+                Long timeout =now - saveTimeStamp;
+//                LOG.info("[MainTain]"+endpoint+":"+timeout);
+                if(timeout > HEARTBEAT_TIMEOUT){
+                   ClientDevice device = ClientManager.get(endpoint);
+                    if(device != null&& device.getIsOnline() == true){
+                        LOG.info("[maintain heartbeat]set offline, endpointId = " + endpoint);
+                        if(clientDeviceBean.setClientDeviceOnlineByEp(endpoint, false)){
                             device.setIsOnline(false);
-                            if(clientDeviceBean.updateClientDevice(device)){
-                                ClientManager.add(device);
-                                sendEmqpEventMsg(device.getEndpoint(), device.getDevName(), 4,  "", "info", "offline",  device.getTz(),  String.valueOf(new Date().getTime()), device.getDevName(), "",  "", "", "", true, "", "", "", "", "", "", "", "", "", "", "","","", "", "");
-                                sendEventTrendMsg(endpoint, device.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "0", "0", "");
-                                maintainMap.remove(endpoint);
-                            }else{
-                                LOG.error("[maintain heartbeat]set offline, endpointId = " + endpoint+" failed");
-                            }
+                            ClientManager.add(device);
+                            sendEmqpEventMsg(device.getEndpoint(), device.getDevName(), 4,  "", "info", "offline",  device.getTz(),  String.valueOf(new Date().getTime()), device.getDevName(), "",  "", "", "", true, "", "", "", "", "", "", "", "", "", "", "","","", "", "");
+                            sendEventTrendMsg(endpoint, device.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "0", "0", "");
+                            maintainMap.remove(endpoint);
+                        }else{
+                            LOG.error("[maintain heartbeat]set offline, endpointId = " + endpoint+" failed");
                         }
                     }
                 }

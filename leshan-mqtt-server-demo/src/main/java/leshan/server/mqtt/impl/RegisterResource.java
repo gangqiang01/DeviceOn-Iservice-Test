@@ -443,10 +443,8 @@ public class RegisterResource extends MQTTResource {
                 if(ret == true) {
                     //register device add heartbeat map
                     Maintain maintain =  Maintain.getInstance(clientRegistry);
-                    ConcurrentHashMap<String, String> hbMaintainMap =  maintain.getMaintainMap();
-                    Long temp = new Date().getTime();
 //                    LOG.info("[heartbeat]add MaintainMap, enpoint="+client.getEndpoint());
-                    hbMaintainMap.put(endpoint, String.valueOf(temp));
+                    maintain.updateMaintainMap(endpoint);
 
 //                    createAndWriteVnctoken(endpoint);
 
@@ -591,12 +589,7 @@ public class RegisterResource extends MQTTResource {
             if (unregistered != null) {
                 //deregister device add heartbeat map
                 Maintain maintain =  Maintain.getInstance(clientRegistry);
-                ConcurrentHashMap<String, String> hbMaintainMap =  maintain.getMaintainMap();
-                Long temp = new Date().getTime();
-                if(hbMaintainMap.containsKey(endPoint)){
-                    hbMaintainMap.remove(endPoint);
-//                    LOG.info("[unregistered]delete hbMaintainMap endpoint="+endPoint);
-                }
+                maintain.deleteMaintainMap(endPoint);
 
 //                deleteVnctoken(endPoint);
                 exchange.respond(ResponseCode.DELETED);

@@ -11,6 +11,7 @@ import org.eclipse.leshan.util.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Date;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -125,9 +126,8 @@ public class SimpleMqttClient {
         // 更新状态Map
         if (ibmcStatusMap.containsKey(ibmcId) && ibmcStatusMap.get(ibmcId)) {
             IBMCMaintain ibmcMaintain = IBMCMaintain.getInstance();
-            ConcurrentHashMap<String, String> maintainMap = ibmcMaintain.getMaintainMap();
             // 从ibmc maintain Map中移除
-            maintainMap.remove(ibmcId);
+            ibmcMaintain.deleteMaintainMap(ibmcId);
             LOG.info("Agent [{}] is now offline", ibmcId);
             ibmcStatusMap.put(ibmcId, false);
             ClientDevice clientDevice = ClientManager.getByIbmcId(ibmcId);
@@ -140,7 +140,7 @@ public class SimpleMqttClient {
     }
 
     public static void sendAmqpEventMsg(ClientDevice client, String eventType){
-        sendEmqpEventMsg(client.getEndpoint(), client.getDevName(),  "info", eventType, 1);
+        sendEmqpEventMsg(client.getEndpoint(), client.getDevName(),  "info", eventType, 1, client.getTz(), String.valueOf(new Date().getTime()));
     }
 
     /**
@@ -153,11 +153,8 @@ public class SimpleMqttClient {
         }
 
         IBMCMaintain ibmcMaintain = IBMCMaintain.getInstance();
-        ConcurrentHashMap<String, String> maintainMap = ibmcMaintain.getMaintainMap();
-
         // 更新最后心跳时间
-        String currentTime = String.valueOf(System.currentTimeMillis());
-        maintainMap.put(ibmcId, currentTime);
+        ibmcMaintain.updateMaintainMap(ibmcId);
 
         // 更新状态
         if (!ibmcStatusMap.containsKey(ibmcId)||!ibmcStatusMap.get(ibmcId)) {

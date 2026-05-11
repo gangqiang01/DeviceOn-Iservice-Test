@@ -11,6 +11,7 @@ import org.eclipse.leshan.server.client.Client;
 import org.eclipse.leshan.server.client.ClientRegistry;
 import org.eclipse.leshan.server.client.ClientRegistryListener;
 import org.eclipse.leshan.server.client.ClientUpdate;
+import org.eclipse.leshan.standalone.heartBeat.Maintain;
 import org.eclipse.leshan.standalone.utils.WebsocketRegistry;
 import org.eclipse.leshan.util.StringUtils;
 import org.eclipse.leshan.util.Validate;
@@ -150,6 +151,8 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
         return device;
     }
 
+
+
     @Override
     public void addListener(ClientRegistryListener listener) {
         listeners.add(listener);
@@ -234,6 +237,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             deviceCheck.setTz(client.getTz());
             deviceCheck.setIbmcId(client.getIbmcId());
             if(!devBean.updateClientDevice(deviceCheck)){
+                LOG.error("[registerClient] update device to db failed");
                 return false;
             }
 	        ClientManager.add(deviceCheck);
@@ -245,6 +249,7 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             deviceGroups.add(group);
             deviceUpdate.setDeviceGroups(deviceGroups);
             if(!devBean.insertClientDevice(deviceUpdate)){
+                LOG.error("[registerClient] insert device to db failed");
                 return false;
             }
 	        ClientManager.add(deviceUpdate);
@@ -318,8 +323,8 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
             return null;
         } else {
             boolean isOnline = deviceCheck.getIsOnline();
-            deviceCheck.setIsOnline(false);
-            if(devBean.updateClientDevice(deviceCheck)){
+            if(devBean.setClientDeviceOnlineByEp(deviceCheck.getEndpoint(), false)){
+                deviceCheck.setIsOnline(false);
                 ClientManager.add(deviceCheck);
             }else{
                 LOG.error("deregister device db error");
@@ -340,32 +345,32 @@ public class ClientRegistryAdvImpl implements ClientRegistry, Startable, Stoppab
     @Override
     public Client deregisterClientByEp(String endpointId) {
         Validate.notNull(endpointId);
-        LOG.info("Deregistering client with endpoint: {}", endpointId);
+        LOG.info("Deregister client with endpoint: {}", endpointId);
 
         IClientDeviceBean devBean = new ClientDeviceBean();
-        ClientDevice deviceCheck;
-        synchronized (this){
-            deviceCheck = ClientManager.get(endpointId);
-            if (deviceCheck == null) {
-                return null;
-            } else {
-                boolean isOnline = deviceCheck.getIsOnline();
-                deviceCheck.setIsOnline(false);
-               if(devBean.updateClientDevice(deviceCheck)){
+        ClientDevice deviceCheck = ClientManager.get(endpointId);
+        if (deviceCheck == null) {
+            LOG.error("Deregister client is null, id="+endpointId);
+            return null;
+        } else {
+            boolean isOnline = deviceCheck.getIsOnline();
+            //grpc
+            if(isOnline == true){
+                if(devBean.setClientDeviceOnlineByEp(endpointId, false)){
+                    deviceCheck.setIsOnline(false);
                     ClientManager.add(deviceCheck);
                 }else{
                     LOG.error("deregister device db error");
                     return null;
                 }
-                Client unregistered = this.device2Client(deviceCheck);
-                //grpc
-                if(isOnline == true){
-                    //report deviceon offline
-                    sendEmqpEventMsg(endpointId, deviceCheck.getDevName(), 4,  "", "info", "offline", deviceCheck.getTz(), String.valueOf(new Date().getTime()), deviceCheck.getDevName(), "", "", "", "", false, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
-                    sendEventTrendMsg(endpointId, deviceCheck.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "0", "0", "");
-                }
-                return unregistered;
+                //report deviceon offline
+                sendEmqpEventMsg(endpointId, deviceCheck.getDevName(), 4,  "", "info", "offline", deviceCheck.getTz(), String.valueOf(new Date().getTime()), deviceCheck.getDevName(), "", "", "", "", false, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
+                sendEventTrendMsg(endpointId, deviceCheck.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "0", "0", "");
+            }else{
+                LOG.info("[Deregister client] offline, endpoint="+endpointId);
             }
+            Client unregistered = this.device2Client(deviceCheck);
+            return unregistered;
         }
     }
 

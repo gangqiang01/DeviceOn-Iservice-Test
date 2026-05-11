@@ -354,8 +354,8 @@ public class AMQPSender {
         AMQPExchange amqpExchange = new AMQPExchange(AMQPServer.connectionFactory);
         amqpExchange.send(event_queue_name, msg);
     }
-    public static void sendEmqpEventMsg(String deviceId, String deviceName, String appname, String eventType, int oobStatus){
-        sendEmqpEventMsg(deviceId, deviceName, 4, "", appname, eventType, "", "", "", "", "", "", "", false, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", false, "",
+    public static void sendEmqpEventMsg(String deviceId, String deviceName, String appname, String eventType, int oobStatus, String tz, String tc){
+        sendEmqpEventMsg(deviceId, deviceName, 4, "", appname, eventType, tz, tc, "", "", "", "", "", false, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", false, "",
                 "", oobStatus, "", "", "", "", "", "", "");
     }
 

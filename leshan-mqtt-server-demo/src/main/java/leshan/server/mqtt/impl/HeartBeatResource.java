@@ -59,7 +59,6 @@ public class HeartBeatResource extends MQTTResource {
             if(endpoint != null){
                 ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
                 Maintain hbMaintain = Maintain.getInstance(clientRegistry);
-                ConcurrentHashMap<String, String> hbMaintainMap =  hbMaintain.getMaintainMap();
                 //not add hbMaintainMap when first receive heart beat
                 ClientDevice device = ClientManager.get(endpoint);
                 if(device == null){
@@ -84,9 +83,7 @@ public class HeartBeatResource extends MQTTResource {
                     sendEventTrendMsg(endpoint, device.getTz(), String.valueOf(new Date().getTime()), "", "", "offline", "1", "1", "");
                     LOG.info("[HeartBeatResource][setOnlineClientDeviceByEp];endpoint="+endpoint + ";res="+res);
                 }
-                Date dt = new Date();
-                Long temp = dt.getTime();
-                hbMaintainMap.put(endpoint, String.valueOf(temp));
+                hbMaintain.updateMaintainMap(endpoint);
                 String devName = "";
                 if(!StringUtils.isEmpty(device.getDevName())){
                     devName = device.getDevName();

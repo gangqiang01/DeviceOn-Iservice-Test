@@ -4783,13 +4783,11 @@ public class ClientServlet extends CommonServlet {
                     }
                     //delete maintain map
                     Maintain maintain = Maintain.getInstance(server.getClientRegistry());
-                    ConcurrentHashMap<String, String> maintainMap = maintain.getMaintainMap();
-                    maintainMap.remove(endpoint);
+                    maintain.deleteMaintainMap(endpoint);
                     if(!StringUtils.isEmpty(device.getIbmcId())){
                         IBMCMaintain ibmcMaintain = IBMCMaintain.getInstance();
-                        ConcurrentHashMap<String, String> ibmcMaintainMap = ibmcMaintain.getMaintainMap();
                         String ibmcId = device.getIbmcId();
-                        ibmcMaintainMap.remove(ibmcId);
+                        ibmcMaintain.deleteMaintainMap(ibmcId);
                         SimpleMqttClient.ibmcStatusMap.remove(ibmcId);
                     }
                 }
@@ -6249,13 +6247,11 @@ public class ClientServlet extends CommonServlet {
             }
             //delete maintain map
             Maintain maintain = Maintain.getInstance(server.getClientRegistry());
-            ConcurrentHashMap<String, String> maintainMap = maintain.getMaintainMap();
-            maintainMap.remove(clientEndpoint);
+            maintain.deleteMaintainMap(clientEndpoint);
             if(!StringUtils.isEmpty(device.getIbmcId())){
                 IBMCMaintain ibmcMaintain = IBMCMaintain.getInstance();
-                ConcurrentHashMap<String, String> ibmcMaintainMap = ibmcMaintain.getMaintainMap();
                 String ibmcId = device.getIbmcId();
-                ibmcMaintainMap.remove(ibmcId);
+                ibmcMaintain.deleteMaintainMap(ibmcId);
                 SimpleMqttClient.ibmcStatusMap.remove(ibmcId);
             }
 

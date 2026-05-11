@@ -54,7 +54,7 @@ public class ibmcUtils {
         if (!result.isValid() || result.getBootDevices().isEmpty()) {
             return bootOrder;
         }
-
+        int order = 0;
         for (BootDevice device : result.getBootDevices()) {
             JSONObject deviceObject = new JSONObject();
             // 设备代码使用十六进制格式，如 "0x00", "0x01"
@@ -62,6 +62,7 @@ public class ibmcUtils {
             deviceObject.put("id", deviceCode);
             deviceObject.put("name", device.getDeviceType());
             deviceObject.put("description", device.getDescription());
+            deviceObject.put("order", order++);
             bootOrder.add(deviceObject);
         }
 
