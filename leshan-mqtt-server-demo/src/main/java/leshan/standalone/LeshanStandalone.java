@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.TimeoutException;
 
+import com.advantech.mdm.dbmger.SessionFactoryUtil;
 import com.rabbitmq.client.Channel;
 import com.rabbitmq.client.Connection;
 import com.rabbitmq.client.ConnectionFactory;
@@ -200,6 +201,7 @@ public class LeshanStandalone {
                 if(lwServer != null && server != null) {
                     mystop();
                 }
+                SessionFactoryUtil.closeSessionFactory();
             }
         });
     }

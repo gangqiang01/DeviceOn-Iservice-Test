@@ -97,12 +97,12 @@ public class PluginsServlet extends CommonServlet {
     private void get_4_readresource(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody parseRequestBody) throws ServletException, IOException {
         String[] path = org.apache.commons.lang.StringUtils.split(req.getPathInfo(), '/');
         String clientEndpoint = path[0];
-        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-        if(!clientDeviceBean.isOnlineClientDeviceByEp(clientEndpoint)){
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().format(ResponseError.genResponseError("Device is offline")).flush();
-            return;
-        }
+//        ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
+//        if(!clientDeviceBean.isOnlineClientDeviceByEp(clientEndpoint)){
+//            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+//            resp.getWriter().format(ResponseError.genResponseError("Device is offline")).flush();
+//            return;
+//        }
         try {
             String target = org.apache.commons.lang.StringUtils.removeStart(req.getPathInfo(), "/" + clientEndpoint);
             Client client = server.getClientRegistry().get(clientEndpoint);
