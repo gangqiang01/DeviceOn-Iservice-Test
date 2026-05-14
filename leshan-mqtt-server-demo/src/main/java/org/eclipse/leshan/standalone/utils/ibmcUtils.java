@@ -56,8 +56,15 @@ public class ibmcUtils {
     private static final int IBMC_IN_OFFSET = 0x13;
 
     private static final int[] IBMC_BOOT_ORDER_BASE = {
-            0x20, 0x40, 0x60, 0x80, 0xA0, 0xC0, 0xE0
+            0x20, // 第 1 启动项
+            0x30, // 第 2 启动项
+            0x40, // 第 3 启动项
+            0x50, // 第 4 启动项
+            0x60, // 第 5 启动项
+            0x70  // 第 6 启动项
     };
+
+    private static final int MAX_BOOT_ORDER = 6;
 
     /**
      * 用户获取启动项并按当前启动顺序输出
@@ -233,22 +240,26 @@ public class ibmcUtils {
         if (deviceCodes == null || deviceCodes.isEmpty()) {
             throw new IllegalArgumentException("Device codes cannot be null or empty");
         }
-        if (deviceCodes.size() > 7) {
-            throw new IllegalArgumentException("Max boot order count is 7");
+        if (deviceCodes.size() > MAX_BOOT_ORDER) {
+            throw new IllegalArgumentException(
+                    "Max boot order count is " + MAX_BOOT_ORDER
+            );
         }
 
         final String START_ADDR = "0C";
-
         ByteBuffer buf = ByteBuffer.allocate(16);
 
-        // 1. ToDo（只写最低字节）
-        buf.put((byte) IBMC_CMD_BOOT_ORDER);
+        // 1. ToDo（4 字节，BootOrder bit = 0x04）
+        buf.put((byte) 0x04); // bit2
+        buf.put((byte) 0x00);
+        buf.put((byte) 0x00);
+        buf.put((byte) 0x00);
 
         // 2. Cmd
         buf.put((byte) IBMC_CMD_BOOT_ORDER);
 
-        // 3. Out（padding）
-        buf.put((byte) 0x00);
+        // 3. Out（建议写 0，BIOS 会忽略）
+        buf.put((byte) deviceCodes.size());
 
         // 4. In（boot order）
         for (int i = 0; i < deviceCodes.size(); i++) {
@@ -269,6 +280,7 @@ public class ibmcUtils {
                 dataHex
         );
     }
+
     private static String bytesToHex(byte[] bytes) {
         StringBuilder sb = new StringBuilder();
         for (byte b : bytes) {
