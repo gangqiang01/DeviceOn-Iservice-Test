@@ -61,7 +61,7 @@ public class SessionFactoryUtil {
 						.setProperty("hibernate.connection.url", JdbcPostgresURI)
 						.setProperty("hibernate.connection.username", PostgreSQLUser)
 						.setProperty("hibernate.connection.password", PostgreSQLPasssword)
-						.setProperty("hibernate.connection.release_mode", "after_transaction")
+						.setProperty("hibernate.connection.release_mode", "auto")
 						.setProperty("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect")
 						.setProperty("hibernate.jdbc.batch_size", "30")
 						.setProperty("hibernate.jdbc.fetch_size", "50")
