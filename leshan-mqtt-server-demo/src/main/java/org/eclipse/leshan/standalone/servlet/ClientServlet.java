@@ -266,11 +266,11 @@ public class ClientServlet extends CommonServlet {
         String[] path = StringUtils.split(req.getPathInfo(), '/');
         String clientEndpoint = path[0];
         ClientDeviceBean clientDeviceBean = new ClientDeviceBean();
-        if(!clientDeviceBean.isOnlineClientDeviceByEp(clientEndpoint)){
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().format(ResponseError.genResponseError("Device is offline")).flush();
-            return;
-        }
+//        if(!clientDeviceBean.isOnlineClientDeviceByEp(clientEndpoint)){
+//            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+//            resp.getWriter().format(ResponseError.genResponseError("Device is offline")).flush();
+//            return;
+//        }
         try {
             String target = StringUtils.removeStart(req.getPathInfo(), "/" + clientEndpoint);
             Client client = server.getClientRegistry().get(clientEndpoint);
