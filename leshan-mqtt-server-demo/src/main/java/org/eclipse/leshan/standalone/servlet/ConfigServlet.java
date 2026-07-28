@@ -421,6 +421,13 @@ public class ConfigServlet extends CommonServlet {
         return;
     }
 
+    private void get_1_health(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        resp.setContentType("application/json");
+        resp.getOutputStream().write("ok".getBytes("UTF-8"));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return;
+    }
+
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -465,6 +472,9 @@ public class ConfigServlet extends CommonServlet {
                     break;
                 }else if(path[0].equals("deskInfo")){
                     get_1_deskInfo(req, resp);
+                    break;
+                }else if(path[0].equals("health")){
+                    get_1_health(req, resp);
                     break;
                 }
             default:
