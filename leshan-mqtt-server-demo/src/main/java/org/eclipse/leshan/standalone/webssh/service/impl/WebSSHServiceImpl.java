@@ -37,6 +37,9 @@ public class WebSSHServiceImpl implements WebSSHService {
     public static Map<String, String> portCount = new ConcurrentHashMap<>();
     public static Map<String, String> httpPortMap = new ConcurrentHashMap<>();
     public static Map<String, String> httpPortCount = new ConcurrentHashMap<>();
+    //file transfer via npc tunnel: device endpoint -> nps proxy port
+    public static Map<String, String> filePortMap = new ConcurrentHashMap<>();
+    public static Map<String, String> filePortCount = new ConcurrentHashMap<>();
     private String uuid = "";
     Session jsession = null;
     

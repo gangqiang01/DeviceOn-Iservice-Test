@@ -379,6 +379,9 @@ public class LeshanStandalone {
         //for ssh
         ServletHolder sshWebsocketServletHolder = new ServletHolder(new SSHWebsocketServlet());
         root.addServlet(sshWebsocketServletHolder, "/api/ssh/*");
+        //for file upload via npc tunnel
+        ServletHolder fileWebsocketServletHolder = new ServletHolder(new FileWebsocketServlet());
+        root.addServlet(fileWebsocketServletHolder, "/api/file/*");
 
         // for test
         //ServletHolder helloServletHolder = new ServletHolder(new HelloSessionServlet());

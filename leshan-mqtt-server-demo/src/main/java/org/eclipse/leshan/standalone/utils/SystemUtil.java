@@ -19,6 +19,7 @@ import static java.lang.System.out;
 public class SystemUtil {
 
     private static final Logger LOG = LoggerFactory.getLogger(SystemUtil.class);
+    private static final int PORT_CONNECT_TIMEOUT_MS = 1000;
 
     private static String loadFileAsString(String fileName) throws Exception {
         FileReader reader = new FileReader(fileName);
@@ -165,16 +166,15 @@ public class SystemUtil {
 
 
     public static boolean isPortUsing(String host,int port) throws UnknownHostException {
-        boolean flag = false;
         InetAddress Address = InetAddress.getByName(host);
-        try {
-
-            Socket socket = new Socket(Address, port);  //建立一个Socket连接
-            flag = true;
+        try (Socket socket = new Socket()) {
+            // 避免目标主机网络异常时无限阻塞调用线程；该方法通常在端口分配锁内调用。
+            socket.connect(new InetSocketAddress(Address, port), PORT_CONNECT_TIMEOUT_MS);
+            return true;
         } catch (IOException e) {
-            LOG.error("isPortUsing:"+e.getMessage());
+            LOG.debug("Port {}:{} is not reachable: {}", host, port, e.getMessage());
+            return false;
         }
-        return flag;
     }
 
     public static String getMac(){

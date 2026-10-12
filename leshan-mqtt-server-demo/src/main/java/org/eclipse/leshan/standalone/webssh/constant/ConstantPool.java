@@ -18,4 +18,8 @@ public class ConstantPool {
      * 发送指令：命令
      */
     public static final String WEBSSH_OPERATE_COMMAND = "command";
+    /**
+     * 文件上传websocket：连接指令
+     */
+    public static final String WEBFILE_OPERATE_CONNECT = "connect";
 }
