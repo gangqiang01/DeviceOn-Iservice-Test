@@ -98,6 +98,7 @@ public class FileWebSocket extends WebSocketAdapter {
      * 解析首条连接消息并异步连接设备端WS(nps端口)
      */
     private void handleConnect(String message) {
+        LOG.info("handle connect message: " + message);
         ObjectMapper mapper = new ObjectMapper();
         FileConnectData data;
         try {

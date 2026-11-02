@@ -2167,7 +2167,7 @@ public class ClientServlet extends CommonServlet {
 
 
     private void put_1_startNpc(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
-
+        LOG.info("put_1_startNpc");
         String uname = "admin";
 
         IUserBean userBean = new UserBean();
@@ -2220,7 +2220,7 @@ public class ClientServlet extends CommonServlet {
                         }
                     }
                 }
-
+                LOG.info("put_check_startNpc_finished");
                 if(!WebSSHServiceImpl.portMap.containsKey(endpoint)){
                     String response = ResponseError.genResponseError("Not create terminal port");
                     resp.setContentType("application/json");
@@ -2556,7 +2556,7 @@ public class ClientServlet extends CommonServlet {
     }
 
     /**
-     * 停止文件上传npc隧道 (引用计数, 归0时移除映射并MQTT通知agent)
+     * 停止文件上传npc隧道 (不使用引用计数, 直接发送关闭消息给agent)
      */
     private void put_1_stopFileNpc(HttpServletRequest req, HttpServletResponse resp, ParseRequestBody body) throws ServletException, IOException {
         String endpoint = body.getReqBodyValue("endpoint");
@@ -2573,57 +2573,22 @@ public class ClientServlet extends CommonServlet {
             synchronized (LockObject.class){
                 port = WebSSHServiceImpl.filePortMap.get(endpoint);
                 if(!StringUtils.isBlank(port)){
-                    String count = WebSSHServiceImpl.filePortCount.get(endpoint);
-                    int num = Integer.valueOf(count);
-                    if(num == 0){
-                        WebSSHServiceImpl.filePortMap.remove(endpoint);
-                        WebSSHServiceImpl.filePortCount.remove(endpoint);
-                    }else{
-                        num--;
-                        WebSSHServiceImpl.filePortCount.put(endpoint,String.valueOf(num));
-                        resp.setContentType("application/json");
-                        JSONObject result = new JSONObject();
-                        result.put("status", ResponseCode.CHANGED.toString());
-                        resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
-                        resp.setStatus(HttpServletResponse.SC_OK);
-                        return;
-                    }
+                    WebSSHServiceImpl.filePortMap.remove(endpoint);
+                    WebSSHServiceImpl.filePortCount.remove(endpoint);
                 }
             }
+            //不用计数, 直接发送关闭的消息 (参考 put_1_stopNpc 中 port 为空时的处理)
             JSONObject json = new JSONObject();
             json.put("port", port);
             json.put("protocol", "tcp");
-            LwM2mResponse cResponse = server.send(client, new WriteRequest(target,
+            server.send(client, new WriteRequest(target,
                     new LwM2mResource(rscId, Value.newStringValue(json.toString())), null, true));
-            String response = null;
-
-            if (cResponse == null) {
-                response = ResponseError.genResponseError("Mqtt request timeout");
-                resp.setContentType("application/json");
-                resp.getOutputStream().write(response.getBytes("UTF-8"));
-                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                return;
-            } else {
-                if(cResponse.getCode().equals(ResponseCode.CHANGED)
-                        ||cResponse.getCode().equals(ResponseCode.CONTENT)
-                        ||cResponse.getCode().equals(ResponseCode.CREATED)
-                        ||cResponse.getCode().equals(ResponseCode.DELETED)){
-                    response = this.gson.toJson(cResponse);
-                    resp.setContentType("application/json");
-                    resp.getOutputStream().write(response.toString().getBytes("UTF-8"));
-                    resp.setStatus(HttpServletResponse.SC_OK);
-                    return;
-                }else if(cResponse.getCode().equals(ResponseCode.NOT_FOUND)){
-                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                    resp.getWriter().format(ResponseError.genResponseError("The current version of the client does not support this function")).flush();
-                    return;
-                }else{
-                    resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                    resp.getWriter().format(ResponseError.genResponseError("Stop file npc error")).flush();
-                    return;
-                }
-            }
-
+            resp.setContentType("application/json");
+            JSONObject result = new JSONObject();
+            result.put("status", ResponseCode.CHANGED.toString());
+            resp.getOutputStream().write(result.toString().getBytes("UTF-8"));
+            resp.setStatus(HttpServletResponse.SC_OK);
+            return;
         } catch (IllegalArgumentException e) {
             LOG.warn("Invalid request", e);
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
