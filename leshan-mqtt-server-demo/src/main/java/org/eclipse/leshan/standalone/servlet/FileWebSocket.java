@@ -162,6 +162,13 @@ public class FileWebSocket extends WebSocketAdapter {
     private static synchronized void ensureWsClient() throws Exception {
         if (!wsClientStarted) {
             wsClient = new WebSocketClient();
+            // 设备端可能返回较大的文本帧(如文件列表), Jetty默认 maxTextMessageSize=65536,
+            // 超过即以 statusCode:1009 关闭连接. 200*1024*1024 = 209715200, 远小于 int 上限, 不会溢出.
+            // 限制单条消息上限为 200M, 与 FileWebsocketServlet 侧一致.
+            wsClient.getPolicy().setMaxTextMessageSize(200 * 1024 * 1024);
+            wsClient.getPolicy().setMaxTextMessageBufferSize(200 * 1024 * 1024);
+            wsClient.getPolicy().setMaxBinaryMessageSize(200 * 1024 * 1024);
+            wsClient.getPolicy().setMaxBinaryMessageBufferSize(200 * 1024 * 1024);
             wsClient.start();
             wsClientStarted = true;
         }
