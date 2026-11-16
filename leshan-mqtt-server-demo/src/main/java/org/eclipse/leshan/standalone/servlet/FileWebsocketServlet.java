@@ -16,13 +16,15 @@ public class FileWebsocketServlet extends WebSocketServlet {
     public void configure(WebSocketServletFactory factory)
     {
         factory.getPolicy().setIdleTimeout(10*1000*60);
-        // maxTextMessageSize 是接收硬上限(Jetty默认65536, 超过即 statusCode:1009 关闭).
-        // 200*1024*1024 = 209715200, 远小于 int 上限 Integer.MAX_VALUE, 不会溢出.
-        // 限制单条消息上限为 200M, 兼顾大文件分块与堆内存(Java8 文本帧峰值约占 5~8 倍). BufferSize 同理.
+        // maxXxxMessageSize 是接收硬上限(超过即 statusCode:1009 关闭), 保持 200M.
+        // 注意: maxXxxMessageBufferSize 是 Jetty 每次 I/O 实际分配的缓冲区大小, 不能设成 200M!
+        // Jetty 的 MappedByteBufferPool 会把 direct buffer 按大小分桶缓存且进程内不释放,
+        // 缓冲设成 200M 会导致多次上传后堆外内存只增不减, 最终 OOM: Direct buffer memory.
+        // 大消息会自动拆成多个 64K 缓冲处理, 不影响消息上限.
         factory.getPolicy().setMaxTextMessageSize(200 * 1024 * 1024);
-        factory.getPolicy().setMaxTextMessageBufferSize(200 * 1024 * 1024);
+        factory.getPolicy().setMaxTextMessageBufferSize(64 * 1024);
         factory.getPolicy().setMaxBinaryMessageSize(200 * 1024 * 1024);
-        factory.getPolicy().setMaxBinaryMessageBufferSize(200 * 1024 * 1024);
+        factory.getPolicy().setMaxBinaryMessageBufferSize(64 * 1024);
         factory.register(FileWebSocket.class);
     }
 }

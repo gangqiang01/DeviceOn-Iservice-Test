@@ -1,6 +1,7 @@
 package org.eclipse.leshan.standalone.servlet;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.eclipse.jetty.io.ArrayByteBufferPool;
 import org.eclipse.jetty.websocket.api.Session;
 import org.eclipse.jetty.websocket.api.WebSocketAdapter;
 import org.eclipse.jetty.websocket.client.WebSocketClient;
@@ -161,14 +162,18 @@ public class FileWebSocket extends WebSocketAdapter {
 
     private static synchronized void ensureWsClient() throws Exception {
         if (!wsClientStarted) {
-            wsClient = new WebSocketClient();
-            // 设备端可能返回较大的文本帧(如文件列表), Jetty默认 maxTextMessageSize=65536,
-            // 超过即以 statusCode:1009 关闭连接. 200*1024*1024 = 209715200, 远小于 int 上限, 不会溢出.
-            // 限制单条消息上限为 200M, 与 FileWebsocketServlet 侧一致.
+            // 使用堆内(heap)缓冲池 ArrayByteBufferPool: 本 client 是进程级单例, 默认的
+            // MappedByteBufferPool 是 direct 池, 缓冲按大小分桶缓存且进程内永不释放,
+            // 多次文件上传后累积耗尽 MaxDirectMemorySize, 抛 OutOfMemoryError: Direct buffer memory.
+            // 堆内池只占用受 -Xmx 管理的普通堆, GC 可正常回收.
+            wsClient = new WebSocketClient(new ArrayByteBufferPool());
+            // maxXxxMessageSize 是单条消息硬上限(超限 statusCode:1009), 保持 200M;
+            // maxXxxMessageBufferSize 是每次 I/O 的实际缓冲, 必须保持小值(Jetty默认64K),
+            // 大消息由 Jetty 自动拆成多个小缓冲, 否则会缓存大量大缓冲导致内存只增不减.
             wsClient.getPolicy().setMaxTextMessageSize(200 * 1024 * 1024);
-            wsClient.getPolicy().setMaxTextMessageBufferSize(200 * 1024 * 1024);
+            wsClient.getPolicy().setMaxTextMessageBufferSize(64 * 1024);
             wsClient.getPolicy().setMaxBinaryMessageSize(200 * 1024 * 1024);
-            wsClient.getPolicy().setMaxBinaryMessageBufferSize(200 * 1024 * 1024);
+            wsClient.getPolicy().setMaxBinaryMessageBufferSize(64 * 1024);
             wsClient.start();
             wsClientStarted = true;
         }
