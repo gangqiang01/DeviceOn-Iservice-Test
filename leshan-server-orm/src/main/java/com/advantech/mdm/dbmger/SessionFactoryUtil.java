@@ -31,9 +31,9 @@ public class SessionFactoryUtil {
 					"postgres": System.getenv("POSTGRES_USER");
 			String PostgreSQLPasssword = System.getenv("POSTGRES_PASSWORD") == null?
 					"advantech1990": System.getenv("POSTGRES_PASSWORD");
-			String postgresUrl =  "jdbc:postgresql://" +  PostgreSQLHost + ":" + PostgreSQLPort + "/postgres";
+			String postgresUrl =  "jdbc:postgresql://" +  PostgreSQLHost + ":" + PostgreSQLPort + "/postgres?tcpKeepAlive=true";
 			initPostgresDB(postgresUrl, PostgreSQLUser, PostgreSQLPasssword, PostgreSQLDatabase);
-			String JdbcPostgresURI = "jdbc:postgresql://" +  PostgreSQLHost + ":" + PostgreSQLPort + "/" + PostgreSQLDatabase;
+			String JdbcPostgresURI = "jdbc:postgresql://" +  PostgreSQLHost + ":" + PostgreSQLPort + "/" + PostgreSQLDatabase + "?tcpKeepAlive=true";
 			System.out.println("url: " + JdbcPostgresURI);
 			System.out.println("username: " + PostgreSQLUser);
 			System.out.println("passwd: " + PostgreSQLPasssword);
@@ -68,7 +68,20 @@ public class SessionFactoryUtil {
 						.setProperty("hibernate.hbm2ddl.auto", "update")
 						.setProperty("hibernate.search.autoregister_listeners", "false")
 						.setProperty("hibernate.validator.apply_to_ddl", "false")
-						.setProperty("hibernate.id.new_generator_mappings", "false");
+						.setProperty("hibernate.id.new_generator_mappings", "false")
+						// c3p0 connection pool: replaces Hibernate's built-in non-validating
+						// DriverManagerConnectionProvider, which hands out connections that died
+						// while idle (killed by the Azure PG gateway / network idle timeout).
+						// c3p0 validates & evicts stale connections -> fixes
+						// "This connection has been closed" / SQLState 08006/08003.
+						// (testConnectionOnCheckout / preferredTestQuery / maxConnectionAge are
+						// set in src/main/resources/c3p0-config.xml.)
+						.setProperty("hibernate.connection.provider_class", "org.hibernate.c3p0.internal.C3P0ConnectionProvider")
+						.setProperty("hibernate.c3p0.min_size", "5")
+						.setProperty("hibernate.c3p0.max_size", "20")
+						.setProperty("hibernate.c3p0.timeout", "300")
+						.setProperty("hibernate.c3p0.max_statements", "0")
+						.setProperty("hibernate.c3p0.idle_test_period", "60");
 				m_SessionFactory = conf.buildSessionFactory();
 				//first init postgresql permissions
 			}catch(Exception e){

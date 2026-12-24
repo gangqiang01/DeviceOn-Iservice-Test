@@ -34,6 +34,14 @@ Contributors:
             <artifactId>hibernate-core</artifactId>
             <version>5.1.0.Final</version>
         </dependency>
+        <!-- c3p0 connection pool (replaces Hibernate's built-in non-validating pool).
+             Fixes "PSQLException: This connection has been closed" / SQLState 08006/08003
+             by validating and evicting stale/dead pooled connections. -->
+        <dependency>
+            <groupId>org.hibernate</groupId>
+            <artifactId>hibernate-c3p0</artifactId>
+            <version>5.1.0.Final</version>
+        </dependency>
 		<dependency>
             <groupId>org.hibernate.javax.persistence</groupId>
             <artifactId>hibernate-jpa-2.1-api</artifactId>

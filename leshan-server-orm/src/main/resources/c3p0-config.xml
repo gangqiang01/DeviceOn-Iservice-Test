@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<c3p0-config>
+    <default-config>
+        <!-- Validate connections so stale/dead pooled connections (killed while idle
+             by the Azure PostgreSQL gateway / network idle timeout) are detected and
+             evicted instead of being handed out to Hibernate.
+
+             Fixes:
+               org.postgresql.util.PSQLException: This connection has been closed.
+               org.hibernate.exception.JDBCConnectionException: could not extract ResultSet
+               SQLState 08006 (connection_failure) / 08003 (connection_does_not_exist)
+
+             testConnectionOnCheckout runs a cheap SELECT 1 right before a connection is
+             handed to Hibernate, guaranteeing no dead connection is ever served.
+             maxConnectionAge recycles every connection every 30 min, staying well below
+             any cloud idle/network timeout. (Pool sizing is set in SessionFactoryUtil.java.) -->
+        <property name="preferredTestQuery">SELECT 1</property>
+        <property name="testConnectionOnCheckout">true</property>
+        <property name="maxConnectionAge">1800</property>
+    </default-config>
+</c3p0-config>
