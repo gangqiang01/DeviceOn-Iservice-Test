@@ -36,7 +36,6 @@ public class SessionFactoryUtil {
 			String JdbcPostgresURI = "jdbc:postgresql://" +  PostgreSQLHost + ":" + PostgreSQLPort + "/" + PostgreSQLDatabase + "?tcpKeepAlive=true";
 			System.out.println("url: " + JdbcPostgresURI);
 			System.out.println("username: " + PostgreSQLUser);
-			System.out.println("passwd: " + PostgreSQLPasssword);
 			try{
 				Configuration conf = new Configuration()
 						//map db to class
